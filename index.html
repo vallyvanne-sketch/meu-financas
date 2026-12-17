@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@phosphor-icons/web"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -186,7 +187,13 @@ tr:last-child td{border-bottom:0}
 .acerto-box i { font-size: 28px; color: var(--primary); }
 .acerto-box div { font-size: 14px; font-weight: 600; color: var(--primary); }
 
-/* Grid iFood */
+.rel-linha{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:14px}
+.rel-linha.total{font-size:17px;font-weight:800;border-top:1px solid var(--border);padding-top:10px}
+.cat-bar-row{margin-bottom:12px}.cat-bar-row .top{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.empty{color:var(--text-muted);font-size:13px}
+.aviso-box{background:var(--warning-light);border:1px solid var(--warning);border-radius:var(--radius-sm);padding:14px;margin-bottom:16px;font-size:13px;line-height:1.5}
+label.lbl-form{display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px;font-weight:600}
+/* Grid iFood (legado, só para itens antigos) */
 .ifood-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: 16px; }
 .ifood-card { padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); display: flex; flex-direction: column; gap: 4px; }
 .ifood-card .lbl { font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); }
@@ -295,9 +302,9 @@ tr:last-child td{border-bottom:0}
           <option value="pessoal-vanny">Pessoal da Vanny</option>
           <option value="pessoal-tami">Pessoal da Tami</option>
           <option value="casa">Gastos da Casa</option>
-          <option value="ifood-vanny">iFood Vanny</option>
-          <option value="ifood-tami">iFood Tami</option>
-          <option value="ifood-casal">iFood Casal</option>
+          <option value="alimentacao-vanny">Alimentação da Vanny</option>
+          <option value="alimentacao-tami">Alimentação da Tami</option>
+          <option value="alimentacao-casal">Alimentação do Casal</option>
         </select>
       </div>
       <div id="fab-cartao-div">
@@ -362,11 +369,12 @@ tr:last-child td{border-bottom:0}
     <div class="tabs-wrap">
       <div class="tabs">
         <button class="tab active" data-tab="dash"><i class="ph ph-chart-pie-slice"></i> Dash</button>
-        <button class="tab" data-tab="split"><i class="ph ph-scales"></i> Divisão 50/50</button>
+        <button class="tab" data-tab="relatorio"><i class="ph ph-chart-bar"></i> Relatório</button>
         <button class="tab" data-tab="individual"><i class="ph ph-users"></i> Individual (V&T)</button>
         <button class="tab" data-tab="fixas"><i class="ph ph-house-line"></i> Contas e Cartões</button>
         <button class="tab" data-tab="receitas"><i class="ph ph-money"></i> Receitas</button>
-        <button class="tab" data-tab="ifood"><i class="ph ph-fork-knife"></i> iFood</button>
+        <button class="tab" data-tab="cartoes"><i class="ph ph-credit-card"></i> Cartões</button>
+        <button class="tab" data-tab="terceiros"><i class="ph ph-users-three"></i> Cartão de terceiros</button>
         <button class="tab" data-tab="outros"><i class="ph ph-shopping-cart"></i> Outros (Casa)</button>
         <button class="tab" data-tab="dividas"><i class="ph ph-receipt-x"></i> Dívidas</button>
         <button class="tab" data-tab="metas"><i class="ph ph-target"></i> Metas</button>
@@ -421,97 +429,54 @@ tr:last-child td{border-bottom:0}
       </div>
     </section>
 
-    <!-- ABA DIVISÃO 50/50 -->
-    <section class="panel" id="panel-split">
+    <!-- ABA RELATÓRIO -->
+    <section class="panel" id="panel-relatorio">
       <div class="card">
-        <h2><i class="ph-fill ph-scales"></i> Previsão de Custos Individuais</h2>
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">
-          As contas da casa (incluindo faturas e gastos do casal) são divididas 50/50. Veja abaixo quanto cada uma deve reservar do salário.
+        <h2><i class="ph-fill ph-chart-bar"></i> Relatório do casal — contas e cartões do mês</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:0">
+          As contas e faturas do mês são divididas meio a meio. Aqui entra o que cada uma já pagou,
+          a metade do que o casal pagou junto e quanto ainda falta para cada uma.
+          Empréstimo de uma para a outra é adiantamento, não pagamento de conta: ele abate no acerto final
+          para ninguém pagar duas vezes.
         </p>
-
-        <div class="split-grid">
-          <!-- VANNY -->
-          <div class="split-card vanny">
-            <h3 style="color:var(--vanny-color); margin-top:0; margin-bottom:16px; font-size:20px;">Vanny</h3>
-            
-            <div class="split-row">
-              <span>50% das Contas da Casa</span>
-              <strong id="splitVannyCasa">R$ 0,00</strong>
-            </div>
-            <div class="split-row">
-              <span>+ Gastos Individuais (Pessoais + iFood)</span>
-              <strong id="splitVannyIndividual">R$ 0,00</strong>
-            </div>
-            
-            <div class="split-row total-row" style="color:var(--vanny-color)">
-              <span>Custo Total Previsto</span>
-              <span id="splitVannyTotal">R$ 0,00</span>
-            </div>
-
-            <div class="split-row saldo-row">
-              <span>Seu Salário Líquido</span>
-              <strong id="splitVannySalario">R$ 0,00</strong>
-            </div>
-            <div class="split-row">
-              <span>Sobra Prevista para Você</span>
-              <strong id="splitVannySobra" class="pos">R$ 0,00</strong>
-            </div>
-          </div>
-
-          <!-- TAMI -->
-          <div class="split-card tami">
-            <h3 style="color:var(--tami-color); margin-top:0; margin-bottom:16px; font-size:20px;">Tami</h3>
-            
-            <div class="split-row">
-              <span>50% das Contas da Casa</span>
-              <strong id="splitTamiCasa">R$ 0,00</strong>
-            </div>
-            <div class="split-row">
-              <span>+ Gastos Individuais (Pessoais + iFood)</span>
-              <strong id="splitTamiIndividual">R$ 0,00</strong>
-            </div>
-            
-            <div class="split-row total-row" style="color:var(--tami-color)">
-              <span>Custo Total Previsto</span>
-              <span id="splitTamiTotal">R$ 0,00</span>
-            </div>
-
-            <div class="split-row saldo-row">
-              <span>Seu Salário Líquido</span>
-              <strong id="splitTamiSalario">R$ 0,00</strong>
-            </div>
-            <div class="split-row">
-              <span>Sobra Prevista para Você</span>
-              <strong id="splitTamiSobra" class="pos">R$ 0,00</strong>
-            </div>
-          </div>
+        <div class="pago-grid">
+          <div class="pago-card"><span class="lbl">Total previsto do mês</span><span class="val" id="relPrevisto">R$ 0,00</span></div>
+          <div class="pago-card vanny"><span class="lbl">Pago pela Vanny</span><span class="val" id="relPagoVanny">R$ 0,00</span></div>
+          <div class="pago-card tami"><span class="lbl">Pago pela Tami</span><span class="val" id="relPagoTami">R$ 0,00</span></div>
+          <div class="pago-card casa"><span class="lbl">Pago pelo Casal (junto)</span><span class="val" id="relPagoCasal">R$ 0,00</span></div>
+          <div class="pago-card"><span class="lbl">Falta pagar no total</span><span class="val neg" id="relFaltaTotal">R$ 0,00</span></div>
         </div>
+        <div class="split-grid">
+          <div class="split-card vanny"><h3 style="color:var(--vanny-color);margin-top:0">Vanny</h3><div id="relCardVanny"></div></div>
+          <div class="split-card tami"><h3 style="color:var(--tami-color);margin-top:0">Tami</h3><div id="relCardTami"></div></div>
+        </div>
+        <div class="acerto-box" style="margin-top:16px"><i class="ph-fill ph-handshake"></i><div id="relAcertoTxt"></div></div>
+        <div id="relTerceirosLinha" style="font-size:13px;color:var(--text-muted)"></div>
       </div>
 
       <div class="card">
-        <h2><i class="ph-fill ph-info"></i> Detalhamento do Bolo da Casa</h2>
-        <div class="resumo-casal" style="flex-direction:column; gap:8px;">
-          <div style="flex-direction:row; justify-content:space-between; width:100%;">
-            <span class="lbl">Total Contas e Faturas</span>
-            <span class="val" id="splitTotalFixas">R$ 0,00</span>
-          </div>
-          <div style="flex-direction:row; justify-content:space-between; width:100%;">
-            <span class="lbl">Outros Gastos da Casa</span>
-            <span class="val" id="splitTotalOutros">R$ 0,00</span>
-          </div>
-          <div style="flex-direction:row; justify-content:space-between; width:100%;">
-            <span class="lbl">iFood do Casal</span>
-            <span class="val" id="splitTotalIfoodCasal">R$ 0,00</span>
-          </div>
-          <div style="flex-direction:row; justify-content:space-between; width:100%; border-top:1px solid var(--border); padding-top:8px; margin-top:4px;">
-            <span class="lbl" style="color:var(--primary); font-size:13px;">Total do Bolo da Casa</span>
-            <span class="val" style="color:var(--primary);" id="splitTotalCasa">R$ 0,00</span>
-          </div>
-          <div style="flex-direction:row; justify-content:space-between; width:100%;">
-            <span class="lbl" style="font-weight:800;">Metade para Cada Uma</span>
-            <span class="val" id="splitMetade">R$ 0,00</span>
-          </div>
+        <h2><i class="ph-fill ph-hand-coins"></i> Empréstimos entre vocês</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:0">Ex.: a Tami emprestou um valor para a Vanny. Enquanto estiver em aberto, esse valor abate no acerto final acima. Quando devolver (tudo ou parte), registre aqui.</p>
+        <div class="row" style="margin-bottom:16px">
+          <div><label class="lbl-form">Quem emprestou</label><select id="empDe"><option>Tami</option><option>Vanny</option></select></div>
+          <div><label class="lbl-form">Para quem</label><select id="empPara"><option>Vanny</option><option>Tami</option></select></div>
+          <div><label class="lbl-form">Valor (R$)</label><input type="number" id="empValor" step="0.01" placeholder="0,00"></div>
+          <div><label class="lbl-form">Data</label><input type="date" id="empData"></div>
+          <div><label class="lbl-form">Descrição (opcional)</label><input type="text" id="empDesc" placeholder="Ex.: adiantou a fatura"></div>
+          <button class="btn-primary" onclick="addEmprestimo()">Registrar empréstimo</button>
         </div>
+        <div class="table-responsive"><table>
+          <thead><tr><th>Empréstimo</th><th>Data</th><th>Valor</th><th>Devolvido</th><th>Em aberto</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="emprestimosBody"></tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <h2><i class="ph-fill ph-list-checks"></i> O que cada uma pagou neste mês</h2>
+        <div class="table-responsive"><table>
+          <thead><tr><th>Conta / cartão</th><th>Quem pagou</th><th>Data</th><th>Valor</th></tr></thead>
+          <tbody id="relDetalhesBody"></tbody>
+        </table></div>
       </div>
     </section>
 
@@ -535,7 +500,7 @@ tr:last-child td{border-bottom:0}
             
             <div style="margin-bottom:12px; display:grid; gap:8px;">
               <input type="date" id="vData">
-              <select id="vTipo"><option>Compras</option><option>Lazer</option><option>Outros</option></select>
+              <select id="vTipo"><option>Compras</option><option>Alimentação</option><option>Lazer</option><option>Outros</option></select>
               <input type="text" id="vDesc" placeholder="O que você gastou?">
               <select id="vCartao"></select>
               <div style="display:grid; grid-template-columns: 2fr 1fr; gap:8px;">
@@ -561,7 +526,7 @@ tr:last-child td{border-bottom:0}
             
             <div style="margin-bottom:12px; display:grid; gap:8px;">
               <input type="date" id="tData">
-              <select id="tTipo"><option>Compras</option><option>Lazer</option><option>Outros</option></select>
+              <select id="tTipo"><option>Compras</option><option>Alimentação</option><option>Lazer</option><option>Outros</option></select>
               <input type="text" id="tDesc" placeholder="O que você gastou?">
               <select id="tCartao"></select>
               <div style="display:grid; grid-template-columns: 2fr 1fr; gap:8px;">
@@ -650,53 +615,67 @@ tr:last-child td{border-bottom:0}
       </div>
     </section>
 
-    <!-- IFOOD (AGORA FOCADO NO CONTROLE DIÁRIO) -->
-    <section class="panel" id="panel-ifood">
+    <!-- GASTOS NOS CARTÕES -->
+    <section class="panel" id="panel-cartoes">
       <div class="card">
-        <h2><i class="ph-fill ph-fork-knife"></i> Controle de Consumo iFood</h2>
-        
-        <div class="ifood-grid">
-          <div class="ifood-card total">
-            <div class="lbl">Total Geral (Tudo)</div>
-            <div class="val" id="ifTotalGeral">R$ 0,00</div>
-          </div>
-          <div class="ifood-card" style="border-color:var(--vanny-color)">
-            <div class="lbl" style="color:var(--vanny-color)">Só Vanny</div>
-            <div class="val" style="color:var(--vanny-color)" id="ifVannyTotal">R$ 0,00</div>
-          </div>
-          <div class="ifood-card" style="border-color:var(--tami-color)">
-            <div class="lbl" style="color:var(--tami-color)">Só Tami</div>
-            <div class="val" style="color:var(--tami-color)" id="ifTamiTotal">R$ 0,00</div>
-          </div>
-          <div class="ifood-card" style="border-color:var(--casa-color)">
-            <div class="lbl" style="color:var(--casa-color)">Gasto Casal</div>
-            <div class="val" style="color:var(--casa-color)" id="ifCasalTotal">R$ 0,00</div>
-          </div>
+        <h2><i class="ph-fill ph-file-pdf"></i> Importar fatura do cartão (PDF)</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:0">
+          Envie o PDF da fatura: o sistema lê o valor total, o vencimento e os gastos <strong>no seu aparelho</strong>
+          (o PDF não é enviado para a nuvem). Nada é aplicado sem você conferir a prévia e confirmar.
+          Se o PDF tiver senha, o sistema pede a senha aqui na tela: ela é usada só no seu aparelho para abrir o arquivo, não é salva nem enviada para lugar nenhum. PDF escaneado (foto) não dá para ler — nesse caso, lance o valor manualmente em Contas e Cartões.
+        </p>
+        <div class="row">
+          <div><label class="lbl-form">Cartão da fatura</label><select id="faturaCartao"></select></div>
+          <label class="ghost" style="display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:10px 16px;border-radius:var(--radius-sm);font-weight:600;border:1px solid var(--border)">
+            <i class="ph ph-upload-simple"></i> Enviar PDF da fatura
+            <input type="file" id="faturaPdfFile" accept=".pdf,application/pdf" style="display:none" onchange="lerPdfFatura(this)">
+          </label>
         </div>
+        <div id="faturaPreview" style="margin-top:16px"></div>
+      </div>
 
-        <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;margin-top:20px">
-          <span>Limite de Gastos: <strong id="ifLimite">R$ 0,00</strong></span>
-          <span>Restante: <strong id="ifRestante" class="pos">R$ 0,00</strong></span>
-        </div>
-        <div class="bar" style="height:16px;margin-bottom:16px"><div id="ifBar" style="width:0%;background:var(--success)"></div></div>
-        
-        <div class="filter-buttons">
-          <button class="active" onclick="mudarFiltroIf('todos', this)">Todos</button>
-          <button onclick="mudarFiltroIf('vanny', this)">Só Vanny</button>
-          <button onclick="mudarFiltroIf('tami', this)">Só Tami</button>
-          <button onclick="mudarFiltroIf('casal', this)">Só Casal</button>
-        </div>
+      <div class="card">
+        <h2><i class="ph-fill ph-credit-card"></i> Onde vocês estão gastando nos cartões</h2>
+        <div id="cartoesResumo"></div>
+      </div>
+      <div class="card">
+        <h2><i class="ph-fill ph-chart-pie-slice"></i> Gasto por categoria</h2>
+        <div id="cartoesCategorias"></div>
+      </div>
+      <div class="card">
+        <h2><i class="ph-fill ph-lightbulb"></i> Como diminuir esse gasto</h2>
+        <div id="cartoesSugestoes" class="insights"></div>
+      </div>
+      <div class="card">
+        <h2><i class="ph-fill ph-list-bullets"></i> Cada gasto do mês</h2>
+        <div class="table-responsive"><table>
+          <thead><tr><th>Data</th><th>Descrição</th><th>Cartão</th><th>Categoria</th><th>Parcela</th><th>Valor</th></tr></thead>
+          <tbody id="cartoesItensBody"></tbody>
+        </table></div>
+        <div id="cartoesManuaisAviso" style="font-size:12px;color:var(--text-muted);margin-top:12px"></div>
+      </div>
+    </section>
 
+    <!-- CARTÃO DE TERCEIROS -->
+    <section class="panel" id="panel-terceiros">
+      <div class="card">
+        <h2><i class="ph-fill ph-users-three"></i> Compras em cartão de terceiros</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:0">
+          Comprou no cartão de outra pessoa? Registre aqui: o sistema gera as parcelas com as datas
+          em que vocês devem pagar o dono do cartão. Isso fica separado das contas da casa e não entra
+          no acerto entre vocês (aparece só como linha informativa no Relatório).
+        </p>
+        <div class="pago-grid" id="terceirosResumo"></div>
         <div class="row" style="margin-bottom:16px">
-          <input type="date" id="ifData">
-          <select id="ifTipo"><option>Almoço</option><option>Lanche</option><option>Café</option><option>Jantar</option></select>
-          <input type="text" id="ifDesc" placeholder="Descrição (opcional)">
-          <select id="ifPessoa"><option>Vanny</option><option>Tami</option><option>Casal</option></select>
-          <select id="ifCartao"></select>
-          <input type="number" id="ifValor" placeholder="Valor (R$)" step="0.01">
-          <button class="btn-primary" onclick="addIfood()">Add</button>
+          <div><label class="lbl-form">Dono do cartão</label><input type="text" id="terDono" placeholder="Ex.: Mãe, Eduardo..."></div>
+          <div><label class="lbl-form">O que comprou</label><input type="text" id="terDesc" placeholder="Ex.: Geladeira"></div>
+          <div><label class="lbl-form">Quem comprou</label><select id="terQuem"><option>Casal</option><option>Vanny</option><option>Tami</option></select></div>
+          <div><label class="lbl-form">Valor total (R$)</label><input type="number" id="terValor" step="0.01" placeholder="0,00"></div>
+          <div><label class="lbl-form">Parcelas</label><input type="number" id="terParcelas" value="1" min="1"></div>
+          <div><label class="lbl-form">1ª parcela: pagar ao dono em</label><input type="date" id="terData"></div>
+          <button class="btn-primary" onclick="addTerceiro()">Adicionar compra</button>
         </div>
-        <div class="table-responsive"><table><thead><tr><th>Data</th><th>Tipo</th><th>Quem</th><th>Cartão</th><th>Valor</th><th></th></tr></thead><tbody id="ifBody"></tbody></table></div>
+        <div id="terceirosBody"></div>
       </div>
     </section>
 
@@ -759,18 +738,11 @@ tr:last-child td{border-bottom:0}
     <!-- CONFIG -->
     <section class="panel" id="panel-config">
       <div class="card">
-        <h2><i class="ph-fill ph-fork-knife"></i> Limite Geral do iFood (R$)</h2>
-        <div class="row">
-          <input type="number" id="cfgIfood" step="0.01" placeholder="Ex: 600">
-          <button class="btn-primary" onclick="setLimiteIfood()">Salvar</button>
-        </div>
-      </div>
-      <div class="card">
         <h2><i class="ph-fill ph-credit-card"></i> Compras no cartão e fatura</h2>
         <label class="config-check">
           <input type="checkbox" id="cfgCartaoNaFatura" onchange="setCartaoNaFatura(this.checked)">
           <span><strong>Compras no cartão já estão na fatura (não somar duas vezes).</strong><br>
-          Desligado (padrão): comportamento atual — a compra lançada no cartão soma como gasto e a fatura também soma como conta. Ligue só se vocês lançam as compras para controle e pagam a fatura cheia na aba Contas e Cartões; aí as compras com cartão saem dos totais de saldo/divisão (continuam aparecendo nas listas e no controle de iFood).</span>
+          Desligado (padrão): comportamento atual — a compra lançada no cartão soma como gasto e a fatura também soma como conta. Ligue só se vocês lançam as compras para controle e pagam a fatura cheia na aba Contas e Cartões; aí as compras com cartão saem dos totais de saldo/divisão (continuam aparecendo nas listas e na página Cartões).</span>
         </label>
       </div>
       <div class="card">
@@ -811,6 +783,8 @@ const defaultState = {
   fixas: [],
   dividas: [],
   metas: [],
+  emprestimos: [],
+  terceiros: [],
   meses: {}
 };
 
@@ -835,13 +809,16 @@ if (!state.fixas || state.fixas.length === 0) {
 }
 if (!state.dividas) state.dividas = [];
 if (!state.metas) state.metas = [];
+if (!state.emprestimos) state.emprestimos = [];
+if (!state.terceiros) state.terceiros = [];
 localStorage.setItem('financas_local', JSON.stringify(state));
 
 let currentUser = null;
 let filtroIndividual = 'ambas';
-let filtroIfood = 'todos';
+let faturaPreview = null; // prévia da fatura lida do PDF, aguardando confirmação
+let faturaPendenteSenha = null; // {arquivo, cartaoId, mes} aguardando a senha do PDF (a senha em si nunca é guardada)
 
-const CATS = ['Mercado','Transporte','Combustível','Saúde','Lazer','Vestuário','Casa','Outros'];
+const CATS = ['Mercado','Alimentação','Transporte','Combustível','Saúde','Lazer','Vestuário','Casa','Outros'];
 const $ = id => document.getElementById(id);
 const fmt = v => (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const ymd = d => d.toISOString().slice(0,10);
@@ -948,6 +925,521 @@ function relatorioPagos(mes){
         : `Acerto 50/50 do que já foi pago: a Vanny transfere ${fmt(rel.acertoValor)} para a Tami.`);
   return rel;
 }
+// ===== Relatório do casal + empréstimos =====
+// Empréstimo em aberto = valor - devolvido. Quitado não abate.
+// liquidoEmprestimo > 0 significa: a Tami deve esse valor à Vanny.
+// Acerto líquido (Tami -> Vanny) = metade da diferença do efetivo pago nas
+// contas + liquidoEmprestimo. Assim o empréstimo abate sem dupla contagem.
+function emprestimoAberto(e){ return Math.max(0, (e.valor||0) - (e.devolvido||0)); }
+function emprestimosDoMes(mes){
+  const fimMes = mes + '-31';
+  return (state.emprestimos||[]).filter(e => !e.data || e.data <= fimMes);
+}
+function relatorioCasal(mes){
+  const rel = relatorioPagos(mes);
+  const metade = rel.previsto / 2;
+  const emps = emprestimosDoMes(mes);
+  let liquido = 0, vannyRecebeu = 0, vannyEmprestou = 0, tamiRecebeu = 0, tamiEmprestou = 0;
+  emps.forEach(e => {
+    const aberto = emprestimoAberto(e);
+    if(aberto <= 0) return;
+    if(e.de === 'Vanny' && e.para === 'Tami'){ liquido += aberto; vannyEmprestou += aberto; tamiRecebeu += aberto; }
+    else if(e.de === 'Tami' && e.para === 'Vanny'){ liquido -= aberto; tamiEmprestou += aberto; vannyRecebeu += aberto; }
+  });
+  const faltaVanny = metade - rel.efetivoVanny;
+  const faltaTami = metade - rel.efetivoTami;
+  const faltaBolsoVanny = faltaVanny - vannyRecebeu + vannyEmprestou;
+  const faltaBolsoTami = faltaTami - tamiRecebeu + tamiEmprestou;
+  const acertoContas = (rel.efetivoVanny - rel.efetivoTami) / 2;
+  const acertoLiquido = acertoContas + liquido;
+  const txtTransferencia = (valor, rotulo) => Math.abs(valor) <= 0.01
+    ? `${rotulo}: equilibrado, ninguém transfere nada.`
+    : (valor > 0 ? `${rotulo}: a Tami transfere ${fmt(Math.abs(valor))} para a Vanny.`
+                 : `${rotulo}: a Vanny transfere ${fmt(Math.abs(valor))} para a Tami.`);
+  return { ...rel, metade, faltaVanny, faltaTami, faltaBolsoVanny, faltaBolsoTami,
+    emprestimos: emps, liquidoEmprestimo: liquido,
+    vannyRecebeu, vannyEmprestou, tamiRecebeu, tamiEmprestou,
+    acertoContas, acertoLiquido,
+    acertoContasTxt: txtTransferencia(acertoContas, 'Acerto só das contas já pagas'),
+    acertoLiquidoTxt: txtTransferencia(acertoLiquido, 'Acerto final (contas + empréstimos em aberto)') };
+}
+function addEmprestimo(){
+  const de = $('empDe').value, para = $('empPara').value;
+  const valor = parseFloat(String($('empValor').value).replace(',', '.')) || 0;
+  if(de === para) return alert('Quem emprestou e quem pegou não podem ser a mesma pessoa.');
+  if(valor <= 0) return alert('Informe o valor do empréstimo.');
+  state.emprestimos = state.emprestimos || [];
+  state.emprestimos.push({ id: Date.now(), de, para, valor, devolvido: 0,
+    data: $('empData').value || ymd(new Date()), desc: $('empDesc').value.trim() });
+  $('empValor').value = ''; $('empDesc').value = '';
+  save();
+}
+function devolverEmprestimo(id){
+  const e = (state.emprestimos||[]).find(x => x.id === id);
+  if(!e) return;
+  const aberto = emprestimoAberto(e);
+  if(aberto <= 0) return;
+  const v = prompt(`Quanto a ${e.para} devolveu para a ${e.de}? (em aberto: ${fmt(aberto)})`, aberto);
+  if(v === null) return;
+  const valor = parseFloat(String(v).replace(',', '.')) || 0;
+  if(valor <= 0) return alert('Valor inválido.');
+  e.devolvido = Math.min(e.valor, (e.devolvido||0) + valor);
+  if(emprestimoAberto(e) <= 0.005){ e.devolvido = e.valor; e.quitadoEm = ymd(new Date()); }
+  save();
+}
+function delEmprestimo(id){
+  const e = (state.emprestimos||[]).find(x => x.id === id);
+  if(!e) return;
+  if(!confirm(`Excluir o empréstimo de ${fmt(e.valor)} da ${e.de} para a ${e.para}? Ele deixa de abater no acerto.`)) return;
+  state.emprestimos = state.emprestimos.filter(x => x.id !== id);
+  save();
+}
+
+// ===== Cartão de terceiros =====
+function addMesesData(dataISO, qtd){
+  const [a, m, d] = dataISO.split('-').map(Number);
+  const total = (a * 12 + (m - 1)) + qtd;
+  const ano = Math.floor(total / 12), mes = (total % 12) + 1;
+  const ultimoDia = new Date(ano, mes, 0).getDate();
+  const dia = Math.min(d, ultimoDia);
+  return `${ano}-${String(mes).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+}
+function gerarParcelasTerceiro(valorTotal, qtd, primeiraData){
+  const base = Math.round((valorTotal / qtd) * 100) / 100;
+  const parcelas = [];
+  let soma = 0;
+  for(let i = 0; i < qtd; i++){
+    const valor = i === qtd - 1 ? Math.round((valorTotal - soma) * 100) / 100 : base;
+    soma += valor;
+    parcelas.push({ n: i + 1, data: addMesesData(primeiraData, i), valor, pago: false, dataPago: '', valorPago: 0 });
+  }
+  return parcelas;
+}
+function addTerceiro(){
+  const dono = $('terDono').value.trim();
+  const desc = $('terDesc').value.trim();
+  const quem = $('terQuem').value;
+  const valor = parseFloat(String($('terValor').value).replace(',', '.')) || 0;
+  const qtd = parseInt($('terParcelas').value) || 1;
+  const data = $('terData').value;
+  if(!dono || !desc) return alert('Informe o dono do cartão e o que foi comprado.');
+  if(valor <= 0 || qtd < 1) return alert('Informe valor e parcelas válidos.');
+  if(!data) return alert('Informe a data de pagar a 1ª parcela ao dono do cartão.');
+  state.terceiros = state.terceiros || [];
+  state.terceiros.push({ id: Date.now(), dono, desc, quem, valorTotal: valor, qtd,
+    primeiraData: data, parcelas: gerarParcelasTerceiro(valor, qtd, data) });
+  $('terDesc').value = ''; $('terValor').value = ''; $('terParcelas').value = '1';
+  save();
+}
+function statusParcelaTerceiro(parcela, hojeISO){
+  if(parcela.pago) return 'paga';
+  hojeISO = hojeISO || ymd(new Date());
+  return parcela.data < hojeISO ? 'vencida' : 'pendente';
+}
+function resumoTerceiros(mes, hojeISO){
+  const res = { totalAberto: 0, vencido: 0, doMes: 0, doMesPago: 0, porDono: {}, porQuem: {}, proximas: [] };
+  (state.terceiros||[]).forEach(compra => {
+    (compra.parcelas||[]).forEach(parcela => {
+      const st = statusParcelaTerceiro(parcela, hojeISO);
+      if(parcela.data.slice(0,7) === mes){
+        if(st === 'paga') res.doMesPago += parcela.valorPago || parcela.valor;
+        else res.doMes += parcela.valor;
+      }
+      if(st !== 'paga'){
+        res.totalAberto += parcela.valor;
+        if(st === 'vencida') res.vencido += parcela.valor;
+        res.porDono[compra.dono] = (res.porDono[compra.dono]||0) + parcela.valor;
+        res.porQuem[compra.quem] = (res.porQuem[compra.quem]||0) + parcela.valor;
+        res.proximas.push({ compraId: compra.id, dono: compra.dono, desc: compra.desc, quem: compra.quem,
+          n: parcela.n, qtd: compra.qtd, data: parcela.data, valor: parcela.valor, status: st });
+      }
+    });
+  });
+  res.proximas.sort((a,b) => a.data.localeCompare(b.data));
+  return res;
+}
+function pagarParcelaTerceiro(compraId, n){
+  const compra = (state.terceiros||[]).find(c => c.id === compraId);
+  if(!compra) return;
+  const parcela = (compra.parcelas||[]).find(x => x.n === n);
+  if(!parcela || parcela.pago) return;
+  const v = prompt(`Pagar a parcela ${n}/${compra.qtd} de "${compra.desc}" para ${compra.dono}. Valor pago (R$):`, parcela.valor);
+  if(v === null) return;
+  const valor = parseFloat(String(v).replace(',', '.')) || 0;
+  if(valor <= 0) return alert('Valor inválido.');
+  parcela.pago = true; parcela.valorPago = valor; parcela.dataPago = ymd(new Date());
+  save();
+}
+function desfazerParcelaTerceiro(compraId, n){
+  const compra = (state.terceiros||[]).find(c => c.id === compraId);
+  if(!compra) return;
+  const parcela = (compra.parcelas||[]).find(x => x.n === n);
+  if(!parcela || !parcela.pago) return;
+  if(!confirm(`Desfazer o pagamento da parcela ${n}/${compra.qtd} de "${compra.desc}"?`)) return;
+  parcela.pago = false; parcela.valorPago = 0; parcela.dataPago = '';
+  save();
+}
+function delTerceiro(id){
+  const compra = (state.terceiros||[]).find(c => c.id === id);
+  if(!compra) return;
+  if(!confirm(`Excluir a compra "${compra.desc}" no cartão de ${compra.dono} (${fmt(compra.valorTotal)} em ${compra.qtd}x)? Todas as parcelas somem.`)) return;
+  state.terceiros = state.terceiros.filter(c => c.id !== id);
+  save();
+}
+
+// ===== Fatura de cartão: leitura de PDF + análise de gastos =====
+function parseValorBR(txt){
+  if(txt === null || txt === undefined) return null;
+  const limpo = String(txt).replace(/[R$\s]/g, '');
+  const m = limpo.match(/-?\d{1,3}(?:\.\d{3})*,\d{2}|-?\d+,\d{2}|-?\d+\.\d{2}/);
+  if(!m) return null;
+  return parseFloat(m[0].replace(/\./g, '').replace(',', '.'));
+}
+function normalizarTexto(txt){
+  return String(txt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+// Parser genérico de fatura brasileira a partir do texto extraído do PDF.
+// Não grava nada: devolve {total, vencimento, itens, avisos} ou {erro}.
+function parseFaturaTexto(texto, mesRef){
+  const bruto = String(texto||'');
+  if(bruto.replace(/\s/g,'').length < 40)
+    return { erro: 'Não encontrei texto legível neste PDF. Ele pode ser escaneado (foto) ou estar protegido. Lance o valor manualmente em Contas e Cartões.' };
+  const linhas = bruto.split(/\r?\n/).map(l => l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const anoRef = mesRef ? Number(mesRef.slice(0,4)) : new Date().getFullYear();
+  const mesRefNum = mesRef ? Number(mesRef.slice(5,7)) : null;
+  let vencimento = '';
+  for(let i = 0; i < linhas.length && !vencimento; i++){
+    const norm = normalizarTexto(linhas[i]);
+    if(norm.includes('vencimento') || norm.includes('vence em')){
+      // A data pode estar na mesma linha ou nas seguintes (cabeçalho em colunas).
+      for(let j = i; j < Math.min(i + 3, linhas.length); j++){
+        const m = linhas[j].match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if(m){ vencimento = `${m[3]}-${m[2]}-${m[1]}`; break; }
+      }
+    }
+  }
+  let total = null;
+  const padroesTotal = ['total a pagar','valor total da fatura','total da fatura','valor da fatura','total fatura','valor a pagar','total geral'];
+  const mesesNome = '(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)';
+  // "Total da fatura de novembro" é o fechamento do mês anterior, nunca o total atual.
+  const ehTotalAnterior = norm => new RegExp('total da fatura de ' + mesesNome).test(norm) || norm.includes('total da fatura anterior');
+  const valorIsolado = linha => {
+    const m = linha.match(/^(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i);
+    return m ? parseValorBR(m[1]) : null;
+  };
+  for(const padrao of padroesTotal){
+    for(let i = 0; i < linhas.length; i++){
+      const norm = normalizarTexto(linhas[i]);
+      if(!norm.includes(padrao) || ehTotalAnterior(norm)) continue;
+      const valores = linhas[i].match(/-?\d{1,3}(?:\.\d{3})*,\d{2}/g);
+      if(valores && valores.length){ total = parseValorBR(valores[valores.length-1]); break; }
+      // Cabeçalho em colunas: "Total a pagar / Vence em / Limite..." e o valor
+      // vem isolado numa linha próxima, depois da linha de data/limite/saque.
+      for(let j = i + 1; j < Math.min(i + 5, linhas.length); j++){
+        const isolado = valorIsolado(linhas[j]);
+        if(isolado !== null){ total = isolado; break; }
+      }
+      if(total !== null) break;
+    }
+    if(total !== null) break;
+  }
+  if(total === null){
+    // Resumo costuma fechar com uma linha só "Total R$ X".
+    for(const linha of linhas){
+      const m = linha.match(/^total\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i);
+      if(m) total = parseValorBR(m[1]);
+    }
+  }
+  const ignorar = ['total a pagar','valor total','total da fatura','valor da fatura','pagamento da fatura','pagamento de fatura','pagamento fatura','pagamento anterior','pagamento recebido','pagamento efetuado','pagamento realizado','saldo anterior','limite','saque total','vencimento','vence em','fechamento','melhor dia','total geral','valor a pagar','pagamento minimo'];
+  const itens = [];
+  linhas.forEach(linha => {
+    const norm = normalizarTexto(linha);
+    if(ignorar.some(p => norm.includes(p))) return;
+    const mData = linha.match(/^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?\s+(.+)$/);
+    if(!mData) return;
+    const resto = mData[4];
+    const mValor = resto.match(/(-?\d{1,3}(?:\.\d{3})*,\d{2})\s*(-|CR|D)?\s*$/i);
+    if(!mValor) return;
+    let valor = parseValorBR(mValor[1]);
+    if(mValor[2] && /-|CR/i.test(mValor[2])) valor = -Math.abs(valor);
+    let desc = resto.slice(0, mValor.index).replace(/\s+/g,' ').trim();
+    let parcelaAtual = null, parcelaTotal = null;
+    // Aceita "Parcela 1 de 2", "PARC 02/10" e "02/10" no fim da descrição.
+    const mParc = desc.match(/parcela\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})/i)
+      || desc.match(/(?:parc\.?|parcela)?\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/i);
+    if(mParc && Number(mParc[1]) >= 1 && Number(mParc[2]) > 1 && Number(mParc[1]) <= Number(mParc[2])){
+      parcelaAtual = Number(mParc[1]); parcelaTotal = Number(mParc[2]);
+      desc = (desc.slice(0, mParc.index) + ' ' + desc.slice(mParc.index + mParc[0].length)).replace(/\s+/g,' ').trim();
+    }
+    // Remove "R$" solto que sobra antes do valor ("LOJA R$" -> "LOJA").
+    desc = desc.replace(/(^|\s)R\$(?=\s|$)/gi, ' ').replace(/\s+/g,' ').trim();
+    // Descrição só com valores monetários é cabeçalho (limite/saque), não gasto.
+    const descSemValores = desc.replace(/-?\d{1,3}(?:\.\d{3})*,\d{2}/g,'').replace(/[^a-zA-ZÀ-ÿ0-9]/g,'').trim();
+    if(!desc || !descSemValores || valor === null || valor === 0) return;
+    let ano = mData[3] ? Number(mData[3]) : anoRef;
+    if(ano < 100) ano += 2000;
+    if(!mData[3] && mesRefNum && Number(mData[2]) > mesRefNum) ano -= 1;
+    itens.push({ data: `${ano}-${mData[2]}-${mData[1]}`, desc, valor, parcelaAtual, parcelaTotal });
+  });
+  if(total === null && !itens.length)
+    return { erro: 'Não reconheci o formato desta fatura (sem total e sem gastos legíveis). Nada foi alterado — lance o valor manualmente em Contas e Cartões.' };
+  const somaItens = itens.reduce((s,i) => s + i.valor, 0);
+  const avisos = [];
+  if(total === null){ total = Math.round(somaItens * 100) / 100; avisos.push('Não achei o "total a pagar" no PDF: usei a soma dos gastos lidos. Confira antes de confirmar.'); }
+  else if(itens.length && Math.abs(somaItens - total) > 0.05)
+    avisos.push(`A soma dos gastos lidos (${fmt(somaItens)}) não bate com o total da fatura (${fmt(total)}). Pode faltar gasto de outra página ou ter pagamento/estorno no meio. Confira a prévia.`);
+  if(!vencimento) avisos.push('Não achei a data de vencimento no PDF. Informe na prévia, se quiser atualizar.');
+  if(!itens.length) avisos.push('Li o total, mas não consegui detalhar os gastos desta fatura. A página Cartões vai mostrar só o que já estiver lançado manualmente.');
+  return { total, vencimento, itens, somaItens, avisos };
+}
+async function extrairTextoPdf(arquivo, senha){
+  if(typeof pdfjsLib === 'undefined') throw new Error('A biblioteca de leitura de PDF não carregou (sem internet?). Tente de novo ou lance manualmente.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const buffer = await arquivo.arrayBuffer();
+  let pdf;
+  let senhaRejeitada = false;
+  try {
+    const tarefa = pdfjsLib.getDocument(senha ? { data: buffer, password: senha } : { data: buffer });
+    // Se o pdf.js pedir senha: com senha digitada, entrega uma vez; sem senha ou
+    // com senha errada, interrompe para a tela pedir (de novo), sem travar.
+    tarefa.onPassword = (updatePassword, motivo) => {
+      if(senha && motivo !== 2){ updatePassword(senha); return; }
+      senhaRejeitada = true;
+      if(tarefa.destroy) tarefa.destroy();
+    };
+    pdf = await tarefa.promise;
+  } catch(e){
+    if(senhaRejeitada || (e && (e.name === 'PasswordException' || /password/i.test(e.message||'')))){
+      const erro = new Error(senha ? 'Senha incorreta para este PDF.' : 'Este PDF está protegido por senha.');
+      erro.precisaSenha = true;
+      erro.senhaIncorreta = !!senha;
+      throw erro;
+    }
+    throw new Error('Não consegui abrir este PDF. Confira se é mesmo a fatura e tente de novo, ou lance manualmente.');
+  }
+  let texto = '';
+  for(let pagina = 1; pagina <= pdf.numPages; pagina++){
+    const page = await pdf.getPage(pagina);
+    const conteudo = await page.getTextContent();
+    const linhasPorY = {};
+    conteudo.items.forEach(item => {
+      const y = Math.round(item.transform[5]);
+      (linhasPorY[y] = linhasPorY[y] || []).push({ x: item.transform[4], str: item.str });
+    });
+    Object.keys(linhasPorY).map(Number).sort((a,b) => b - a).forEach(y => {
+      texto += linhasPorY[y].sort((a,b) => a.x - b.x).map(i => i.str).join(' ') + '\n';
+    });
+  }
+  return texto;
+}
+function processarTextoFatura(texto, cartaoId, mes){
+  const box = $('faturaPreview');
+  const resultado = parseFaturaTexto(texto, mes);
+  if(resultado.erro){ faturaPreview = null; box.innerHTML = `<div class="aviso-box">⚠️ ${escHtml(resultado.erro)}</div>`; return; }
+  faturaPreview = { cartaoId, mes, ...resultado };
+  renderFaturaPreview();
+}
+function renderSenhaFatura(mensagemErro){
+  const box = $('faturaPreview');
+  if(!box) return;
+  box.innerHTML = `
+    <div class="aviso-box">
+      <strong>🔒 Este PDF está protegido por senha</strong><br>
+      Digite a senha da fatura para o sistema abrir o arquivo <strong>só no seu aparelho</strong>.
+      A senha não é salva, não é enviada para a nuvem e some da tela assim que o PDF abrir ou você cancelar.
+      ${mensagemErro ? `<br>⚠️ ${escHtml(mensagemErro)}` : ''}
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <div><label class="lbl-form">Senha do PDF</label>
+      <input type="password" id="faturaSenhaInput" autocomplete="off" placeholder="Senha da fatura"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();tentarSenhaFatura();}"></div>
+    </div>
+    <div class="row">
+      <button class="btn-primary" onclick="tentarSenhaFatura()">Abrir fatura com esta senha</button>
+      <button class="ghost" onclick="cancelarSenhaFatura()">Cancelar (não altera nada)</button>
+    </div>`;
+  const campo = $('faturaSenhaInput');
+  if(campo && campo.focus) campo.focus();
+}
+async function tentarSenhaFatura(){
+  if(!faturaPendenteSenha) return;
+  const campo = $('faturaSenhaInput');
+  let senha = campo ? campo.value : '';
+  if(campo) campo.value = '';
+  if(!senha){ renderSenhaFatura('Digite a senha do PDF para tentar abrir.'); return; }
+  const { arquivo, cartaoId, mes } = faturaPendenteSenha;
+  $('faturaPreview').innerHTML = '<div class="aviso-box">Abrindo o PDF no seu aparelho...</div>';
+  try {
+    const texto = await extrairTextoPdf(arquivo, senha);
+    senha = null;
+    faturaPendenteSenha = null;
+    processarTextoFatura(texto, cartaoId, mes);
+  } catch(e){
+    senha = null;
+    if(e && e.precisaSenha){
+      renderSenhaFatura('Senha incorreta — confira e tente de novo. Nada foi aplicado.');
+      return;
+    }
+    faturaPendenteSenha = null;
+    faturaPreview = null;
+    $('faturaPreview').innerHTML = `<div class="aviso-box">⚠️ ${escHtml(e.message || 'Erro ao ler o PDF. Nada foi alterado.')}</div>`;
+  }
+}
+function cancelarSenhaFatura(){
+  faturaPendenteSenha = null;
+  const box = $('faturaPreview');
+  if(box) box.innerHTML = '';
+}
+async function lerPdfFatura(input){
+  const arquivo = input.files && input.files[0];
+  input.value = '';
+  if(!arquivo) return;
+  const cartaoId = $('faturaCartao').value;
+  if(!cartaoId) return alert('Escolha primeiro de qual cartão é a fatura.');
+  const mes = $('mes').value;
+  const box = $('faturaPreview');
+  box.innerHTML = '<div class="aviso-box">Lendo o PDF no seu aparelho...</div>';
+  try {
+    const texto = await extrairTextoPdf(arquivo);
+    faturaPendenteSenha = null;
+    processarTextoFatura(texto, cartaoId, mes);
+  } catch(e){
+    faturaPreview = null;
+    if(e && e.precisaSenha){
+      faturaPendenteSenha = { arquivo, cartaoId, mes };
+      renderSenhaFatura();
+      return;
+    }
+    faturaPendenteSenha = null;
+    box.innerHTML = `<div class="aviso-box">⚠️ ${escHtml(e.message || 'Erro ao ler o PDF. Nada foi alterado.')}</div>`;
+  }
+}
+function renderFaturaPreview(){
+  const box = $('faturaPreview');
+  if(!box) return;
+  if(!faturaPreview){ box.innerHTML = ''; return; }
+  const cartao = state.fixas.find(f => f.id === faturaPreview.cartaoId);
+  const linhas = faturaPreview.itens.map(i => `<tr><td>${i.data.split('-').reverse().join('/')}</td><td>${escHtml(i.desc)}</td><td>${i.parcelaTotal ? i.parcelaAtual + '/' + i.parcelaTotal : '-'}</td><td>${fmt(i.valor)}</td></tr>`).join('');
+  box.innerHTML = `
+    <div class="aviso-box">
+      <strong>Prévia da fatura${cartao ? ' — ' + escHtml(cartao.nome) : ''} (${faturaPreview.mes.split('-').reverse().join('/')})</strong><br>
+      Confira e ajuste se precisar. Só entra no sistema quando você confirmar.
+      ${faturaPreview.avisos.map(a => `<br>⚠️ ${escHtml(a)}`).join('')}
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <div><label class="lbl-form">Valor total da fatura (R$)</label><input type="number" id="faturaTotalInput" step="0.01" value="${faturaPreview.total}"></div>
+      <div><label class="lbl-form">Vencimento</label><input type="date" id="faturaVencInput" value="${faturaPreview.vencimento || ''}"></div>
+    </div>
+    ${faturaPreview.itens.length ? `<div class="table-responsive" style="max-height:300px;overflow-y:auto"><table>
+      <thead><tr><th>Data</th><th>Gasto</th><th>Parcela</th><th>Valor</th></tr></thead><tbody>${linhas}</tbody></table></div>` : ''}
+    <div class="row" style="margin-top:12px">
+      <button class="btn-primary" onclick="confirmarFatura()">Confirmar: usar este valor e guardar os gastos</button>
+      <button class="ghost" onclick="cancelarFatura()">Cancelar (não altera nada)</button>
+    </div>`;
+}
+function confirmarFatura(){
+  if(!faturaPreview) return;
+  const total = parseFloat(String($('faturaTotalInput').value).replace(',', '.')) || 0;
+  if(total <= 0) return alert('Informe o valor total da fatura.');
+  const vencimento = $('faturaVencInput').value || '';
+  const m = getMes(faturaPreview.mes);
+  m.valoresFixos[faturaPreview.cartaoId] = total;
+  if(vencimento) m.vencimentos[faturaPreview.cartaoId] = vencimento;
+  m.faturas = m.faturas || {};
+  m.faturas[faturaPreview.cartaoId] = { total, vencimento, importadoEm: ymd(new Date()), itens: faturaPreview.itens };
+  faturaPreview = null;
+  save();
+  alert('Fatura registrada! O valor entrou em Contas e Cartões e os gastos estão na página Cartões.');
+}
+function cancelarFatura(){ faturaPreview = null; faturaPendenteSenha = null; renderFaturaPreview(); }
+
+const REGRAS_CATEGORIA = [
+  ['Juros e multas', ['juros','multa','encargo','iof','anuidade']],
+  ['Delivery e alimentação', ['ifood','rappi','uber eats','restaurante','lanchonete','pizzaria','hamburguer','padaria','acai','delivery']],
+  ['Mercado', ['mercado','supermercado','atacad','hiper','carrefour','assai','pao de acucar']],
+  ['Transporte e combustível', ['posto','combustivel','gasolina','uber','99app','taxi','estacionamento','pedagio','shell','ipiranga']],
+  ['Saúde e farmácia', ['farmacia','drogaria','drogasil','pague menos','hospital','clinica','laboratorio','odonto','dentista','unimed','hapvida']],
+  ['Assinaturas e streaming', ['netflix','spotify','amazon prime','prime video','disney','hbo','youtube','google','apple.com','icloud','microsoft','adobe','canva','chatgpt','openai','globoplay','deezer','paramount']],
+  ['Contas e serviços', ['energia','internet','telefone','vivo','claro','fibra','condominio','aluguel','seguro','consorcio']],
+  ['Compras e lojas', ['amazon','shopee','mercado livre','magalu','magazine','americanas','renner','riachuelo','shein','aliexpress','loja','shopping','casas bahia','centauro','netshoes']]
+];
+function categorizarGasto(desc){
+  const norm = normalizarTexto(desc);
+  for(const [categoria, palavras] of REGRAS_CATEGORIA){
+    if(palavras.some(p => norm.includes(normalizarTexto(p)))) return categoria;
+  }
+  return 'Outros';
+}
+function analiseCartoes(mes){
+  const m = getMes(mes);
+  const nomeCartao = id => { const f = state.fixas.find(x => x.id === id); return f ? f.nome : 'Cartão removido'; };
+  const itens = [];
+  const manuaisIgnorados = [];
+  const cartoesComFatura = new Set(Object.keys(m.faturas || {}));
+  Object.entries(m.faturas || {}).forEach(([cartaoId, fatura]) => {
+    (fatura.itens || []).forEach(i => itens.push({ ...i, cartaoId, cartao: nomeCartao(cartaoId), origem: 'fatura', categoria: categorizarGasto(i.desc) }));
+  });
+  const manuais = [
+    ...(m.pessoais||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa })),
+    ...(m.outros||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: 'Casal' })),
+    ...(m.ifood||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc || 'Alimentação (iFood antigo)', valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa }))
+  ];
+  manuais.forEach(i => {
+    const item = { ...i, cartao: nomeCartao(i.cartaoId), origem: 'manual', categoria: categorizarGasto(i.desc), parcelaAtual: null, parcelaTotal: null };
+    if(cartoesComFatura.has(i.cartaoId)) manuaisIgnorados.push(item); else itens.push(item);
+  });
+  itens.sort((a,b) => (b.data||'').localeCompare(a.data||'') || b.valor - a.valor);
+  const total = itens.reduce((s,i) => s + i.valor, 0);
+  const porCartao = {}, porCategoria = {};
+  itens.forEach(i => {
+    porCartao[i.cartao] = (porCartao[i.cartao]||0) + i.valor;
+    porCategoria[i.categoria] = (porCategoria[i.categoria]||0) + i.valor;
+  });
+  const maiores = itens.slice().sort((a,b) => b.valor - a.valor).slice(0, 5);
+  const recorrentesMap = {};
+  itens.forEach(i => {
+    const chave = normalizarTexto(i.desc).replace(/\d+/g,'').trim();
+    if(!chave) return;
+    (recorrentesMap[chave] = recorrentesMap[chave] || { desc: i.desc, qtd: 0, total: 0, categoria: i.categoria });
+    recorrentesMap[chave].qtd++; recorrentesMap[chave].total += i.valor;
+  });
+  const recorrentes = Object.values(recorrentesMap)
+    .filter(r => r.qtd >= 2 || r.categoria === 'Assinaturas e streaming')
+    .sort((a,b) => b.total - a.total);
+  let parcelasFuturasTotal = 0, parcelasFuturasQtd = 0;
+  itens.forEach(i => {
+    if(i.parcelaTotal && i.parcelaAtual && i.parcelaAtual < i.parcelaTotal){
+      parcelasFuturasTotal += i.valor * (i.parcelaTotal - i.parcelaAtual);
+      parcelasFuturasQtd++;
+    }
+  });
+  const sugestoes = [];
+  const catsOrdenadas = Object.entries(porCategoria).sort((a,b) => b[1] - a[1]);
+  if(total > 0 && catsOrdenadas.length){
+    const [cat, valor] = catsOrdenadas[0];
+    sugestoes.push({ tipo: 'warn', ttl: `Maior gasto: ${cat}`,
+      txt: `${fmt(valor)} (${Math.round(valor/total*100)}% dos ${fmt(total)} nos cartões). Cortar 20% aqui libera ${fmt(valor*0.2)} por mês — é onde o corte rende mais.` });
+  }
+  const delivery = porCategoria['Delivery e alimentação'] || 0;
+  const qtdDelivery = itens.filter(i => i.categoria === 'Delivery e alimentação').length;
+  if(delivery > 0) sugestoes.push({ tipo: qtdDelivery >= 8 ? 'danger' : 'warn', ttl: 'Delivery e alimentação fora',
+    txt: `${qtdDelivery} gasto(s) somando ${fmt(delivery)} (média de ${fmt(delivery/Math.max(1,qtdDelivery))} por pedido). Definir um teto semanal ou trocar parte por mercado ataca esse valor direto.` });
+  const assinaturas = porCategoria['Assinaturas e streaming'] || 0;
+  if(assinaturas > 0) sugestoes.push({ tipo: 'warn', ttl: 'Assinaturas somadas',
+    txt: `${fmt(assinaturas)} em assinaturas/streaming neste mês. Revisem uma a uma: cancelar uma que ninguém usa é economia todo mês sem esforço.` });
+  const juros = porCategoria['Juros e multas'] || 0;
+  if(juros > 0) sugestoes.push({ tipo: 'danger', ttl: 'Juros e multas: dinheiro jogado fora',
+    txt: `${fmt(juros)} de juros/multa/encargos. Pagar a fatura cheia até o vencimento zera esse gasto no mês seguinte.` });
+  if(parcelasFuturasTotal > 0) sugestoes.push({ tipo: 'warn', ttl: 'Parcelas já comprometidas',
+    txt: `${parcelasFuturasQtd} compra(s) parcelada(s) ainda vão cobrar ${fmt(parcelasFuturasTotal)} nos próximos meses. Evitar parcela nova até essas caírem alivia a fatura.` });
+  if(maiores.length && total > 0 && maiores[0].valor / total >= 0.25)
+    sugestoes.push({ tipo: 'warn', ttl: 'Um gasto domina a fatura',
+      txt: `"${maiores[0].desc}" sozinho é ${fmt(maiores[0].valor)} (${Math.round(maiores[0].valor/total*100)}% do total). Vale conferir se era planejado e se cabe no mês que vem.` });
+  return { itens, manuaisIgnorados, total, porCartao, porCategoria, maiores, recorrentes,
+           parcelasFuturasTotal, parcelasFuturasQtd, sugestoes, temFatura: cartoesComFatura.size > 0 };
+}
+
+
 function provisaoAnual(){
   const anuais = state.fixas.filter(f => !f.arquivada && frequenciaFixa(f) === 'anual');
   const totalAno = anuais.reduce((s,f)=>s+(f.valor||0),0);
@@ -966,7 +1458,7 @@ function updateCartaoSelects() {
   const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
   const opts = '<option value="">Nenhum (Débito/Pix)</option>' + cartoes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
   
-  ['vCartao', 'tCartao', 'ifCartao', 'oCartao', 'fab-cartao'].forEach(id => {
+  ['vCartao', 'tCartao', 'oCartao', 'fab-cartao'].forEach(id => {
     const el = $(id);
     if(el) {
       const val = el.value;
@@ -977,8 +1469,16 @@ function updateCartaoSelects() {
 }
 
 function toggleFabCartao() {
-  const tipo = $('fab-tipo').value;
-  $('fab-cartao-div').style.display = tipo.startsWith('ifood') ? 'none' : 'block';
+  $('fab-cartao-div').style.display = 'block';
+  const el = $('faturaCartao');
+  if(el){
+    const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
+    const val = el.value;
+    el.innerHTML = cartoes.length
+      ? cartoes.map(c => `<option value="${c.id}">${escHtml(c.nome)}</option>`).join('')
+      : '<option value="">Nenhum cartão cadastrado</option>';
+    if(val) el.value = val;
+  }
 }
 
 // FUNÇÃO RECORRENTE: Copia contas do mês anterior para o atual se não existirem
@@ -1012,6 +1512,8 @@ function verificarRecorrencia(mes) {
 
 function normalizarDados() {
   if (!state) return;
+  if (!state.emprestimos) state.emprestimos = [];
+  if (!state.terceiros) state.terceiros = [];
   state.cfg = state.cfg || { limiteIfood: 600 };
   if (state.cfg.comprasCartaoNaFatura === undefined) state.cfg.comprasCartaoNaFatura = false;
   if (!state.meses) return;
@@ -1067,6 +1569,8 @@ function loadStateFromFirebase() {
       state = data;
       if(!state.dividas) state.dividas = [];
       if(!state.metas) state.metas = [];
+      if(!state.emprestimos) state.emprestimos = [];
+      if(!state.terceiros) state.terceiros = [];
       if(!state.cfg) state.cfg = { limiteIfood: 600, comprasCartaoNaFatura: false };
       normalizarDados();
       localStorage.setItem('financas_local', JSON.stringify(state));
@@ -1124,13 +1628,13 @@ function resetarTudo() {
 
 function getMes(y){
   if(!state.meses) state.meses = {};
-  if(!state.meses[y]) state.meses[y] = { salarios:{eu:0,esp:0}, extras:[], ifood:[], outros:[], pessoais:[], fixasPago:{}, adiadas:{}, puladas:{}, vencimentos:{}, valoresFixos:{}, ocultas:{} };
+  if(!state.meses[y]) state.meses[y] = { salarios:{eu:0,esp:0}, extras:[], ifood:[], outros:[], pessoais:[], fixasPago:{}, adiadas:{}, puladas:{}, vencimentos:{}, valoresFixos:{}, ocultas:{}, faturas:{} };
   const m = state.meses[y];
   m.salarios = m.salarios || {eu:0,esp:0}; m.extras = m.extras || []; m.ifood = m.ifood || []; m.outros = m.outros || []; m.pessoais = m.pessoais || [];
   m.fixasPago = m.fixasPago || {}; m.adiadas = m.adiadas || {}; m.puladas = m.puladas || {};
   m.vencimentos = m.vencimentos || {};
   m.valoresFixos = m.valoresFixos || {};
-  m.ocultas = m.ocultas || {};
+  m.ocultas = m.ocultas || {}; m.faturas = m.faturas || {};
   return m;
 }
 
@@ -1145,12 +1649,6 @@ function mudarFiltroInd(filtro, btn) {
   render();
 }
 
-function mudarFiltroIf(filtro, btn) {
-  filtroIfood = filtro;
-  document.querySelectorAll('#panel-ifood .filter-buttons button').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  render();
-}
 
 function avancarMes(y, qtd) {
   let [a, m] = y.split('-').map(Number);
@@ -1172,7 +1670,18 @@ function cloneItem(id, type, origem) {
   const hoje = ymd(new Date());
   
   if(origem === 'ifood') {
-    $('ifData').value = hoje; $('ifTipo').value = itemOrigem.tipo; $('ifDesc').value = itemOrigem.desc; $('ifPessoa').value = itemOrigem.pessoa; $('ifCartao').value = itemOrigem.cartaoId || ''; $('ifValor').value = itemOrigem.valor;
+    // iFood antigo: repete como Alimentação na aba certa (Individual ou Outros)
+    if(itemOrigem.pessoa === 'Casal') {
+      $('oData').value = hoje; $('oDesc').value = itemOrigem.desc || 'Alimentação'; $('oCat').value = 'Alimentação'; $('oCartao').value = itemOrigem.cartaoId || ''; $('oValor').value = itemOrigem.valor;
+      irParaAba('outros');
+    } else {
+      const isV = itemOrigem.pessoa === 'Vanny';
+      if(isV) { $('vData').value = hoje; $('vDesc').value = itemOrigem.desc || 'Alimentação'; $('vTipo').value = 'Alimentação'; $('vCartao').value = itemOrigem.cartaoId || ''; $('vValor').value = itemOrigem.valor; }
+      else { $('tData').value = hoje; $('tDesc').value = itemOrigem.desc || 'Alimentação'; $('tTipo').value = 'Alimentação'; $('tCartao').value = itemOrigem.cartaoId || ''; $('tValor').value = itemOrigem.valor; }
+      irParaAba('individual');
+    }
+    alert('Campos preenchidos como Alimentação! Basta clicar em Adicionar.');
+    return;
   } else if(origem === 'outros') {
     $('oData').value = hoje; $('oDesc').value = itemOrigem.desc; $('oCat').value = itemOrigem.cat; $('oCartao').value = itemOrigem.cartaoId || ''; $('oValor').value = itemOrigem.valor;
   } else {
@@ -1270,10 +1779,15 @@ function salvarFab() {
   let mesBase = $('mes').value;
   let m = getMes(mesBase);
 
-  if(tipo.startsWith('ifood')) {
+  if(tipo.startsWith('alimentacao')) {
     const pessoa = tipo.split('-')[1];
     const pNome = pessoa === 'casal' ? 'Casal' : (pessoa === 'vanny' ? 'Vanny' : 'Tami');
-    m.ifood.push({id:Date.now(), data: data || ymd(new Date()), tipo:'Almoço', desc: desc || 'iFood', pessoa: pNome, valor: valorTotal, cartaoId});
+    for(let i = 0; i < parcelas; i++) {
+      const mTarget = getMes(avancarMes(mesBase, i));
+      const descFinal = parcelas > 1 ? (desc || 'Alimentação') + ` (${i+1}/${parcelas})` : (desc || 'Alimentação');
+      if(pNome === 'Casal') mTarget.outros.push({id:Date.now()+i, data: data || ymd(new Date()), desc: descFinal, cat:'Alimentação', pessoa:'Casal', valor: valorParcela, cartaoId});
+      else mTarget.pessoais.push({id:Date.now()+i, data: data || ymd(new Date()), desc: descFinal, pessoa: pNome, valor: valorParcela, tipo:'Alimentação', cartaoId});
+    }
   } else {
     const isV = tipo === 'pessoal-vanny';
     const isT = tipo === 'pessoal-tami';
@@ -1495,12 +2009,6 @@ function addExtra(){
   $('exDesc').value=''; $('exValor').value=''; save();
 }
 function delExtra(id){ const m = getMes($('mes').value); m.extras = m.extras.filter(e=>e.id!==id); save(); }
-function addIfood(){
-  const valor = parseFloat($('ifValor').value.replace(',', '.'));
-  if(!valor) return alert('Informe o valor');
-  getMes($('mes').value).ifood.push({id:Date.now(), data:$('ifData').value, tipo:$('ifTipo').value, desc:$('ifDesc').value, pessoa:$('ifPessoa').value, valor, cartaoId: $('ifCartao').value});
-  $('ifDesc').value=''; $('ifValor').value=''; save();
-}
 function delIfood(id){ const m = getMes($('mes').value); m.ifood = m.ifood.filter(e=>e.id!==id); save(); }
 function editIfood(id){
   const m = getMes($('mes').value);
@@ -1511,7 +2019,6 @@ function editIfood(id){
   item.valor = parseFloat(novoValor.replace(',', '.')) || item.valor;
   save();
 }
-function setLimiteIfood(){ const v = parseFloat($('cfgIfood').value.replace(',', '.')); if(v>0){ state.cfg = state.cfg || {}; state.cfg.limiteIfood = v; save(); } }
 function setCartaoNaFatura(ligado){
   state.cfg = state.cfg || {};
   state.cfg.comprasCartaoNaFatura = !!ligado;
@@ -1540,6 +2047,8 @@ function importarBackupJSON(texto){
   state = obj;
   if(!state.dividas) state.dividas = [];
   if(!state.metas) state.metas = [];
+  if(!state.emprestimos) state.emprestimos = [];
+  if(!state.terceiros) state.terceiros = [];
   if(!state.cfg) state.cfg = { limiteIfood: 600, comprasCartaoNaFatura: false };
   normalizarDados();
   save();
@@ -1606,8 +2115,8 @@ function copiarResumo() {
   const gastoCasa = somaComputavel(m.outros) + fixasDoMes(mes, m).reduce((s,f)=>s+getValorFixa(f, m),0);
   const gastoVanny = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Vanny'));
   const gastoTami = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Tami'));
-  const relPagos = relatorioPagos(mes);
-  
+  const relPagos = relatorioCasal(mes);
+  const terWhats = resumoTerceiros(mes);
   const saldo = recTotal - (gastoCasa + gastoVanny + gastoTami);
 
   const texto = `*Resumo Financeiro - ${mes.split('-').reverse().join('/')}*\n\n` +
@@ -1619,8 +2128,11 @@ function copiarResumo() {
                 `   • Pago pela Vanny: ${fmt(relPagos.vanny)}\n` +
                 `   • Pago pela Tami: ${fmt(relPagos.tami)}\n` +
                 `   • Pago pelo Casal: ${fmt(relPagos.casal)}\n` +
-                `   • Falta pagar: ${fmt(relPagos.falta)}\n` +
-                `🤝 ${relPagos.acertoTxt}\n\n` +
+                `   • Falta pagar: ${fmt(relPagos.falta)} (Vanny: ${fmt(Math.max(0, relPagos.faltaVanny))} · Tami: ${fmt(Math.max(0, relPagos.faltaTami))})\n` +
+                (Math.abs(relPagos.liquidoEmprestimo) > 0.01 ? `   • Empréstimo em aberto entre vocês: ${fmt(Math.abs(relPagos.liquidoEmprestimo))} (já abatido no acerto final)\n` : '') +
+                `🤝 ${relPagos.acertoLiquidoTxt}\n` +
+                (terWhats.doMes > 0 ? `💳 Cartão de terceiros neste mês: ${fmt(terWhats.doMes)} a pagar ao(s) dono(s)\n` : '') +
+                `\n` +
                 `*Saldo em Conta:* ${fmt(saldo)}`;
 
   navigator.clipboard.writeText(texto).then(() => { alert('Resumo copiado! Agora é só colar no WhatsApp.'); })
@@ -1640,7 +2152,8 @@ function gerarRelatorio() {
   let totalCartoes = 0;
   
   const fixasAtivas = fixasDoMes(mes, m);
-  const relPagos = relatorioPagos(mes);
+  const relPagos = relatorioCasal(mes);
+  const terPdf = resumoTerceiros(mes);
   let pagoContas = 0, pagoCartoes = 0;
 
   fixasAtivas.forEach(f => {
@@ -1729,8 +2242,12 @@ function gerarRelatorio() {
       <tr class="subtotal"><td colspan="3">Pago pelo Casal (dividir)</td><td>${fmt(relPagos.casal)}</td></tr>
       <tr class="subtotal"><td colspan="3">Total pago</td><td>${fmt(relPagos.total)}</td></tr>
       <tr class="subtotal"><td colspan="3">Falta pagar nas contas/cartões do mês</td><td>${fmt(relPagos.falta)}</td></tr>
+      <tr class="subtotal"><td colspan="3">Falta a Vanny pagar (metade de ${fmt(relPagos.metade)})</td><td>${fmt(Math.max(0, relPagos.faltaVanny))}</td></tr>
+      <tr class="subtotal"><td colspan="3">Falta a Tami pagar (metade de ${fmt(relPagos.metade)})</td><td>${fmt(Math.max(0, relPagos.faltaTami))}</td></tr>
+      ${Math.abs(relPagos.liquidoEmprestimo) > 0.01 ? `<tr class="subtotal"><td colspan="3">Empréstimo em aberto entre vocês (abatido no acerto final)</td><td>${fmt(Math.abs(relPagos.liquidoEmprestimo))}</td></tr>` : ''}
+      ${terPdf.doMes > 0 ? `<tr class="subtotal"><td colspan="3">Cartão de terceiros a pagar neste mês (separado das contas da casa)</td><td>${fmt(terPdf.doMes)}</td></tr>` : ''}
       </tbody></table>
-    <p style="font-size:13px;"><strong>${escHtml(relPagos.acertoTxt)}</strong></p>`;
+    <p style="font-size:13px;"><strong>${escHtml(relPagos.acertoLiquidoTxt)}</strong></p>`;
 
   html += `
     <div class="pdf-section-title">4. Balanço Financeiro</div>
@@ -1769,6 +2286,145 @@ function gerarRelatorio() {
   }, 100);
   return html;
 }
+
+// ===== Renderização: Relatório, Cartões e Terceiros =====
+function irParaAba(aba){
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === aba));
+  document.querySelectorAll('.panel').forEach(x => x.classList.toggle('active', x.id === 'panel-' + aba));
+  render();
+}
+function linhaRel(rotulo, valor, classe){
+  return `<div class="rel-linha ${classe||''}"><span>${rotulo}</span><strong>${fmt(valor)}</strong></div>`;
+}
+function renderRelatorio(mes){
+  if(!$('relCardVanny')) return;
+  const rel = relatorioCasal(mes);
+  $('relPrevisto').textContent = fmt(rel.previsto);
+  $('relPagoVanny').textContent = fmt(rel.vanny);
+  $('relPagoTami').textContent = fmt(rel.tami);
+  $('relPagoCasal').textContent = fmt(rel.casal);
+  $('relFaltaTotal').textContent = fmt(rel.falta);
+  const card = (nome, pago, efetivo, falta, faltaBolso, recebeu, emprestou) => `
+    ${linhaRel('Metade das contas do mês', rel.metade)}
+    ${linhaRel(`Pago pela ${nome}`, pago)}
+    ${linhaRel('Metade do que o casal pagou junto', rel.casal/2)}
+    ${linhaRel('Total que já saiu do bolso dela', efetivo)}
+    ${falta >= 0 ? linhaRel('Falta ela pagar nas contas', falta, 'total') : linhaRel('Pagou a mais nas contas', -falta, 'total')}
+    ${recebeu > 0 ? linhaRel('Empréstimo que ela pegou (em aberto)', recebeu) : ''}
+    ${emprestou > 0 ? linhaRel('Empréstimo que ela fez (em aberto)', emprestou) : ''}
+    ${(recebeu > 0 || emprestou > 0) ? linhaRel('Falta do bolso, considerando o empréstimo', faltaBolso) : ''}`;
+  $('relCardVanny').innerHTML = card('Vanny', rel.vanny, rel.efetivoVanny, rel.faltaVanny, rel.faltaBolsoVanny, rel.vannyRecebeu, rel.vannyEmprestou);
+  $('relCardTami').innerHTML = card('Tami', rel.tami, rel.efetivoTami, rel.faltaTami, rel.faltaBolsoTami, rel.tamiRecebeu, rel.tamiEmprestou);
+  $('relAcertoTxt').innerHTML =
+    `${escHtml(rel.acertoContasTxt)}<br>${escHtml(rel.acertoLiquidoTxt)}` +
+    (Math.abs(rel.liquidoEmprestimo) > 0.01
+      ? `<br><span style="font-weight:500">O empréstimo em aberto de ${fmt(Math.abs(rel.liquidoEmprestimo))} já está abatido no acerto final.</span>` : '');
+  const ter = resumoTerceiros(mes);
+  $('relTerceirosLinha').innerHTML = (ter.doMes > 0 || ter.doMesPago > 0)
+    ? `Cartão de terceiros neste mês (separado das contas da casa): <strong>${fmt(ter.doMes)}</strong> a pagar ao(s) dono(s) do cartão` +
+      (ter.doMesPago > 0 ? ` e <strong>${fmt(ter.doMesPago)}</strong> já pago(s)` : '') + '. Detalhes na aba Cartão de terceiros.'
+    : '';
+  $('emprestimosBody').innerHTML = (state.emprestimos||[]).slice().sort((a,b) => (b.data||'').localeCompare(a.data||'')).map(e => {
+    const aberto = emprestimoAberto(e);
+    return `<tr>
+      <td><strong>${escHtml(e.de)} → ${escHtml(e.para)}</strong>${e.desc ? `<br><span style="font-size:11px;color:var(--text-muted)">${escHtml(e.desc)}</span>` : ''}</td>
+      <td>${e.data ? e.data.split('-').reverse().join('/') : '-'}</td>
+      <td>${fmt(e.valor)}</td><td>${fmt(e.devolvido||0)}</td><td>${fmt(aberto)}</td>
+      <td>${aberto <= 0.005 ? '<span class="badge pago">✓ Quitado</span>' : '<span class="badge pendente">Em aberto</span>'}</td>
+      <td style="white-space:nowrap">
+        ${aberto > 0.005 ? `<button class="ok sm" onclick="devolverEmprestimo(${e.id})">Registrar devolução</button>` : ''}
+        <button class="danger sm" onclick="delEmprestimo(${e.id})">x</button>
+      </td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">Nenhum empréstimo registrado.</td></tr>';
+  $('relDetalhesBody').innerHTML = rel.detalhes.slice().sort((a,b) => (b.data||'').localeCompare(a.data||'')).map(d =>
+    `<tr><td>${escHtml(d.nome)}${d.arquivada ? ' (cadastro excluído)' : ''}</td><td>${escHtml(d.quem)}</td>
+     <td>${d.data ? d.data.split('-').reverse().join('/') : '-'}</td><td>${fmt(d.valor)}</td></tr>`
+  ).join('') || '<tr><td colspan="4" class="empty">Nenhum pagamento registrado neste mês.</td></tr>';
+}
+function renderCartoes(mes){
+  if(!$('cartoesResumo')) return;
+  const an = analiseCartoes(mes);
+  if(!an.itens.length){
+    $('cartoesResumo').innerHTML = `<p class="empty">Nenhum gasto de cartão detalhado neste mês ainda.
+      Envie o PDF da fatura acima para o sistema ler cada gasto, ou lance compras escolhendo o cartão
+      nas abas Individual e Outros (Casa) — elas aparecem aqui automaticamente.</p>`;
+    $('cartoesCategorias').innerHTML = '<p class="empty">Sem dados para categorizar.</p>';
+    $('cartoesSugestoes').innerHTML = '<p class="empty">Importe uma fatura para receber sugestões baseadas nos gastos reais de vocês.</p>';
+    $('cartoesItensBody').innerHTML = '<tr><td colspan="6" class="empty">Nenhum gasto.</td></tr>';
+    $('cartoesManuaisAviso').textContent = '';
+    return;
+  }
+  const cartoes = Object.entries(an.porCartao).sort((a,b) => b[1] - a[1]);
+  $('cartoesResumo').innerHTML = `
+    <div class="pago-grid">
+      <div class="pago-card"><span class="lbl">Total detalhado nos cartões</span><span class="val">${fmt(an.total)}</span></div>
+      ${cartoes.map(([nome, valor]) => `<div class="pago-card casa"><span class="lbl">${escHtml(nome)}</span><span class="val">${fmt(valor)}</span></div>`).join('')}
+      ${an.parcelasFuturasTotal > 0 ? `<div class="pago-card"><span class="lbl">Parcelas futuras já comprometidas</span><span class="val neg">${fmt(an.parcelasFuturasTotal)}</span></div>` : ''}
+    </div>
+    <p style="font-size:13px;margin:0"><strong>Maiores gastos:</strong>
+      ${an.maiores.map(i => `${escHtml(i.desc)} (${fmt(i.valor)})`).join(' · ')}</p>
+    ${an.recorrentes.length ? `<p style="font-size:13px;margin:8px 0 0"><strong>Recorrentes/assinaturas detectados:</strong>
+      ${an.recorrentes.slice(0,8).map(r => `${escHtml(r.desc)} (${fmt(r.total)}${r.qtd > 1 ? ', ' + r.qtd + 'x' : ''})`).join(' · ')}</p>` : ''}`;
+  const cats = Object.entries(an.porCategoria).sort((a,b) => b[1] - a[1]);
+  const cores = ['var(--primary)','var(--tami-color)','var(--casa-color)','var(--warning)','var(--success)','var(--danger)','#8b5cf6','#64748b','#0ea5e9'];
+  $('cartoesCategorias').innerHTML = cats.map(([cat, valor], idx) => `
+    <div class="cat-bar-row">
+      <div class="top"><span>${escHtml(cat)}</span><span>${fmt(valor)} · ${an.total ? Math.round(valor/an.total*100) : 0}%</span></div>
+      <div class="bar"><div style="width:${an.total ? Math.max(2, valor/an.total*100) : 0}%;background:${cores[idx % cores.length]}"></div></div>
+    </div>`).join('');
+  $('cartoesSugestoes').innerHTML = an.sugestoes.length
+    ? an.sugestoes.map(sg => `<div class="insight ${sg.tipo}"><i class="ph-fill ph-lightbulb"></i><div class="txt"><div class="ttl">${escHtml(sg.ttl)}</div>${escHtml(sg.txt)}</div></div>`).join('')
+    : '<p class="empty">Nenhum alerta de gasto neste mês. Continuem assim.</p>';
+  $('cartoesItensBody').innerHTML = an.itens.map(i => `<tr>
+      <td>${i.data ? i.data.split('-').reverse().join('/') : '-'}</td>
+      <td>${escHtml(i.desc)}${i.origem === 'manual' ? ' <span class="badge cat">manual</span>' : ''}</td>
+      <td>${escHtml(i.cartao)}</td><td>${escHtml(i.categoria)}</td>
+      <td>${i.parcelaTotal ? i.parcelaAtual + '/' + i.parcelaTotal : '-'}</td>
+      <td class="${i.valor < 0 ? 'pos' : 'neg'}">${fmt(i.valor)}</td></tr>`).join('');
+  $('cartoesManuaisAviso').textContent = an.manuaisIgnorados.length
+    ? `${an.manuaisIgnorados.length} lançamento(s) manual(is) de cartão com fatura já importada não entraram na soma acima, para não contar o mesmo gasto duas vezes.`
+    : '';
+}
+function renderTerceiros(mes){
+  if(!$('terceirosBody')) return;
+  const res = resumoTerceiros(mes);
+  const porDono = Object.entries(res.porDono).sort((a,b) => b[1] - a[1]);
+  $('terceirosResumo').innerHTML = `
+    <div class="pago-card"><span class="lbl">Total em aberto (todos os meses)</span><span class="val">${fmt(res.totalAberto)}</span></div>
+    <div class="pago-card"><span class="lbl">A pagar neste mês</span><span class="val neg">${fmt(res.doMes)}</span></div>
+    ${res.vencido > 0 ? `<div class="pago-card"><span class="lbl">Vencido e não pago</span><span class="val neg">${fmt(res.vencido)}</span></div>` : ''}
+    ${porDono.map(([dono, valor]) => `<div class="pago-card casa"><span class="lbl">Devem para ${escHtml(dono)}</span><span class="val">${fmt(valor)}</span></div>`).join('')}`;
+  if(!(state.terceiros||[]).length){
+    $('terceirosBody').innerHTML = '<p class="empty">Nenhuma compra em cartão de terceiros cadastrada.</p>';
+    return;
+  }
+  $('terceirosBody').innerHTML = state.terceiros.map(compra => {
+    const aberto = (compra.parcelas||[]).filter(x => !x.pago).reduce((s,x) => s + x.valor, 0);
+    const linhas = (compra.parcelas||[]).map(parcela => {
+      const st = statusParcelaTerceiro(parcela);
+      const badge = st === 'paga' ? '<span class="badge pago">✓ Paga ao dono</span>'
+        : st === 'vencida' ? '<span class="badge vencido">Vencida</span>'
+        : '<span class="badge pendente">Pendente</span>';
+      return `<tr><td>${parcela.n}/${compra.qtd}</td><td>${parcela.data.split('-').reverse().join('/')}</td>
+        <td>${fmt(parcela.valor)}</td><td>${badge}${parcela.pago && parcela.dataPago ? `<div style="font-size:10px">pago em ${parcela.dataPago.split('-').reverse().join('/')} · ${fmt(parcela.valorPago||parcela.valor)}</div>` : ''}</td>
+        <td style="white-space:nowrap">${parcela.pago
+          ? `<button class="ghost sm" onclick="desfazerParcelaTerceiro(${compra.id}, ${parcela.n})">Desfazer</button>`
+          : `<button class="ok sm" onclick="pagarParcelaTerceiro(${compra.id}, ${parcela.n})">Paguei ao dono</button>`}</td></tr>`;
+    }).join('');
+    return `<div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <strong>${escHtml(compra.desc)}</strong>
+        <span style="font-size:13px;color:var(--text-muted)">cartão de <strong>${escHtml(compra.dono)}</strong> · comprou: ${escHtml(compra.quem)} ·
+        ${fmt(compra.valorTotal)} em ${compra.qtd}x · em aberto: <strong>${fmt(aberto)}</strong></span>
+        <button class="danger sm" onclick="delTerceiro(${compra.id})">Excluir compra</button>
+      </div>
+      <div class="table-responsive"><table>
+        <thead><tr><th>Parcela</th><th>Pagar ao dono em</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody>${linhas}</tbody></table></div>
+    </div>`;
+  }).join('');
+}
+
 
 function render(){
   if(!state) return;
@@ -1824,48 +2480,14 @@ function render(){
   $('sGastosTami').textContent = fmt(gastoTamiTotal);
   $('sSalGeral').textContent = fmt(saldoGeral);
 
+  const relCasal = relatorioCasal(mes);
   $('acertoContasBox').innerHTML = `<div class="acerto-box"><i class="ph-fill ph-handshake"></i><div>
-    Pago pela Vanny: <strong>${fmt(relPagos.vanny)}</strong> · Pago pela Tami: <strong>${fmt(relPagos.tami)}</strong> · Pago pelo Casal: <strong>${fmt(relPagos.casal)}</strong> · Falta pagar: <strong>${fmt(relPagos.falta)}</strong><br>${escHtml(relPagos.acertoTxt)}
+    ${escHtml(relCasal.acertoLiquidoTxt)} · Falta pagar nas contas: <strong>${fmt(relCasal.falta)}</strong>
+    (Vanny: ${fmt(Math.max(0, relCasal.faltaVanny))} · Tami: ${fmt(Math.max(0, relCasal.faltaTami))})<br>
+    <button class="ghost sm" style="margin-top:8px" onclick="irParaAba('relatorio')">Ver relatório completo</button>
   </div></div>`;
 
-  // ============= CÁLCULOS DA ABA SPLIT 50/50 =============
-  // Bolo da casa: Contas fixas + Outros + iFood Casal
-  const boloCasa = totalPrevistoFixas + gastoCasalOutros + ifoodCasalComp;
-  const metadeCasa = boloCasa / 2;
-
-  // Custo individual: Gastos pessoais + iFood individual
-  const custoIndVanny = gastoVannyTotal + ifoodVannyComp;
-  const custoIndTami = gastoTamiTotal + ifoodTamiComp;
-
-  // Custo total previsto para cada uma
-  const custoTotalVanny = metadeCasa + custoIndVanny;
-  const custoTotalTami = metadeCasa + custoIndTami;
-
-  // Sobra do salário
-  const sobraVanny = recVanny - custoTotalVanny;
-  const sobraTami = recTami - custoTotalTami;
-
-  // Preenche a tela da aba Split
-  $('splitVannyCasa').textContent = fmt(metadeCasa);
-  $('splitVannyIndividual').textContent = fmt(custoIndVanny);
-  $('splitVannyTotal').textContent = fmt(custoTotalVanny);
-  $('splitVannySalario').textContent = fmt(recVanny);
-  $('splitVannySobra').textContent = fmt(sobraVanny);
-  $('splitVannySobra').className = sobraVanny >= 0 ? 'pos' : 'neg';
-
-  $('splitTamiCasa').textContent = fmt(metadeCasa);
-  $('splitTamiIndividual').textContent = fmt(custoIndTami);
-  $('splitTamiTotal').textContent = fmt(custoTotalTami);
-  $('splitTamiSalario').textContent = fmt(recTami);
-  $('splitTamiSobra').textContent = fmt(sobraTami);
-  $('splitTamiSobra').className = sobraTami >= 0 ? 'pos' : 'neg';
-
-  $('splitTotalFixas').textContent = fmt(totalPrevistoFixas);
-  $('splitTotalOutros').textContent = fmt(gastoCasalOutros);
-  $('splitTotalIfoodCasal').textContent = fmt(ifoodCasalComp);
-  $('splitTotalCasa').textContent = fmt(boloCasa);
-  $('splitMetade').textContent = fmt(metadeCasa);
-  // ========================================================
+  // Relatório/Cartões/Terceiros são renderizados no fim do render().
 
   const last6 = [];
   let d = new Date(mes+'-01T12:00:00');
@@ -1899,17 +2521,17 @@ function render(){
 
   $('indVannyTotal').textContent = fmt(gastoVannyLancado);
   $('indTamiTotal').textContent = fmt(gastoTamiLancado);
-  $('indVannySaldo').innerHTML = `Saldo Livre: <span class="${(recVanny-gastoVannyTotal)>=0?'pos':'neg'}">${fmt(recVanny-gastoVannyTotal)}</span> <br><span style="font-size:10px;color:var(--text-muted)">+ ${fmt(ifoodVanny)} em iFood</span>`;
-  $('indTamiSaldo').innerHTML = `Saldo Livre: <span class="${(recTami-gastoTamiTotal)>=0?'pos':'neg'}">${fmt(recTami-gastoTamiTotal)}</span> <br><span style="font-size:10px;color:var(--text-muted)">+ ${fmt(ifoodTami)} em iFood</span>`;
+  $('indVannySaldo').innerHTML = `Saldo Livre: <span class="${(recVanny-gastoVannyTotal)>=0?'pos':'neg'}">${fmt(recVanny-gastoVannyTotal)}</span>${ifoodVanny ? `<br><span style="font-size:10px;color:var(--text-muted)">inclui ${fmt(ifoodVanny)} de alimentação antiga (iFood) na lista abaixo</span>` : ''}`;
+  $('indTamiSaldo').innerHTML = `Saldo Livre: <span class="${(recTami-gastoTamiTotal)>=0?'pos':'neg'}">${fmt(recTami-gastoTamiTotal)}</span>${ifoodTami ? `<br><span style="font-size:10px;color:var(--text-muted)">inclui ${fmt(ifoodTami)} de alimentação antiga (iFood) na lista abaixo</span>` : ''}`;
 
   $('boxVanny').style.display = (filtroIndividual === 'ambas' || filtroIndividual === 'vanny') ? 'block' : 'none';
   $('boxTami').style.display = (filtroIndividual === 'ambas' || filtroIndividual === 'tami') ? 'block' : 'none';
 
-  let itensVanny = [...m.pessoais.filter(p=>p.pessoa==='Vanny').map(p => ({...p, isIfood: false, tipo: p.tipo || 'Outros'})), ...m.ifood.filter(i=>i.pessoa==='Vanny').map(i => ({id: i.id, data: i.data, desc: i.desc || 'Pedido iFood', valor: i.valor, isIfood: true, tipo: 'iFood'}))].sort((a,b) => b.data.localeCompare(a.data));
-  let itensTami = [...m.pessoais.filter(p=>p.pessoa==='Tami').map(p => ({...p, isIfood: false, tipo: p.tipo || 'Outros'})), ...m.ifood.filter(i=>i.pessoa==='Tami').map(i => ({id: i.id, data: i.data, desc: i.desc || 'Pedido iFood', valor: i.valor, isIfood: true, tipo: 'iFood'}))].sort((a,b) => b.data.localeCompare(a.data));
+  let itensVanny = [...m.pessoais.filter(p=>p.pessoa==='Vanny').map(p => ({...p, isIfood: false, tipo: p.tipo || 'Outros'})), ...m.ifood.filter(i=>i.pessoa==='Vanny').map(i => ({id: i.id, data: i.data, desc: i.desc || 'Pedido iFood', valor: i.valor, isIfood: true, tipo: 'Alimentação (iFood antigo)'}))].sort((a,b) => b.data.localeCompare(a.data));
+  let itensTami = [...m.pessoais.filter(p=>p.pessoa==='Tami').map(p => ({...p, isIfood: false, tipo: p.tipo || 'Outros'})), ...m.ifood.filter(i=>i.pessoa==='Tami').map(i => ({id: i.id, data: i.data, desc: i.desc || 'Pedido iFood', valor: i.valor, isIfood: true, tipo: 'Alimentação (iFood antigo)'}))].sort((a,b) => b.data.localeCompare(a.data));
 
   $('vannyPessoaisBody').innerHTML = itensVanny.map(p => `
-    <tr><td>${p.data.split('-').reverse().join('/')}</td><td><span class="badge ${p.isIfood ? 'ifood-tag' : 'cat'}">${p.tipo}</span></td><td>${p.desc}</td><td class="neg">${fmt(p.valor)}</td>
+    <tr><td>${p.data.split('-').reverse().join('/')}</td><td><span class="badge ${p.isIfood ? 'ifood-tag' : 'cat'}">${p.tipo}</span></td><td>${escHtml(p.desc)}</td><td class="neg">${fmt(p.valor)}</td>
     <td style="white-space:nowrap">
       <button class="ghost sm" style="padding:4px" onclick="cloneItem(${p.id},'pessoal','${p.isIfood ? 'ifood' : 'pessoal'}')" title="Repetir">🔁</button>
       <button class="edit sm" onclick="${p.isIfood ? 'editIfood' : 'editPessoal'}(${p.id})">✎</button> <button class="danger sm" onclick="${p.isIfood ? 'delIfood' : 'delPessoal'}(${p.id})">x</button>
@@ -1917,7 +2539,7 @@ function render(){
   `).join('') || '<tr><td colspan="5" class="empty">Nenhum gasto lançado.</td></tr>';
 
   $('tamiPessoaisBody').innerHTML = itensTami.map(p => `
-    <tr><td>${p.data.split('-').reverse().join('/')}</td><td><span class="badge ${p.isIfood ? 'ifood-tag' : 'cat'}">${p.tipo}</span></td><td>${p.desc}</td><td class="neg">${fmt(p.valor)}</td>
+    <tr><td>${p.data.split('-').reverse().join('/')}</td><td><span class="badge ${p.isIfood ? 'ifood-tag' : 'cat'}">${p.tipo}</span></td><td>${escHtml(p.desc)}</td><td class="neg">${fmt(p.valor)}</td>
     <td style="white-space:nowrap">
       <button class="ghost sm" style="padding:4px" onclick="cloneItem(${p.id},'pessoal','${p.isIfood ? 'ifood' : 'pessoal'}')" title="Repetir">🔁</button>
       <button class="edit sm" onclick="${p.isIfood ? 'editIfood' : 'editPessoal'}(${p.id})">✎</button> <button class="danger sm" onclick="${p.isIfood ? 'delIfood' : 'delPessoal'}(${p.id})">x</button>
@@ -1932,7 +2554,7 @@ function render(){
   if($('pagoCasal')) $('pagoCasal').textContent = fmt(relPagos.casal);
   if($('pagoTotal')) $('pagoTotal').textContent = fmt(relPagos.total);
   if($('pagoFalta')) $('pagoFalta').textContent = fmt(relPagos.falta);
-  if($('acertoFixasTxt')) $('acertoFixasTxt').textContent = relPagos.acertoTxt;
+  if($('acertoFixasTxt')) $('acertoFixasTxt').textContent = relCasal.acertoLiquidoTxt;
   const prov = provisaoAnual();
   if($('provisaoAnualBox')){
     if(prov.qtd > 0){
@@ -1958,7 +2580,6 @@ function render(){
   $('alertasVencimento').innerHTML = alertas.length ? alertas.map(a=>`<div class="insight ${a.tipo}"><i class="ph-fill ph-warning-circle"></i><div class="txt"><div class="ttl">${a.ttl}</div>${a.txt}</div></div>`).join('') : '<p class="empty">Nenhuma conta atrasada.</p>';
 
   $('salEu').value = m.salarios.eu || ''; $('salEsp').value = m.salarios.esp || '';
-  $('cfgIfood').value = (state.cfg && state.cfg.limiteIfood) || '';
 
   const hojeLista = new Date(new Date().toDateString());
   const fixasOrdenadas = fixasAtivas.slice().sort((a,b) => {
@@ -2020,49 +2641,20 @@ function render(){
 
   $('extrasBody').innerHTML = m.extras.map(e => `<tr><td>${e.desc}</td><td>${e.pessoa}</td><td class="pos">+${fmt(e.valor)}</td><td><button class="danger" onclick="delExtra(${e.id})">x</button></td></tr>`).join('');
 
-  $('outrosBody').innerHTML = m.outros.map(e => `
+  const outrosComAntigos = [
+    ...m.outros.map(e => ({ ...e, isIfoodAntigo: false })),
+    ...(m.ifood||[]).filter(e => e.pessoa === 'Casal').map(e => ({ id: e.id, data: e.data, desc: e.desc || 'Alimentação', cat: 'Alimentação (iFood antigo)', cartaoId: e.cartaoId, valor: e.valor, isIfoodAntigo: true }))
+  ].sort((a,b) => (b.data||'').localeCompare(a.data||''));
+  $('outrosBody').innerHTML = outrosComAntigos.map(e => `
     <tr>
-      <td>${e.data.split('-').reverse().join('/')}</td><td>${e.desc}</td><td>${e.cat}</td>
-      <td>${e.cartaoId ? state.fixas.find(f=>f.id===e.cartaoId)?.nome : '-'}</td>
+      <td>${e.data ? e.data.split('-').reverse().join('/') : '-'}</td><td>${escHtml(e.desc)}</td><td>${escHtml(e.cat)}</td>
+      <td>${e.cartaoId ? escHtml(state.fixas.find(f=>f.id===e.cartaoId)?.nome || '-') : '-'}</td>
       <td class="neg">${fmt(e.valor)}</td>
       <td style="white-space:nowrap">
-        <button class="ghost sm" style="padding:4px" onclick="cloneItem(${e.id},'outros','outros')" title="Repetir">🔁</button>
-        <button class="edit sm" onclick="editOutro(${e.id})">✎</button> <button class="danger sm" onclick="delOutro(${e.id})">x</button>
+        <button class="ghost sm" style="padding:4px" onclick="cloneItem(${e.id},'outros','${e.isIfoodAntigo ? 'ifood' : 'outros'}')" title="Repetir">🔁</button>
+        <button class="edit sm" onclick="${e.isIfoodAntigo ? 'editIfood' : 'editOutro'}(${e.id})">✎</button> <button class="danger sm" onclick="${e.isIfoodAntigo ? 'delIfood' : 'delOutro'}(${e.id})">x</button>
       </td>
     </tr>`).join('');
-
-  // CARDS IFOOD
-  $('ifTotalGeral').textContent = fmt(ifoodTotalGeral);
-  $('ifVannyTotal').textContent = fmt(ifoodVanny);
-  $('ifTamiTotal').textContent = fmt(ifoodTami);
-  $('ifCasalTotal').textContent = fmt(ifoodCasalTotal);
-  
-  const limIf = (state.cfg && state.cfg.limiteIfood) || 1;
-  const restIf = limIf - ifoodTotalGeral;
-  $('ifLimite').textContent = fmt(limIf);
-  $('ifRestante').textContent = fmt(restIf);
-  $('ifRestante').className = restIf >= 0 ? 'pos' : 'neg';
-
-  const pctIf = Math.min(100, (ifoodTotalGeral / limIf) * 100);
-  $('ifBar').style.width = pctIf + '%'; 
-  $('ifBar').style.background = pctIf>90?'var(--danger)':pctIf>70?'var(--warning)':'var(--success)';
-
-  let itensIfood = [...m.ifood];
-  if(filtroIfood === 'vanny') itensIfood = itensIfood.filter(i => i.pessoa === 'Vanny');
-  if(filtroIfood === 'tami') itensIfood = itensIfood.filter(i => i.pessoa === 'Tami');
-  if(filtroIfood === 'casal') itensIfood = itensIfood.filter(i => i.pessoa === 'Casal');
-
-  $('ifBody').innerHTML = itensIfood.sort((a,b)=>b.data.localeCompare(a.data)).map(e => `
-    <tr>
-      <td>${e.data.split('-').reverse().join('/')}</td><td>${e.tipo}</td><td>${e.pessoa}</td>
-      <td>${e.cartaoId ? state.fixas.find(f=>f.id===e.cartaoId)?.nome : '-'}</td>
-      <td class="neg">${fmt(e.valor)}</td>
-      <td style="white-space:nowrap">
-        <button class="ghost sm" style="padding:4px" onclick="cloneItem(${e.id},'ifood','ifood')" title="Repetir">🔁</button>
-        <button class="edit sm" onclick="editIfood(${e.id})">✎</button> <button class="danger sm" onclick="delIfood(${e.id})">x</button>
-      </td>
-    </tr>
-  `).join('') || '<tr><td colspan="6" class="empty">Nenhum pedido.</td></tr>';
 
   $('dividasBody').innerHTML = state.dividas.map(d => {
     const pct = (d.pagas/d.qtd)*100;
@@ -2075,6 +2667,11 @@ function render(){
   }).join('') || '<p class="empty">Nenhuma dívida cadastrada.</p>';
   
   if($('simDivida').options.length !== state.dividas.length) $('simDivida').innerHTML = '<option value="">Selecione...</option>' + state.dividas.map(d=>`<option value="${d.id}">${d.nome} (Faltam ${d.qtd-d.pagas})</option>`).join('');
+
+  renderRelatorio(mes);
+  renderCartoes(mes);
+  renderTerceiros(mes);
+  toggleFabCartao();
 
   $('metasBody').innerHTML = state.metas.map(meta => {
     const pct = Math.min(100, (meta.atual/meta.alvo)*100);
@@ -2096,7 +2693,8 @@ document.querySelectorAll('.tab').forEach(b=>{
 });
 
 $('mes').value = ym(new Date());
-$('ifData').value = ymd(new Date());
+$('empData').value = ymd(new Date());
+$('terData').value = ymd(new Date());
 $('oData').value = ymd(new Date());
 $('vData').value = ymd(new Date());
 $('tData').value = ymd(new Date());

@@ -45,7 +45,7 @@ function criarAmbiente() {
     document: {
       getElementById: id => (elementos[id] = elementos[id] || new El(id)),
       querySelectorAll: sel => sel === '.tab'
-        ? ['dash','split','individual','fixas','receitas','ifood','outros','dividas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
+        ? ['dash','relatorio','individual','fixas','cartoes','terceiros','receitas','outros','dividas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
         : [],
       createElement: () => new El('criado'),
       body: { appendChild: () => {} },
@@ -62,10 +62,16 @@ function criarAmbiente() {
     ;globalThis.__t = {
       get state(){ return state; }, set state(v){ state = v; },
       fixaAtivaNoMes, fixasDoMes, verificarRecorrencia, getMes, excluirFixa, delFixa,
-      relatorioPagos, provisaoAnual, valorComputavel, somaComputavel, totalPagoFixa,
+      relatorioPagos, relatorioCasal, emprestimoAberto, addEmprestimo, devolverEmprestimo,
+      gerarParcelasTerceiro, resumoTerceiros, statusParcelaTerceiro, addMesesData,
+      parseFaturaTexto, parseValorBR, categorizarGasto, analiseCartoes,
+      provisaoAnual, valorComputavel, somaComputavel, totalPagoFixa,
       restanteFixa, abrirModalPgto, confirmarPagamento, desfazerPgto, addFixa,
       editFixaFrequencia, exportarBackup, importarBackupJSON, gerarRelatorio,
-      copiarResumo, render, fmt
+      copiarResumo, render, fmt,
+      lerPdfFatura, tentarSenhaFatura, cancelarSenhaFatura,
+      get faturaPreview(){ return faturaPreview; },
+      get faturaPendenteSenha(){ return faturaPendenteSenha; }
     };`;
   vm.runInContext(script + hooks, sandbox, { filename: 'index-script.js' });
   return sandbox;
@@ -250,5 +256,290 @@ ok(pdf.includes('Parcela anual JOTA NUNES (Anual)'), 'PDF marca frequência anua
 const whats = t.copiarResumo();
 ok(whats.includes('Pago pela Vanny') && whats.includes('Pago pelo Casal') && whats.includes('Falta pagar'), 'WhatsApp inclui pago por pessoa e falta pagar');
 
-console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
-process.exit(failed ? 1 : 0);
+console.log('\n[11] Relatório com os valores dos prints (dez/2026)');
+function estadoPrint() {
+  return {
+    cfg: { comprasCartaoNaFatura: false },
+    fixas: [{ id: 'contas', nome: 'Contas e faturas', tipo: 'Conta', valor: 9629.93, dia: 10, startMonth: '2026-12' }],
+    dividas: [], metas: [], emprestimos: [], terceiros: [],
+    meses: { '2026-12': {
+      salarios: { eu: 3231.36, esp: 4511.00 }, extras: [], ifood: [], outros: [], pessoais: [],
+      fixasPago: { contas: { pagamentos: [
+        { valor: 2013.49, data: '2026-12-05', quem: 'Vanny' },
+        { valor: 827.40, data: '2026-12-06', quem: 'Tami' },
+        { valor: 1749.31, data: '2026-12-07', quem: 'Casal (Dividir)' }
+      ], valor: 4590.20 } },
+      adiadas: {}, puladas: {}, vencimentos: {}, valoresFixos: {}, ocultas: {}, faturas: {}
+    } }
+  };
+}
+const perto = (a, b, nome) => ok(Math.abs(a - b) < 0.011, nome, `esperado~${b} obtido=${a}`);
+t.state = estadoPrint(); el('mes').value = '2026-12'; t.render();
+let rc = t.relatorioCasal('2026-12');
+perto(rc.previsto, 9629.93, 'total previsto = 9.629,93');
+perto(rc.metade, 4814.97, 'metade de cada uma = 4.814,97');
+perto(rc.vanny, 2013.49, 'pago pela Vanny = 2.013,49');
+perto(rc.tami, 827.40, 'pago pela Tami = 827,40');
+perto(rc.casal, 1749.31, 'pago pelo Casal = 1.749,31');
+perto(rc.falta, 5039.73, 'falta pagar total = 5.039,73');
+perto(rc.efetivoVanny, 2013.49 + 1749.31/2, 'efetivo Vanny inclui metade do casal');
+perto(rc.faltaVanny, 4814.965 - (2013.49 + 1749.31/2), 'falta Vanny = metade - efetivo');
+perto(rc.faltaTami, 4814.965 - (827.40 + 1749.31/2), 'falta Tami = metade - efetivo');
+perto(rc.faltaVanny + rc.faltaTami, 5039.73, 'falta das duas soma o total que falta');
+perto(rc.acertoContas, 593.05, 'acerto das contas = 593,05 (Tami -> Vanny)');
+ok(rc.acertoLiquidoTxt.includes('Tami transfere') && rc.acertoLiquidoTxt.includes(t.fmt(593.05)), 'texto do acerto final bate com o print', rc.acertoLiquidoTxt);
+ok(el('relCardVanny').innerHTML.includes('Falta ela pagar nas contas'), 'card da Vanny no Relatório mostra quanto falta');
+ok(el('relDetalhesBody').innerHTML.includes('Casal (Dividir)'), 'detalhe lista pagamento do casal junto');
+ok(el('acertoContasBox').innerHTML.includes('Ver relatório completo'), 'Dash vira resumo curto com atalho para o Relatório');
+
+console.log('\n[12] Empréstimo entre elas abatendo no acerto');
+t.state = estadoPrint();
+t.state.emprestimos = [{ id: 1, de: 'Tami', para: 'Vanny', valor: 500, devolvido: 0, data: '2026-12-10', desc: 'adiantou' }];
+el('mes').value = '2026-12'; t.render();
+rc = t.relatorioCasal('2026-12');
+perto(rc.liquidoEmprestimo, -500, 'Tami emprestou p/ Vanny: líquido = -500 (Vanny deve)');
+perto(rc.acertoLiquido, 93.05, 'acerto final abate o empréstimo: 593,05 - 500 = 93,05');
+perto(rc.faltaBolsoVanny, rc.faltaVanny - 500, 'falta do bolso da Vanny cai 500 (já tem o dinheiro na mão)');
+perto(rc.faltaBolsoTami, rc.faltaTami + 500, 'falta do bolso da Tami sobe 500 (já tirou do bolso)');
+perto(rc.faltaBolsoVanny + rc.faltaBolsoTami, rc.falta, 'soma das faltas não muda (sem dupla contagem)');
+ok(el('emprestimosBody').innerHTML.includes('Tami → Vanny'), 'empréstimo aparece na lista do Relatório');
+// devolução parcial e quitação
+sb.prompt = () => '200';
+t.devolverEmprestimo(1);
+perto(t.emprestimoAberto(t.state.emprestimos[0]), 300, 'devolução parcial de 200 deixa 300 em aberto');
+perto(t.relatorioCasal('2026-12').acertoLiquido, 293.05, 'acerto final recalcula com 300 em aberto');
+sb.prompt = () => '300';
+t.devolverEmprestimo(1);
+eq(t.emprestimoAberto(t.state.emprestimos[0]), 0, 'devolução total quita o empréstimo');
+perto(t.relatorioCasal('2026-12').acertoLiquido, 593.05, 'empréstimo quitado NÃO abate mais');
+ok(el('emprestimosBody').innerHTML.includes('Quitado'), 'status Quitado na lista');
+// empréstimo futuro não entra no mês anterior
+t.state.emprestimos = [{ id: 2, de: 'Vanny', para: 'Tami', valor: 100, devolvido: 0, data: '2027-01-05', desc: '' }];
+perto(t.relatorioCasal('2026-12').liquidoEmprestimo, 0, 'empréstimo de janeiro não entra no relatório de dezembro');
+perto(t.relatorioCasal('2027-01').liquidoEmprestimo, 100, 'empréstimo entra no mês dele');
+
+console.log('\n[13] iFood removido sem apagar dado antigo nem mudar total');
+ok(!html.includes('panel-ifood') && !html.includes('data-tab="ifood"'), 'aba/página iFood não existe mais no HTML');
+ok(!html.includes('panel-split') && !html.includes('Divisão 50/50'), 'aba Divisão 50/50 não existe mais');
+ok(html.includes('panel-relatorio') && html.includes('panel-cartoes') && html.includes('panel-terceiros'), 'abas Relatório, Cartões e Terceiros existem');
+t.state = estadoBase();
+t.state.meses['2026-12'].ifood = [
+  { id: 11, data: '2026-12-03', tipo: 'Almoço', desc: 'Pedido antigo Vanny', pessoa: 'Vanny', valor: 60, cartaoId: '' },
+  { id: 12, data: '2026-12-04', tipo: 'Jantar', desc: 'Pedido antigo casal', pessoa: 'Casal', valor: 90, cartaoId: '' }
+];
+el('mes').value = '2026-12'; t.render();
+ok(el('vannyPessoaisBody').innerHTML.includes('Pedido antigo Vanny') && el('vannyPessoaisBody').innerHTML.includes('Alimentação (iFood antigo)'),
+   'iFood antigo da Vanny aparece no Individual como Alimentação');
+ok(el('outrosBody').innerHTML.includes('Pedido antigo casal'), 'iFood antigo do casal aparece em Outros (Casa)');
+eq(t.state.meses['2026-12'].ifood.length, 2, 'dado antigo de iFood continua no estado/backup');
+const backupIfood = JSON.parse(t.exportarBackup());
+eq(backupIfood.meses['2026-12'].ifood.length, 2, 'backup preserva iFood antigo');
+
+console.log('\n[14] Parser de fatura (texto de exemplo brasileiro)');
+const faturaTexto = [
+  'BANCO EXEMPLO - FATURA DO CARTAO',
+  'Vencimento: 10/01/2027',
+  'Limite total: R$ 5.000,00',
+  '05/12 SUPERMERCADO BOM PRECO 450,00',
+  '06/12 IFOOD *RESTAURANTE 89,90',
+  '07/12 NETFLIX.COM 39,90',
+  '08/12 LOJA DE MOVEIS PARC 02/10 199,90',
+  '09/12 POSTO SHELL 200,00',
+  '10/12 JUROS DE MORA 12,30',
+  'Pagamento recebido -500,00',
+  'Total a pagar: R$ 992,00'
+].join('\n');
+const fat = t.parseFaturaTexto(faturaTexto, '2026-12');
+eq(fat.erro, undefined, 'fatura de exemplo é reconhecida');
+perto(fat.total, 992.00, 'total a pagar lido = 992,00');
+eq(fat.vencimento, '2027-01-10', 'vencimento lido = 10/01/2027');
+eq(fat.itens.length, 6, '6 gastos detalhados (pagamento/limite ignorados)');
+const movel = fat.itens.find(i => i.desc.includes('MOVEIS'));
+ok(movel && movel.parcelaAtual === 2 && movel.parcelaTotal === 10, 'parcela 02/10 detectada');
+eq(fat.itens[0].data, '2026-12-05', 'data do gasto com ano do mês de referência');
+const fatInvalida = t.parseFaturaTexto('documento qualquer sem nada de fatura aqui dentro mesmo', '2026-12');
+ok(!!fatInvalida.erro, 'texto inválido é recusado com erro claro');
+const fatVazia = t.parseFaturaTexto('   ', '2026-12');
+ok(!!fatVazia.erro && fatVazia.erro.includes('escaneado'), 'PDF sem texto orienta lançamento manual');
+eq(t.parseValorBR('R$ 1.234,56'), 1234.56, 'parseValorBR lê milhar brasileiro');
+
+// Estrutura anonimizada de fatura real em colunas: total isolado após o
+// cabeçalho, total do mês anterior no resumo e pagamentos anteriores.
+const faturaColunas = [
+  'FATURA DE DEZEMBRO/2026',
+  'Total a pagar   Vence em   Limite total   Saque total',
+  '07/12/2026   R$ 1.100,00   R$ 50,00',
+  'R$ 863,86',
+  'Resumo da fatura',
+  'Consumos de 03/11 a 02/12  R$ 869,86',
+  'Pagamentos e créditos devolvidos R$ 620,36',
+  'Total da fatura de novembro R$ 614,36',
+  'Total  R$ 863,86',
+  'Movimentações',
+  '03/11 Pagamento da fatura de novembro/2026 R$ 614,36',
+  '14/11 Pagamento da fatura de novembro/2026 R$ 6,00',
+  'Cartão final 0000',
+  '05/11 MERCADO EXEMPLO R$ 400,00',
+  '10/11 LOJA EXEMPLO Parcela 1 de 2 R$ 200,00',
+  '15/11 SERVICO EXEMPLO Parcela 2 de 2 R$ 200,00',
+  '20/11 FARMACIA EXEMPLO R$ 69,86'
+].join('\n');
+const fatCol = t.parseFaturaTexto(faturaColunas, '2026-12');
+eq(fatCol.erro, undefined, 'fatura em colunas é reconhecida');
+perto(fatCol.total, 863.86, 'total a pagar isolado = 863,86 (não o total de novembro)');
+eq(fatCol.vencimento, '2026-12-07', 'vencimento do cabeçalho em colunas = 07/12/2026');
+eq(fatCol.itens.length, 4, 'só os 4 consumos entram (pagamentos anteriores fora)');
+perto(fatCol.somaItens, 869.86, 'soma dos consumos = 869,86');
+ok(!fatCol.itens.some(i => /pagamento/i.test(i.desc)), 'pagamento da fatura anterior não vira gasto');
+ok(!fatCol.itens.some(i => i.desc.includes('1.100')), 'linha de limite/saque não vira item falso');
+ok(fatCol.itens.every(i => !i.desc.includes('R$')), 'descrição sem R$ solto');
+const parc1 = fatCol.itens.find(i => i.desc.includes('LOJA'));
+const parc2 = fatCol.itens.find(i => i.desc.includes('SERVICO'));
+ok(parc1 && parc1.parcelaAtual === 1 && parc1.parcelaTotal === 2, '"Parcela 1 de 2" detectada');
+ok(parc2 && parc2.parcelaAtual === 2 && parc2.parcelaTotal === 2, '"Parcela 2 de 2" detectada');
+ok(fatCol.avisos.some(a => a.includes('não bate')), 'diferença de R$ 6,00 gera aviso na prévia');
+
+console.log('\n[15] Análise de gastos nos cartões');
+eq(t.categorizarGasto('IFOOD *RESTAURANTE'), 'Delivery e alimentação', 'categoria delivery');
+eq(t.categorizarGasto('NETFLIX.COM'), 'Assinaturas e streaming', 'categoria assinatura');
+eq(t.categorizarGasto('SUPERMERCADO BOM PRECO'), 'Mercado', 'categoria mercado');
+eq(t.categorizarGasto('JUROS DE MORA'), 'Juros e multas', 'categoria juros');
+t.state = estadoBase();
+t.state.meses['2026-12'].faturas = { fatura: { total: 992, vencimento: '2027-01-10', itens: fat.itens } };
+t.state.meses['2026-12'].pessoais = [
+  { id: 21, data: '2026-12-06', desc: 'IFOOD *RESTAURANTE', pessoa: 'Vanny', valor: 89.90, tipo: 'Alimentação', cartaoId: 'fatura' }
+];
+el('mes').value = '2026-12'; t.render();
+const an = t.analiseCartoes('2026-12');
+perto(an.total, 992.00, 'total detalhado = soma dos itens da fatura');
+eq(an.manuaisIgnorados.length, 1, 'lançamento manual do mesmo cartão/fatura não soma duas vezes');
+perto(an.porCategoria['Mercado'], 450, 'categoria Mercado = 450');
+perto(an.parcelasFuturasTotal, 199.90 * 8, 'parcelas futuras comprometidas = 8x 199,90');
+ok(an.sugestoes.some(sg => sg.ttl.includes('Maior gasto')), 'sugestão aponta a maior categoria');
+ok(an.sugestoes.some(sg => sg.ttl.includes('Juros')), 'sugestão alerta juros');
+ok(an.sugestoes.some(sg => sg.ttl.includes('Parcelas')), 'sugestão alerta parcelas futuras');
+ok(el('cartoesItensBody').innerHTML.includes('SUPERMERCADO'), 'página Cartões lista cada gasto');
+ok(el('cartoesCategorias').innerHTML.includes('Mercado'), 'página Cartões mostra gasto por categoria');
+
+console.log('\n[16] Cartão de terceiros: parcelas, datas, status e totais');
+eq(t.addMesesData('2026-12-31', 1), '2027-01-31', 'parcela mensal avança o mês');
+eq(t.addMesesData('2027-01-31', 1), '2027-02-28', 'dia 31 cai para 28 em fevereiro');
+const parcelas = t.gerarParcelasTerceiro(1000, 3, '2026-12-15');
+eq(parcelas.length, 3, 'gera 3 parcelas');
+perto(parcelas.reduce((s,x) => s + x.valor, 0), 1000, 'parcelas somam o total (centavos na última)');
+eq(parcelas[1].data, '2027-01-15', '2ª parcela um mês depois');
+t.state = estadoBase();
+t.state.terceiros = [{ id: 31, dono: 'Mãe', desc: 'Geladeira', quem: 'Casal', valorTotal: 1000, qtd: 3,
+  primeiraData: '2026-12-15', parcelas: t.gerarParcelasTerceiro(1000, 3, '2026-12-15') }];
+let resTer = t.resumoTerceiros('2026-12', '2026-12-20');
+perto(resTer.doMes, 333.33, 'parcela do mês a pagar ao dono = 333,33');
+perto(resTer.totalAberto, 1000, 'total em aberto = 1.000');
+perto(resTer.vencido, 333.33, 'parcela de 15/12 vencida em 20/12 sem pagar');
+perto(resTer.porDono['Mãe'], 1000, 'total por dono do cartão');
+t.state.terceiros[0].parcelas[0].pago = true;
+t.state.terceiros[0].parcelas[0].valorPago = 333.33;
+resTer = t.resumoTerceiros('2026-12', '2026-12-20');
+perto(resTer.doMes, 0, 'parcela paga sai do a pagar do mês');
+perto(resTer.doMesPago, 333.33, 'parcela paga aparece como já paga no mês');
+perto(resTer.totalAberto, 666.67, 'em aberto cai após pagar a 1ª parcela');
+el('mes').value = '2026-12'; t.render();
+ok(el('terceirosBody').innerHTML.includes('Geladeira') && el('terceirosBody').innerHTML.includes('Paga ao dono'), 'página de terceiros lista compra e status');
+ok(el('relTerceirosLinha').innerHTML.includes('Cartão de terceiros'), 'Relatório mostra terceiros como linha separada');
+
+console.log('\n[17] Backup round-trip com campos novos');
+t.state = estadoPrint();
+t.state.emprestimos = [{ id: 1, de: 'Tami', para: 'Vanny', valor: 500, devolvido: 200, data: '2026-12-10', desc: 'x' }];
+t.state.terceiros = [{ id: 31, dono: 'Mãe', desc: 'Geladeira', quem: 'Casal', valorTotal: 1000, qtd: 3, primeiraData: '2026-12-15', parcelas: t.gerarParcelasTerceiro(1000, 3, '2026-12-15') }];
+t.state.meses['2026-12'].faturas = { fatura: { total: 992, vencimento: '2027-01-10', itens: fat.itens } };
+el('mes').value = '2026-12'; t.render();
+const backupNovo = t.exportarBackup();
+const parsedNovo = JSON.parse(backupNovo);
+eq(parsedNovo.emprestimos.length, 1, 'backup inclui empréstimos');
+eq(parsedNovo.terceiros.length, 1, 'backup inclui cartão de terceiros');
+eq(parsedNovo.meses['2026-12'].faturas.fatura.itens.length, 6, 'backup inclui itens da fatura importada');
+t.state.emprestimos = []; t.state.terceiros = [];
+sb.confirm = () => true; sb.alert = () => {};
+eq(t.importarBackupJSON(backupNovo), true, 'importar backup novo funciona');
+eq(t.state.emprestimos.length, 1, 'round-trip restaura empréstimos');
+eq(t.state.terceiros[0].parcelas.length, 3, 'round-trip restaura parcelas de terceiros');
+// backup antigo sem campos novos continua abrindo
+const backupAntigo = JSON.stringify(estadoBase());
+eq(t.importarBackupJSON(backupAntigo), true, 'backup antigo (sem campos novos) importa');
+ok(Array.isArray(t.state.emprestimos) && Array.isArray(t.state.terceiros), 'campos novos são criados vazios no backup antigo');
+
+console.log('\n[18] PDF e WhatsApp novos');
+t.state = estadoPrint();
+t.state.emprestimos = [{ id: 1, de: 'Tami', para: 'Vanny', valor: 500, devolvido: 0, data: '2026-12-10', desc: '' }];
+el('mes').value = '2026-12'; t.render();
+const pdfNovo = t.gerarRelatorio();
+ok(pdfNovo.includes('Falta a Vanny pagar') && pdfNovo.includes('Falta a Tami pagar'), 'PDF mostra quanto falta para cada uma');
+ok(pdfNovo.includes('Empréstimo em aberto'), 'PDF mostra empréstimo abatido');
+ok(pdfNovo.includes(t.fmt(93.05)), 'PDF mostra acerto final de 93,05');
+const whatsNovo = t.copiarResumo();
+ok(whatsNovo.includes('Falta pagar') && whatsNovo.includes('Empréstimo em aberto'), 'WhatsApp mostra falta e empréstimo');
+ok(whatsNovo.includes(t.fmt(93.05)), 'WhatsApp mostra acerto final de 93,05');
+
+console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
+(async () => {
+  const SENHA_TESTE = 'senha-certa-teste';
+  const pdfStub = {
+    numPages: 1,
+    getPage: async () => ({
+      getTextContent: async () => ({
+        items: faturaTexto.split('\n').map((linha, i) => ({ str: linha, transform: [1, 0, 0, 1, 0, 1000 - i * 10] }))
+      })
+    })
+  };
+  sb.pdfjsLib = {
+    GlobalWorkerOptions: {},
+    getDocument: (opts) => {
+      if (!opts.password) {
+        const e = new Error('No password given'); e.name = 'PasswordException'; e.code = 1;
+        return { promise: Promise.reject(e), destroy() {} };
+      }
+      if (opts.password !== SENHA_TESTE) {
+        const e = new Error('Incorrect password'); e.name = 'PasswordException'; e.code = 2;
+        return { promise: Promise.reject(e), destroy() {} };
+      }
+      return { promise: Promise.resolve(pdfStub), destroy() {} };
+    }
+  };
+  t.state = estadoBase();
+  el('mes').value = '2026-12';
+  el('faturaCartao').value = 'cartao-teste';
+  const arquivoStub = { arrayBuffer: async () => new ArrayBuffer(8) };
+
+  await t.lerPdfFatura({ files: [arquivoStub], value: 'x' });
+  ok(!!t.faturaPendenteSenha, 'PDF com senha fica pendente aguardando a senha');
+  ok(el('faturaPreview').innerHTML.includes('type="password"'), 'tela mostra campo de senha');
+  ok(el('faturaPreview').innerHTML.includes('não é salva'), 'tela avisa que a senha não é salva nem enviada');
+  eq(t.faturaPreview, null, 'nada aplicado antes de abrir o PDF');
+
+  el('faturaSenhaInput').value = 'senha-errada-teste';
+  await t.tentarSenhaFatura();
+  ok(!!t.faturaPendenteSenha, 'senha errada mantém a fatura pendente para tentar de novo');
+  ok(el('faturaPreview').innerHTML.includes('Senha incorreta'), 'senha errada mostra erro claro');
+  eq(t.faturaPreview, null, 'senha errada não aplica nada');
+  ok(!JSON.stringify(t.state).includes('senha-errada-teste'), 'senha errada não entra no state');
+
+  el('faturaSenhaInput').value = SENHA_TESTE;
+  await t.tentarSenhaFatura();
+  eq(t.faturaPendenteSenha, null, 'senha certa limpa a pendência');
+  ok(!!t.faturaPreview && Math.abs(t.faturaPreview.total - 992) < 0.001, 'senha certa abre e gera a prévia (total 992)');
+  ok(el('faturaPreview').innerHTML.includes('Prévia da fatura'), 'prévia/confirmação atual é exibida após abrir');
+  ok(!el('faturaPreview').innerHTML.includes(SENHA_TESTE), 'senha não fica na tela após abrir');
+  ok(!JSON.stringify(t.state).includes(SENHA_TESTE), 'senha certa não entra no state');
+  ok(!t.exportarBackup().includes(SENHA_TESTE), 'senha não entra no backup serializado');
+  ok(!Object.values(sb.__storage).join('').includes(SENHA_TESTE), 'senha não entra no localStorage');
+
+  // Cancelar limpa pendência e o campo da tela
+  await t.lerPdfFatura({ files: [arquivoStub], value: 'x' });
+  ok(!!t.faturaPendenteSenha, 'nova tentativa com senha volta a pedir');
+  el('faturaSenhaInput').value = SENHA_TESTE;
+  t.cancelarSenhaFatura();
+  eq(t.faturaPendenteSenha, null, 'cancelar limpa arquivo pendente');
+  eq(el('faturaPreview').innerHTML, '', 'cancelar limpa a senha da tela');
+
+  console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error('ERRO NOS TESTES ASSÍNCRONOS', e); process.exit(1); });
