@@ -959,6 +959,64 @@ html,body{overflow-x:hidden}
   .chk-nome{font-size:13.5px}
 }
 
+/* ===== Onde economizar ===== */
+.eco-hero{background:var(--sidebar-bg);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.eco-hero h2{color:#fff;margin-bottom:4px}
+.eco-hero h2 i{color:#7ee2b8}
+.eco-hero p{margin:0;color:var(--sidebar-text);font-size:13px;max-width:720px;line-height:1.55}
+.eco-hero-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.eco-hero-item{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;min-width:0}
+.eco-hero-item .lbl{display:block;font-size:10.5px;font-weight:750;text-transform:uppercase;letter-spacing:.07em;color:var(--sidebar-muted)}
+.eco-hero-item strong{display:block;font-size:21px;line-height:1.2;margin-top:3px;overflow-wrap:anywhere}
+.eco-hero-item span.sub{display:block;font-size:12px;color:var(--sidebar-text);margin-top:2px;line-height:1.4}
+.eco-hero-item .pos{color:#7ee2b8!important}.eco-hero-item .neg{color:#ffb4ab!important}
+.eco-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.eco-acoes button{white-space:normal;line-height:1.25}
+.eco-acoes .btn-whats{background:#128c4b;color:#fff;border-color:#128c4b}
+.eco-acoes .btn-whats:hover{background:#0e7a40}
+.eco-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.eco-grid .card{margin-bottom:0}
+.eco-linha{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.eco-linha:last-child{border-bottom:0}
+.eco-linha .info{min-width:0}
+.eco-linha .info b{display:block;overflow-wrap:anywhere}
+.eco-linha .info span{color:var(--text-muted);font-size:12px;line-height:1.4}
+.eco-linha .valor{font-weight:770;white-space:nowrap;text-align:right}
+.eco-linha .valor small{display:block;font-weight:600;color:var(--text-muted);font-size:11.5px}
+.eco-dica{border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:12px;padding:14px 16px;margin-bottom:11px;background:var(--surface)}
+.eco-dica.alta{border-left-color:var(--danger)}
+.eco-dica.media{border-left-color:var(--warning)}
+.eco-dica.baixa{border-left-color:var(--success)}
+.eco-dica-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.eco-dica h3{margin:0;font-size:14.5px;line-height:1.35}
+.eco-dica p{margin:7px 0 0;font-size:13px;color:var(--text-muted);line-height:1.55}
+.eco-dica p b{color:var(--text-main)}
+.eco-tags{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.eco-tag{font-size:11px;font-weight:750;border-radius:99px;padding:4px 9px;background:var(--primary-light);color:var(--primary);white-space:nowrap}
+.eco-tag.impacto{background:var(--success-light);color:var(--success)}
+.eco-tag.facil{background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border)}
+.eco-simulacao{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:11px}
+.eco-sim{border:1px dashed var(--border-strong);border-radius:12px;padding:13px 15px;background:var(--surface-2);min-width:0}
+.eco-sim .lbl{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
+.eco-sim strong{display:block;font-size:19px;margin:4px 0 2px;color:var(--success)}
+.eco-sim span{font-size:12.5px;color:var(--text-muted);line-height:1.45;display:block}
+.chk-compartilhar-nota{font-size:12.5px;color:var(--text-muted);line-height:1.55;margin:-4px 0 14px}
+.chk-compartilhar-nota b{color:var(--text-main)}
+.chk-acoes .btn-principal-imagem{background:#128c4b;color:#fff;border-color:#128c4b;font-weight:750}
+.chk-acoes .btn-principal-imagem:hover{background:#0e7a40}
+@media(max-width:640px){
+  .eco-hero{padding:17px 16px}
+  .eco-hero-grid{grid-template-columns:1fr 1fr}
+  .eco-hero-item strong{font-size:18px}
+  .eco-acoes button{flex:1 1 46%;min-height:46px}
+  .eco-grid{grid-template-columns:minmax(0,1fr)}
+  .eco-dica{padding:13px 14px}
+  .eco-linha .valor{font-size:13px}
+}
+@media(max-width:400px){
+  .eco-hero-grid{grid-template-columns:minmax(0,1fr)}
+}
+
 /* ============ RELATÓRIO PARA IMPRESSÃO / PDF ============
    Documento A4 dedicado: fundo claro, acentos índigo (Vanny)
    e rosa (Tami), números tabulares e quebras controladas. */
@@ -1214,6 +1272,7 @@ html,body{overflow-x:hidden}
           <button class="tab" data-tab="relatorio"><i class="ph ph-chart-bar"></i> Relatório</button>
           <button class="tab" data-tab="checklist"><i class="ph ph-list-checks"></i> Checklist do mês</button>
           <button class="tab" data-tab="cartoes"><i class="ph ph-credit-card"></i> Cartões</button>
+          <button class="tab" data-tab="economia"><i class="ph ph-piggy-bank"></i> Onde economizar</button>
           <button class="tab" data-tab="terceiros"><i class="ph ph-users-three"></i> Cartão de terceiros</button>
           <button class="tab" data-tab="receitas"><i class="ph ph-money"></i> Receitas</button>
           <button class="tab" data-tab="metas"><i class="ph ph-target"></i> Metas</button>
@@ -1436,6 +1495,7 @@ html,body{overflow-x:hidden}
             <button type="button" class="ghost" onclick="gerarRelatorio()"><i class="ph ph-printer"></i> Imprimir / PDF</button>
             <button type="button" class="ghost" onclick="enviarRelatorioImagem()"><i class="ph ph-image"></i> Enviar imagem</button>
             <button type="button" class="ghost" onclick="enviarRelatorioTexto()"><i class="ph ph-whatsapp-logo"></i> Enviar texto</button>
+            <button type="button" class="ghost" onclick="irParaAba('economia')"><i class="ph ph-piggy-bank"></i> Onde economizar</button>
           </div>
         </div>
         <div class="pago-grid">
@@ -1494,12 +1554,13 @@ html,body{overflow-x:hidden}
           <button type="button" id="chkFiltroPagas" onclick="setFiltroChecklist('pagas')" aria-pressed="false">Pagas</button>
         </div>
         <div class="chk-acoes">
-          <button type="button" class="ghost btn-whats" onclick="compartilharChecklistWhatsApp()"><i class="ph ph-whatsapp-logo"></i> Compartilhar no WhatsApp</button>
-          <button type="button" class="ghost" onclick="enviarRelatorioImagem()"><i class="ph ph-image"></i> Enviar imagem</button>
+          <button type="button" class="ghost btn-principal-imagem" onclick="compartilharChecklistImagem()"><i class="ph ph-image"></i> Compartilhar imagem</button>
+          <button type="button" class="ghost" onclick="compartilharChecklistWhatsApp()"><i class="ph ph-whatsapp-logo"></i> Compartilhar texto</button>
           <button type="button" class="ghost" onclick="copiarChecklistTexto()"><i class="ph ph-copy"></i> Copiar texto</button>
           <button type="button" class="ghost" onclick="copiarLinkChecklist()"><i class="ph ph-link"></i> Copiar link ao vivo</button>
         </div>
       </div>
+      <p class="chk-compartilhar-nota"><b>Imagem é o retrato do momento:</b> o WhatsApp não atualiza uma imagem já enviada. Marcou uma conta, toque em <b>Compartilhar imagem</b> e mande a nova — um toque. Quem fica sempre atualizado é o <b>link ao vivo</b> fixado no grupo.</p>
       <div class="chk-lista" id="checklistLista"></div>
       <p class="chk-nota"><i class="ph ph-lock-key"></i> O link ao vivo pede login da conta de vocês — ninguém de fora vê os valores. Ele sempre abre o mês atual, então o mesmo link fixado serve todo mês. Marcar uma conta aqui abre o mesmo pagamento de Contas e Cartões (quem pagou, valor e data); desmarcar pede confirmação.</p>
     </section>
@@ -1664,7 +1725,10 @@ html,body{overflow-x:hidden}
         <div id="cartoesCategorias"></div>
       </div>
       <div class="card">
-        <h2><i class="ph-fill ph-lightbulb"></i> Como diminuir esse gasto</h2>
+        <div class="card-head"><div>
+          <h2><i class="ph-fill ph-lightbulb"></i> Como diminuir esse gasto</h2>
+          <p class="card-sub">Resumo rápido dos cartões. A análise completa, com todas as contas e simulações, fica em Onde economizar.</p></div>
+          <button type="button" class="ghost" onclick="irParaAba('economia')"><i class="ph ph-piggy-bank"></i> Onde economizar</button></div>
         <div id="cartoesSugestoes" class="insights"></div>
       </div>
       <div class="card">
@@ -1675,6 +1739,15 @@ html,body{overflow-x:hidden}
         </table></div>
         <div id="cartoesManuaisAviso" style="font-size:12px;color:var(--text-muted);margin-top:12px"></div>
       </div>
+    </section>
+
+    <!-- ONDE ECONOMIZAR -->
+    <section class="panel" id="panel-economia">
+      <div class="page-head">
+        <div><h1 id="economiaTituloMes">Onde economizar</h1>
+        <p>Análise feita só com os números lançados no sistema: onde o dinheiro está indo, o que subiu, o que já está comprometido e onde um corte rende mais. Simulação vem rotulada como simulação.</p></div>
+      </div>
+      <div id="economiaConteudo"></div>
     </section>
 
     <!-- CARTÃO DE TERCEIROS -->
@@ -1946,6 +2019,7 @@ html,body{overflow-x:hidden}
       <button type="button" onclick="irParaAbaFolha('checklist')"><i class="ph ph-list-checks"></i>Checklist do mês</button>
       <button type="button" onclick="irParaAbaFolha('lancamentos')"><i class="ph ph-list-bullets"></i>Lançamentos</button>
       <button type="button" onclick="irParaAbaFolha('cartoes')"><i class="ph ph-credit-card"></i>Cartões</button>
+      <button type="button" onclick="irParaAbaFolha('economia')"><i class="ph ph-piggy-bank"></i>Onde economizar</button>
       <button type="button" onclick="irParaAbaFolha('terceiros')"><i class="ph ph-users-three"></i>Cartão de terceiros</button>
       <button type="button" onclick="irParaAbaFolha('receitas')"><i class="ph ph-money"></i>Receitas</button>
       <button type="button" onclick="irParaAbaFolha('metas')"><i class="ph ph-target"></i>Metas</button>
@@ -5264,6 +5338,759 @@ function copiarLinkChecklist(){
     'Link ao vivo copiado! Cole uma vez no grupo e fixe a mensagem — ele sempre abre o mês atual.');
 }
 
+
+// ============================================================
+// Checklist como IMAGEM bonita para o WhatsApp (padrão ao
+// compartilhar). Honestidade: imagem enviada é retrato do
+// momento — o WhatsApp não atualiza imagem já enviada. Quem
+// atualiza sozinho é o link ao vivo fixado no grupo. Fluxo:
+// marcou a conta -> um toque em Compartilhar imagem -> imagem
+// nova, atualizada, pronta para mandar.
+// ============================================================
+const LIMITE_CONTAS_IMAGEM_CHECKLIST = 40;
+function planoImagemChecklist(mes, hojeISO){
+  const dados = dadosChecklist(mes, hojeISO);
+  const mostrar = dados.itens.slice(0, LIMITE_CONTAS_IMAGEM_CHECKLIST);
+  return {
+    mes, mesNome: mesPorExtenso(mes), dados,
+    contasMostrar: mostrar,
+    contasRestantes: dados.itens.length - mostrar.length,
+    link: linkChecklist()
+  };
+}
+// Base visual compartilhada das imagens (checklist e economia):
+// fundo claro, cabeçalho azul-marinho com monograma e avatares.
+function baseImagemCompartilhavel(W, H, titulo, subtitulo, imgVanny, imgTami){
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const PAD = 56, CW = W - PAD * 2;
+  const cores = { NAVY: '#101a33', INDIGO: '#4456c8', ROSA: '#b02a5e', TEXTO: '#17203a',
+    MUTED: '#64748b', BORDA: '#dde3ea', VERDE: '#12805c', AMBAR: '#b45309', VERMELHO: '#c2332b' };
+  const fonte = (peso, tam) => `${peso} ${tam}px Inter, "Segoe UI", Arial, sans-serif`;
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+  const cartao = (x, y, w, h, fundo) => {
+    ctx.save(); ctx.shadowColor = 'rgba(16,24,40,.10)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4;
+    rr(x, y, w, h, 24); ctx.fillStyle = fundo || '#ffffff'; ctx.fill(); ctx.restore();
+    rr(x, y, w, h, 24); ctx.strokeStyle = cores.BORDA; ctx.lineWidth = 1.5; ctx.stroke();
+  };
+  const truncar = (txt, maxLargura) => {
+    let t = String(txt || '');
+    if(ctx.measureText(t).width <= maxLargura) return t;
+    while(t.length > 1 && ctx.measureText(t + '…').width > maxLargura) t = t.slice(0, -1);
+    return t.trimEnd() + '…';
+  };
+  const quebrar = (txt, maxLargura) => {
+    const palavras = String(txt || '').split(/\s+/).filter(Boolean);
+    const linhas = [];
+    let atual = '';
+    palavras.forEach(palavra => {
+      const tentativa = atual ? atual + ' ' + palavra : palavra;
+      if(atual && ctx.measureText(tentativa).width > maxLargura){ linhas.push(atual); atual = palavra; }
+      else atual = tentativa;
+    });
+    if(atual) linhas.push(atual);
+    return linhas.length ? linhas : [''];
+  };
+  const avatar = (img, pessoa, cx, cy, raio, cor) => {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, raio, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+    if(img){
+      const lado = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado,
+        cx - raio, cy - raio, raio * 2, raio * 2);
+    } else {
+      ctx.fillStyle = cor; ctx.fillRect(cx - raio, cy - raio, raio * 2, raio * 2);
+      ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, raio * 0.95);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(nomeExibido(pessoa).charAt(0).toUpperCase(), cx, cy + 2);
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, raio, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.stroke();
+  };
+  ctx.fillStyle = '#eef1f7'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = cores.NAVY; ctx.fillRect(0, 0, W, 252);
+  rr(PAD, 52, 104, 104, 26); ctx.fillStyle = '#1b294d'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, 42); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('V&T', PAD + 52, 96);
+  rr(PAD + 24, 126, 56, 8, 4); ctx.fillStyle = cores.INDIGO; ctx.fill();
+  rr(PAD + 52, 126, 28, 8, 4); ctx.fillStyle = '#e05b8f'; ctx.fill();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, 47);
+  ctx.fillText(truncar(titulo, 610), PAD + 132, 100);
+  ctx.fillStyle = '#b9c4de'; ctx.font = fonte(500, 31);
+  ctx.fillText(truncar(subtitulo, 610), PAD + 132, 152);
+  ctx.font = fonte(600, 25); ctx.fillStyle = '#8ea2d8';
+  ctx.fillText(`Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}`, PAD + 132, 196);
+  avatar(imgVanny, 'Vanny', W - PAD - 118, 104, 54, cores.INDIGO);
+  avatar(imgTami, 'Tami', W - PAD - 42, 104, 54, cores.ROSA);
+  return { canvas, ctx, PAD, CW, cores, fonte, rr, cartao, truncar, quebrar, avatar };
+}
+async function desenharImagemChecklist(mes){
+  const plano = planoImagemChecklist(mes);
+  const dados = plano.dados;
+  const W = 1080;
+  const linhas = Math.max(1, plano.contasMostrar.length) + (plano.contasRestantes ? 1 : 0);
+  const H = 252 + 30 + 190 + 30 + 74 + linhas * 76 + 26 + 184;
+  const [imgVanny, imgTami] = await Promise.all([carregarImagemAvatar('Vanny'), carregarImagemAvatar('Tami')]);
+  const { canvas, ctx, PAD, CW, cores, fonte, rr, cartao, truncar } =
+    baseImagemCompartilhavel(W, H, 'Checklist do mês', plano.mesNome, imgVanny, imgTami);
+  const { TEXTO, MUTED, VERDE, AMBAR, VERMELHO, INDIGO } = cores;
+  let y = 252 + 30;
+  // Progresso
+  cartao(PAD, y, CW, 190);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = MUTED; ctx.font = fonte(700, 24);
+  ctx.fillText('CONTAS PAGAS', PAD + 36, y + 50);
+  ctx.fillStyle = TEXTO; ctx.font = fonte(800, 46);
+  ctx.fillText(`${dados.pagas} de ${dados.total} pagas (${dados.pctContas}%)`, PAD + 36, y + 104);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = MUTED; ctx.font = fonte(700, 24);
+  ctx.fillText('FALTA PAGAR', W - PAD - 36, y + 50);
+  ctx.fillStyle = dados.falta > 0.005 ? AMBAR : VERDE; ctx.font = fonte(800, 46);
+  ctx.fillText(fmt(dados.falta), W - PAD - 36, y + 104);
+  ctx.textAlign = 'left';
+  rr(PAD + 36, y + 132, CW - 72, 16, 8); ctx.fillStyle = '#e3e8f2'; ctx.fill();
+  if(dados.pctValor > 0){
+    rr(PAD + 36, y + 132, Math.max(16, (CW - 72) * dados.pctValor / 100), 16, 8);
+    ctx.fillStyle = VERDE; ctx.fill();
+  }
+  ctx.fillStyle = MUTED; ctx.font = fonte(500, 24);
+  ctx.fillText(`Já pago: ${fmt(dados.pago)} de ${fmt(dados.previsto)} (${dados.pctValor}%)`, PAD + 36, y + 176);
+  y += 190 + 30;
+  // Lista conta a conta
+  cartao(PAD, y, CW, 74 + linhas * 76 + 10);
+  ctx.fillStyle = TEXTO; ctx.font = fonte(800, 32);
+  ctx.fillText(`Contas de ${plano.mesNome.split(' de ')[0]}`, PAD + 36, y + 50);
+  ctx.fillStyle = MUTED; ctx.font = fonte(600, 25); ctx.textAlign = 'right';
+  ctx.fillText(dados.pendentes === 0 && dados.total ? 'tudo pago 🎉' : `${dados.pendentes} pendente(s)`, W - PAD - 36, y + 50);
+  ctx.textAlign = 'left';
+  let ly = y + 74;
+  if(!plano.contasMostrar.length){
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 28);
+    ctx.fillText('Nenhuma conta neste mês.', PAD + 36, ly + 48);
+    ly += 76;
+  }
+  plano.contasMostrar.forEach(i => {
+    const paga = i.status === 'paga';
+    const parcial = i.pago > 0.005 && !paga;
+    const cor = paga ? VERDE : i.status === 'vencida' ? VERMELHO : AMBAR;
+    ctx.beginPath(); ctx.arc(PAD + 58, ly + 38, 22, 0, Math.PI * 2);
+    ctx.fillStyle = cor; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if(paga){ ctx.moveTo(PAD + 47, ly + 38); ctx.lineTo(PAD + 55, ly + 47); ctx.lineTo(PAD + 70, ly + 29); }
+    else if(parcial){ ctx.moveTo(PAD + 48, ly + 38); ctx.lineTo(PAD + 68, ly + 38); }
+    else { ctx.moveTo(PAD + 58, ly + 27); ctx.lineTo(PAD + 58, ly + 38); ctx.lineTo(PAD + 67, ly + 43); }
+    ctx.stroke();
+    ctx.fillStyle = TEXTO; ctx.font = fonte(650, 30);
+    ctx.fillText(truncar(i.nome, 480), PAD + 100, ly + 36);
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 24);
+    const quem = i.pagamentos.length === 1
+      ? ` por ${i.pagamentos[0].quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(i.pagamentos[0].quem)}` : '';
+    const sub = paga
+      ? `paga${quem}${i.pagamentos.length === 1 && i.pagamentos[0].data ? ' em ' + dataBR(i.pagamentos[0].data) : ''}`
+      : parcial ? `parcial · falta ${fmt(i.restante)} de ${fmt(i.previsto)} · vence ${dataBR(i.venc)}`
+      : `${i.status === 'vencida' ? `vencida há ${i.diasAtraso} dia(s)` : 'pendente'} · vence ${dataBR(i.venc)}`;
+    ctx.fillText(truncar(sub, 480), PAD + 100, ly + 64);
+    ctx.textAlign = 'right'; ctx.font = fonte(750, 31); ctx.fillStyle = TEXTO;
+    ctx.fillText(fmt(paga ? i.pago : i.restante), W - PAD - 150, ly + 48);
+    ctx.font = fonte(700, 23); ctx.fillStyle = cor;
+    ctx.fillText(paga ? 'Paga' : parcial ? 'Parcial' : i.status === 'vencida' ? 'Vencida' : 'Pendente', W - PAD - 36, ly + 48);
+    ctx.textAlign = 'left';
+    ly += 76;
+    if(ly < y + 74 + linhas * 76){
+      ctx.strokeStyle = '#edf0f5'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(PAD + 36, ly); ctx.lineTo(W - PAD - 36, ly); ctx.stroke();
+    }
+  });
+  if(plano.contasRestantes){
+    ctx.fillStyle = MUTED; ctx.font = fonte(600, 26);
+    ctx.fillText(`+ ${plano.contasRestantes} conta(s) no checklist ao vivo`, PAD + 100, ly + 48);
+    ly += 76;
+  }
+  y = ly + 36;
+  ctx.fillStyle = MUTED; ctx.font = fonte(600, 24); ctx.textAlign = 'center';
+  ctx.fillText('Checklist ao vivo (atualiza sozinho, pede login):', W / 2, y + 26);
+  ctx.font = fonte(650, 23); ctx.fillStyle = INDIGO;
+  ctx.fillText(truncar(plano.link, CW), W / 2, y + 60);
+  ctx.fillStyle = MUTED; ctx.font = fonte(500, 23);
+  ctx.fillText('Imagem do momento — marcou uma conta, compartilhe a imagem nova.', W / 2, y + 96);
+  ctx.fillText(`Gerado em ${dataBR(ymd(new Date()))} pelo Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}`, W / 2, y + 130);
+  return canvas;
+}
+// Compartilha uma imagem gerada: menu do aparelho quando existe;
+// senão baixa o PNG para anexar. Cancelar não baixa nada.
+async function compartilharImagemCanvas(canvas, nomeArquivo, titulo, texto){
+  const blob = await canvasParaBlob(canvas);
+  const arquivo = new File([blob], nomeArquivo, { type: 'image/png' });
+  if(typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [arquivo] })){
+    try {
+      await navigator.share({ files: [arquivo], title: titulo, text: texto });
+      return 'compartilhado';
+    } catch(e){ if(e && e.name === 'AbortError') return 'cancelado'; throw e; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = arquivo.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('Imagem baixada! Agora é só anexar no WhatsApp.', 'sucesso');
+  return 'baixado';
+}
+async function compartilharChecklistImagem(){
+  const mes = $('mes').value;
+  try {
+    toast('Gerando a imagem do checklist…', 'sucesso');
+    const canvas = await desenharImagemChecklist(mes);
+    return await compartilharImagemCanvas(canvas, `checklist-${mes}.png`, 'Checklist do mês',
+      `Checklist de ${mesPorExtenso(mes)} — Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}`);
+  } catch(e) {
+    toast('Não consegui gerar a imagem neste navegador. Use Compartilhar texto ou o link ao vivo.', 'erro');
+    return 'erro';
+  }
+}
+
+
+
+// ============================================================
+// Onde economizar: relatório de economia só com números reais
+// do sistema. Cada dica cita o dado que a gerou ("porque...");
+// simulação é sempre rotulada como simulação. Sem detalhe
+// compra a compra, a página diz e orienta importar a fatura
+// ou lançar com cartão — categoria nunca é inventada.
+// ============================================================
+function categoriasDetalhadas(mes){
+  const m = getMes(mes);
+  const cartoes = analiseCartoes(mes);
+  const porCategoria = { ...cartoes.porCategoria };
+  let totalManual = 0, qtdManual = 0;
+  const manuaisSemCartao = [
+    ...(m.pessoais || []).filter(i => !i.cartaoId),
+    ...(m.outros || []).filter(i => !i.cartaoId)
+  ];
+  manuaisSemCartao.forEach(i => {
+    const valor = valorComputavel(i);
+    if(!valor) return;
+    const cat = i.categoria || categorizarGasto(i.desc);
+    porCategoria[cat] = (porCategoria[cat] || 0) + valor;
+    totalManual += valor; qtdManual++;
+  });
+  (m.ifood || []).filter(i => !i.cartaoId).forEach(i => {
+    const valor = valorComputavel(i);
+    if(!valor) return;
+    const cat = i.categoria || 'Delivery e alimentação';
+    porCategoria[cat] = (porCategoria[cat] || 0) + valor;
+    totalManual += valor; qtdManual++;
+  });
+  const total = cartoes.total + totalManual;
+  const ordenadas = Object.entries(porCategoria)
+    .map(([nome, valor]) => ({ nome, valor, pct: total > 0 ? valor / total * 100 : 0 }))
+    .sort((a, b) => b.valor - a.valor);
+  // Faturas previstas sem detalhe compra a compra
+  const idsComDetalhe = new Set(cartoes.itens.map(i => i.cartaoId));
+  const faturasSemDetalhe = state.fixas
+    .filter(f => f.tipo === 'Cartão' && !f.arquivada && fixaAtivaNoMes(f, mes))
+    .map(f => ({ id: f.id, nome: nomeCartaoExibicao(f.nome), valor: getValorFixa(f, m, mes) }))
+    .filter(f => f.valor > 0.005 && !idsComDetalhe.has(f.id));
+  return { porCategoria, ordenadas, total, qtdItens: cartoes.itens.length + qtdManual,
+    cartoes, faturasSemDetalhe,
+    totalSemDetalhe: faturasSemDetalhe.reduce((s, f) => s + f.valor, 0) };
+}
+function analiseEconomia(mes){
+  const m = getMes(mes);
+  const dash = dashboardResumo(mes);
+  const cats = categoriasDetalhadas(mes);
+  const mesAnterior = avancarMes(mes, -1);
+  const temAnterior = !!(state.meses && state.meses[mesAnterior]);
+  const catsAnterior = temAnterior ? categoriasDetalhadas(mesAnterior) : null;
+  const checklist = dadosChecklist(mes);
+  const terceiros = resumoTerceiros(mes);
+  const metas = resumoMetas(mes);
+  const prov = provisaoAnual();
+
+  const maioresContas = checklist.itens.slice().sort((a, b) => b.previsto - a.previsto).slice(0, 5)
+    .map(i => ({ nome: i.nome, tipo: i.tipo, valor: i.previsto, restante: i.restante, status: i.status,
+      pct: checklist.previsto > 0 ? i.previsto / checklist.previsto * 100 : 0 }));
+  const cartoesPrevistos = state.fixas
+    .filter(f => f.tipo === 'Cartão' && !f.arquivada && fixaAtivaNoMes(f, mes))
+    .map(f => ({ nome: nomeCartaoExibicao(f.nome), valor: getValorFixa(f, m, mes), limite: f.limite || 0 }))
+    .filter(f => f.valor > 0.005).sort((a, b) => b.valor - a.valor);
+  const totalFaturas = cartoesPrevistos.reduce((s, f) => s + f.valor, 0);
+  cartoesPrevistos.forEach(f => { f.pct = totalFaturas > 0 ? f.valor / totalFaturas * 100 : 0; });
+
+  // Contas que subiram/desceram vs mês anterior (mesma conta nos dois meses)
+  const variacoes = [];
+  if(temAnterior){
+    const mAnt = getMes(mesAnterior);
+    state.fixas.filter(f => fixaAtivaNoMes(f, mes) && fixaAtivaNoMes(f, mesAnterior)).forEach(f => {
+      const atual = getValorFixa(f, m, mes);
+      const anterior = getValorFixa(f, mAnt, mesAnterior);
+      if(Math.abs(atual - anterior) > 0.005)
+        variacoes.push({ nome: f.nome, tipo: f.tipo || 'Conta', atual, anterior,
+          diferenca: atual - anterior,
+          pct: anterior > 0 ? (atual - anterior) / anterior * 100 : null });
+    });
+    variacoes.sort((a, b) => b.diferenca - a.diferenca);
+  }
+  const subiram = variacoes.filter(v => v.diferenca > 0);
+  const desceram = variacoes.filter(v => v.diferenca < 0);
+  const totalSubida = subiram.reduce((s, v) => s + v.diferenca, 0);
+
+  // Parcelamentos que pesam: cartões (detalhe), contas parceladas e terceiros
+  const itensParcelados = cats.cartoes.itens.filter(i => i.parcelaTotal && i.parcelaAtual && i.parcelaAtual < i.parcelaTotal);
+  const mensalParcelasCartao = itensParcelados.reduce((s, i) => s + i.valor, 0);
+  let mensalParceladasFixas = 0, futuroParceladasFixas = 0;
+  const parceladasFixas = [];
+  state.fixas.filter(f => !f.arquivada && frequenciaFixa(f) === 'parcelada' && fixaAtivaNoMes(f, mes)).forEach(f => {
+    const totalParcelas = f.parcelasMeses || 0;
+    let atual = 1;
+    if(totalParcelas && f.startMonth){
+      const [a1, m1] = f.startMonth.split('-').map(Number);
+      const [a2, m2] = mes.split('-').map(Number);
+      atual = (a2 - a1) * 12 + (m2 - m1) + 1;
+    }
+    const valor = getValorFixa(f, m, mes);
+    const restantes = Math.max(0, totalParcelas - atual);
+    mensalParceladasFixas += valor;
+    futuroParceladasFixas += valor * restantes;
+    parceladasFixas.push({ nome: f.nome, valor, atual, total: totalParcelas, restantes });
+  });
+  const parcelas = {
+    qtdCartao: cats.cartoes.parcelasFuturasQtd,
+    futuroCartao: cats.cartoes.parcelasFuturasTotal,
+    mensalCartao: mensalParcelasCartao,
+    fixas: parceladasFixas, mensalFixas: mensalParceladasFixas, futuroFixas: futuroParceladasFixas,
+    terceirosAberto: terceiros.totalAberto, terceirosMes: terceiros.doMes, terceirosVencido: terceiros.vencido,
+    mensalComprometido: mensalParcelasCartao + mensalParceladasFixas + terceiros.doMes,
+    futuroComprometido: cats.cartoes.parcelasFuturasTotal + futuroParceladasFixas + terceiros.totalAberto
+  };
+
+  const receitas = dash.receitas.total;
+  const despesas = dash.despesasPrevistas;
+  const saldo = dash.saldoPrevisto;
+  const projecao = {
+    receitas, despesas, saldo,
+    faltaCobrir: Math.max(0, -saldo),
+    pctCorteNecessario: despesas > 0 && saldo < 0 ? Math.abs(saldo) / despesas * 100 : 0,
+    pctReceitasComprometidas: receitas > 0 ? despesas / receitas * 100 : null,
+    faltaPagarContas: checklist.falta,
+    receitasPendentes: dash.receitas.pendente,
+    anterior: dash.anterior
+  };
+  const top3Cats = cats.ordenadas.slice(0, 3);
+  const concentracao = {
+    top3CategoriasPct: cats.total > 0 ? top3Cats.reduce((s, c) => s + c.valor, 0) / cats.total * 100 : 0,
+    maiorContaPct: maioresContas.length ? maioresContas[0].pct : 0,
+    maiorCartaoPct: cartoesPrevistos.length ? cartoesPrevistos[0].pct : 0
+  };
+
+  // Simulações honestas, sempre rotuladas
+  const simulacoes = [];
+  const maiorCat = cats.ordenadas[0];
+  if(maiorCat && maiorCat.valor > 0){
+    [10, 20].forEach(pct => simulacoes.push({
+      rotulo: `Simulação: cortar ${pct}% de ${maiorCat.nome}`,
+      base: maiorCat.valor, pct, mes: maiorCat.valor * pct / 100, ano: maiorCat.valor * pct / 100 * 12,
+      detalhe: `${maiorCat.nome} soma ${fmt(maiorCat.valor)} no detalhe do mês (${Math.round(maiorCat.pct)}% do detalhado).`
+    }));
+  }
+  const delivery = cats.porCategoria['Delivery e alimentação'] || 0;
+  const qtdDelivery = cats.cartoes.itens.filter(i => i.categoria === 'Delivery e alimentação').length;
+  if(delivery > 0 && (!maiorCat || maiorCat.nome !== 'Delivery e alimentação')){
+    simulacoes.push({ rotulo: 'Simulação: cortar 30% do delivery', base: delivery, pct: 30,
+      mes: delivery * 0.3, ano: delivery * 0.3 * 12,
+      detalhe: `Delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} gasto(s) no cartão` : ''}.` });
+  }
+  const assinaturas = cats.porCategoria['Assinaturas e streaming'] || 0;
+  if(assinaturas > 0){
+    simulacoes.push({ rotulo: 'Simulação: cancelar metade das assinaturas', base: assinaturas, pct: 50,
+      mes: assinaturas * 0.5, ano: assinaturas * 0.5 * 12,
+      detalhe: `Assinaturas/streaming somam ${fmt(assinaturas)} neste mês.` });
+  }
+  if(projecao.faltaCobrir > 0 && despesas > 0){
+    simulacoes.push({ rotulo: 'Simulação: fechar o mês no zero', base: despesas,
+      pct: Math.round(projecao.pctCorteNecessario * 10) / 10,
+      mes: projecao.faltaCobrir, ano: projecao.faltaCobrir * 12,
+      detalhe: `Faltam ${fmt(projecao.faltaCobrir)} para as receitas cobrirem as despesas — é ${projecao.pctCorteNecessario.toFixed(1).replace('.', ',')}% das despesas previstas.` });
+  }
+
+  // Dicas acionáveis, cada uma citando o número que a gerou
+  const dicas = [];
+  const dica = (titulo, porque, acao, impactoMes, facilidade) => {
+    const impacto = Math.max(0, impactoMes || 0);
+    dicas.push({ titulo, porque, acao, impactoMes: impacto, impactoAno: impacto * 12,
+      facilidade, prioridade: impacto * (1.7 - 0.35 * facilidade) + (impacto > 0 ? 1 : 0) });
+  };
+  const juros = cats.porCategoria['Juros e multas'] || 0;
+  if(juros > 0) dica('Zerar juros e multas',
+    `Porque foram ${fmt(juros)} de juros/multa/encargos no detalhe deste mês.`,
+    'Pagar a fatura cheia até o vencimento e ligar o alerta de vencimento: esse gasto some inteiro no mês seguinte.',
+    juros, 1);
+  if(maiorCat && maiorCat.valor > 0) dica(`Atacar a maior categoria: ${maiorCat.nome}`,
+    `Porque ${maiorCat.nome} é o maior gasto detalhado: ${fmt(maiorCat.valor)} (${Math.round(maiorCat.pct)}% de ${fmt(cats.total)} detalhados).`,
+    `Simulação: cortar 20% aqui libera ${fmt(maiorCat.valor * 0.2)}/mês (${fmt(maiorCat.valor * 0.2 * 12)}/ano). Definam um teto para a categoria e confiram no meio do mês.`,
+    maiorCat.valor * 0.2, 2);
+  if(delivery > 0) dica('Teto para delivery',
+    `Porque delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} gasto(s) no cartão (média de ${fmt(delivery / qtdDelivery)} por pedido)` : ''}.`,
+    `Simulação: trocar 30% dos pedidos por mercado/comida em casa libera ${fmt(delivery * 0.3)}/mês. Um teto semanal resolve sem cortar tudo.`,
+    delivery * 0.3, 2);
+  if(assinaturas > 0) dica('Revisar assinaturas uma a uma',
+    `Porque assinaturas/streaming somam ${fmt(assinaturas)} neste mês${cats.cartoes.recorrentes.filter(r => r.categoria === 'Assinaturas e streaming').length ? ` (${cats.cartoes.recorrentes.filter(r => r.categoria === 'Assinaturas e streaming').slice(0, 4).map(r => r.desc).join(', ')})` : ''}.`,
+    `Simulação: cancelar metade libera ${fmt(assinaturas * 0.5)}/mês (${fmt(assinaturas * 6)}/ano). Cancelar a que ninguém usa é economia todo mês sem esforço.`,
+    assinaturas * 0.5, 1);
+  if(subiram.length) dica(`Conferir o que subiu: ${subiram[0].nome}`,
+    `Porque ${subiram[0].nome} subiu de ${fmt(subiram[0].anterior)} para ${fmt(subiram[0].atual)} (+${fmt(subiram[0].diferenca)}${subiram[0].pct !== null ? `, +${Math.round(subiram[0].pct)}%` : ''}) vs ${mesPorExtenso(mesAnterior)}. No total, ${subiram.length} conta(s) subiram ${fmt(totalSubida)}.`,
+    'Conferir se foi reajuste, consumo ou erro de lançamento; se for serviço, renegociar ou trocar de plano ataca a diferença direto.',
+    subiram[0].diferenca, 2);
+  if(projecao.faltaCobrir > 0) dica('Fechar o buraco do mês',
+    `Porque as despesas previstas (${fmt(despesas)}) passam as receitas (${fmt(receitas)}) em ${fmt(projecao.faltaCobrir)}.`,
+    `Cortar ${fmt(projecao.faltaCobrir)} (${projecao.pctCorteNecessario.toFixed(1).replace('.', ',')}% das despesas) fecha o mês no zero; comecem pela maior categoria e pelo que subiu, que são os cortes que mais rendem.`,
+    projecao.faltaCobrir, 3);
+  if(parcelas.futuroComprometido > 0) dica('Pausar parcela nova até as atuais caírem',
+    `Porque já há ${fmt(parcelas.futuroComprometido)} comprometidos em parcelas futuras (previsão) e ${fmt(parcelas.mensalComprometido)}/mês saindo só de parcelamentos e terceiros neste mês.`,
+    'Segurar compra parcelada nova até uma atual terminar: quando ela cai, o valor mensal dela volta para o orçamento sem cortar nada do dia a dia.',
+    0, 2);
+  if(terceiros.vencido > 0) dica('Quitar o cartão de terceiros vencido',
+    `Porque há ${fmt(terceiros.vencido)} vencido a pagar ao(s) dono(s) do cartão.`,
+    'Pagar o vencido primeiro e marcar no sistema: evita constrangimento e qualquer cobrança a mais combinada com o dono.',
+    0, 1);
+  if(cats.totalSemDetalhe > 0) dica('Trazer o detalhe das faturas',
+    `Porque há ${fmt(cats.totalSemDetalhe)} de fatura prevista sem detalhe compra a compra (${cats.faturasSemDetalhe.map(f => f.nome).join(', ')}), então parte do gasto fica invisível por categoria.`,
+    'Importar o PDF dessas faturas em Cartões (lê no aparelho) ou lançar as compras escolhendo o cartão: a análise por categoria fica completa e o corte fica óbvio.',
+    0, 1);
+  if(prov.qtd > 0 && prov.porMes > 0) dica('Reservar para as contas anuais',
+    `Porque as contas anuais somam ${fmt(prov.totalAno)}/ano (${prov.nomes.join(', ')}).`,
+    `Guardar ${fmt(prov.porMes)}/mês (${fmt(prov.porMes / 2)} para cada uma) transforma o susto anual em conta mensal pequena.`,
+    0, 2);
+  if(concentracao.maiorCartaoPct >= 60 && cartoesPrevistos.length > 1) dica('Concentração num cartão só',
+    `Porque ${cartoesPrevistos[0].nome} concentra ${fmt(cartoesPrevistos[0].valor)} (${Math.round(concentracao.maiorCartaoPct)}% das faturas previstas de ${fmt(totalFaturas)}).`,
+    'Olhar o detalhe desse cartão primeiro: é onde qualquer corte ou erro de cobrança aparece maior.',
+    0, 2);
+  dicas.sort((a, b) => b.prioridade - a.prioridade || b.impactoMes - a.impactoMes);
+  dicas.forEach((d, i) => { d.nivel = i === 0 && d.impactoMes > 0 ? 'alta' : d.impactoMes > 0 ? 'media' : 'baixa'; });
+
+  const metaEconomia = {
+    aporteMes: Math.max(0, metas.aporteMes),
+    alvoSugerido: projecao.faltaCobrir > 0 ? projecao.faltaCobrir : (receitas > 0 ? receitas * 0.05 : 0),
+    rotuloAlvo: projecao.faltaCobrir > 0
+      ? 'meta do mês: cobrir o que falta para fechar no zero'
+      : 'meta sugerida do mês: guardar 5% das receitas (simulação)',
+    totalGuardado: metas.totalGuardado, totalAlvoMetas: metas.totalAlvo
+  };
+  metaEconomia.pct = metaEconomia.alvoSugerido > 0
+    ? Math.min(100, metaEconomia.aporteMes / metaEconomia.alvoSugerido * 100) : 0;
+
+  return { mes, mesNome: mesPorExtenso(mes), mesAnterior, temAnterior, dash, cats, catsAnterior,
+    checklist, terceiros, metas, provisao: prov, maioresContas, cartoesPrevistos, totalFaturas,
+    variacoes, subiram, desceram, totalSubida, parcelas, projecao, concentracao,
+    simulacoes, dicas, metaEconomia,
+    recorrentes: cats.cartoes.recorrentes, maioresGastos: cats.cartoes.maiores };
+}
+function rotuloFacilidade(n){ return n === 1 ? 'fácil' : n === 2 ? 'médio' : 'exige esforço'; }
+function renderEconomia(mes){
+  const raiz = $('economiaConteudo');
+  if(!raiz) return;
+  const an = analiseEconomia(mes);
+  const p = an.projecao;
+  if($('economiaTituloMes')) $('economiaTituloMes').textContent = 'Onde economizar — ' + an.mesNome;
+  const cores = ['var(--primary)','var(--tami-color)','var(--casa-color)','var(--warning)','var(--success)','var(--danger)','#8b5cf6','#64748b'];
+  const linha = (nome, sub, valor, detalhe) => `<div class="eco-linha">
+      <div class="info"><b>${escHtml(nome)}</b>${sub ? `<span>${escHtml(sub)}</span>` : ''}</div>
+      <div class="valor">${valor}${detalhe ? `<small>${escHtml(detalhe)}</small>` : ''}</div></div>`;
+  const categoriasHTML = an.cats.ordenadas.length
+    ? an.cats.ordenadas.slice(0, 8).map((c, idx) => `
+      <div class="cat-bar-row">
+        <div class="top"><span>${escHtml(c.nome)}</span><span>${fmt(c.valor)} · ${Math.round(c.pct)}%</span></div>
+        <div class="bar"><div style="width:${Math.max(2, c.pct)}%;background:${cores[idx % cores.length]}"></div></div>
+      </div>`).join('')
+      + `<p class="card-sub">Base: ${fmt(an.cats.total)} de gasto detalhado (${an.cats.qtdItens} lançamento(s)/compra(s) com categoria). Conta fixa sem detalhe não entra aqui para não contar duas vezes.</p>`
+    : '<p class="empty">Sem gasto detalhado por categoria neste mês. Importe o PDF da fatura em Cartões ou lance as compras escolhendo o cartão.</p>';
+  const avisoSemDetalhe = an.cats.totalSemDetalhe > 0
+    ? `<div class="card"><p class="empty estado-vazio-explicado"><strong>Falta detalhe de ${fmt(an.cats.totalSemDetalhe)} em faturas.</strong><br>
+       ${an.cats.faturasSemDetalhe.map(f => `${escHtml(f.nome)}: ${fmt(f.valor)}`).join(' · ')} — isso não quer dizer fatura zerada;
+       quer dizer que as compras não foram detalhadas, então a categoria desse dinheiro ainda é invisível.
+       Para preencher: <strong>importe o PDF da fatura</strong> em Cartões ou <strong>lance a compra em Lançamentos escolhendo o cartão</strong>.</p></div>`
+    : '';
+  raiz.innerHTML = `
+    <div class="eco-hero">
+      <h2><i class="ph-fill ph-piggy-bank"></i> Raio-x de ${escHtml(an.mesNome)}</h2>
+      <p>${p.faltaCobrir > 0
+        ? `As despesas previstas passam as receitas em <strong>${fmt(p.faltaCobrir)}</strong>. Abaixo está onde esse corte rende mais, com o número de cada dica.`
+        : `As receitas cobrem as despesas previstas com margem de <strong>${fmt(p.saldo)}</strong>. Abaixo está onde dá para liberar ainda mais.`}</p>
+      <div class="eco-hero-grid">
+        <div class="eco-hero-item"><span class="lbl">Receitas do mês</span><strong>${fmt(p.receitas)}</strong>
+          <span class="sub">${p.receitasPendentes > 0 ? fmt(p.receitasPendentes) + ' ainda vai cair' : 'tudo já entrou'}</span></div>
+        <div class="eco-hero-item"><span class="lbl">Despesas previstas</span><strong>${fmt(p.despesas)}</strong>
+          <span class="sub">${p.pctReceitasComprometidas !== null ? Math.round(p.pctReceitasComprometidas) + '% das receitas' : 'sem receita lançada'}</span></div>
+        <div class="eco-hero-item"><span class="lbl">Saldo previsto</span>
+          <strong class="${p.saldo >= 0 ? 'pos' : 'neg'}">${fmt(p.saldo)}</strong>
+          <span class="sub">${p.faltaCobrir > 0 ? 'faltam ' + fmt(p.faltaCobrir) + ' para fechar no zero' : 'margem do mês'}</span></div>
+        <div class="eco-hero-item"><span class="lbl">Falta pagar de contas</span><strong>${fmt(p.faltaPagarContas)}</strong>
+          <span class="sub">${an.checklist.pagas} de ${an.checklist.total} contas pagas</span></div>
+      </div>
+      <div class="eco-acoes">
+        <button type="button" class="ghost btn-whats" onclick="compartilharEconomiaImagem()"><i class="ph ph-image"></i> Compartilhar imagem</button>
+        <button type="button" class="ghost" onclick="compartilharEconomiaTexto()"><i class="ph ph-whatsapp-logo"></i> Compartilhar texto</button>
+        <button type="button" class="ghost" onclick="copiarEconomiaTexto()"><i class="ph ph-copy"></i> Copiar texto</button>
+      </div>
+    </div>
+    ${avisoSemDetalhe}
+    <div class="card">
+      <div class="card-head"><div>
+        <h2><i class="ph-fill ph-lightbulb"></i> Dicas para vocês, em ordem de impacto</h2>
+        <p class="card-sub">Cada dica cita o número que a gerou. Impacto é estimativa mensal a partir do gasto real — simulação, não promessa.</p></div></div>
+      ${an.dicas.length ? an.dicas.map(d => `
+        <div class="eco-dica ${d.nivel}">
+          <div class="eco-dica-topo"><h3>${escHtml(d.titulo)}</h3>
+            <div class="eco-tags">
+              ${d.impactoMes > 0 ? `<span class="eco-tag impacto">até ${fmt(d.impactoMes)}/mês</span>` : ''}
+              <span class="eco-tag facil">${rotuloFacilidade(d.facilidade)}</span>
+            </div></div>
+          <p><b>${escHtml(d.porque)}</b></p>
+          <p>${escHtml(d.acao)}</p>
+        </div>`).join('')
+        : '<p class="empty">Sem dado suficiente para dica honesta neste mês. Lancem receitas, contas e o detalhe das faturas que a análise aparece aqui.</p>'}
+    </div>
+    <div class="eco-grid">
+      <div class="card">
+        <h2><i class="ph-fill ph-chart-pie-slice"></i> Maiores categorias</h2>
+        ${categoriasHTML}
+        ${an.cats.ordenadas.length >= 3 ? `<p class="card-sub" style="margin-top:10px">Concentração: as 3 maiores categorias somam ${Math.round(an.concentracao.top3CategoriasPct)}% do gasto detalhado.</p>` : ''}
+      </div>
+      <div class="card">
+        <h2><i class="ph-fill ph-credit-card"></i> Cartões e maiores contas</h2>
+        ${an.cartoesPrevistos.length ? an.cartoesPrevistos.map(f =>
+          linha(f.nome, f.limite ? `limite ${fmt(f.limite)} · ${Math.round(f.valor / f.limite * 100)}% do limite` : 'fatura prevista',
+            fmt(f.valor), Math.round(f.pct) + '% das faturas')).join('')
+          : '<p class="empty">Nenhuma fatura prevista neste mês.</p>'}
+        ${an.maioresContas.length ? `<h3 style="margin:16px 0 4px">Maiores contas do mês</h3>` + an.maioresContas.map(c =>
+          linha(c.nome, `${c.tipo} · ${c.status === 'paga' ? 'paga' : 'falta ' + fmt(c.restante)}`,
+            fmt(c.valor), Math.round(c.pct) + '% do previsto')).join('') : ''}
+      </div>
+      <div class="card">
+        <h2><i class="ph-fill ph-trend-up"></i> O que subiu vs mês anterior</h2>
+        ${!an.temAnterior ? '<p class="empty">Sem mês anterior lançado para comparar.</p>'
+          : an.subiram.length ? an.subiram.slice(0, 6).map(v =>
+              linha(v.nome, `${fmt(v.anterior)} → ${fmt(v.atual)}`, '+' + fmt(v.diferenca),
+                v.pct !== null ? '+' + Math.round(v.pct) + '%' : 'novo valor')).join('')
+              + `<p class="card-sub" style="margin-top:10px">Total que subiu: <strong>${fmt(an.totalSubida)}</strong> em ${an.subiram.length} conta(s) vs ${escHtml(mesPorExtenso(an.mesAnterior))}.</p>`
+          : '<p class="empty">Nenhuma conta subiu vs mês anterior. 🎉</p>'}
+        ${an.desceram.length ? `<p class="card-sub" style="margin-top:8px">Desceram: ${an.desceram.slice(0, 4).map(v => `${escHtml(v.nome)} (${fmt(v.diferenca)})`).join(' · ')}.</p>` : ''}
+      </div>
+      <div class="card">
+        <h2><i class="ph-fill ph-repeat"></i> Recorrentes e parcelamentos</h2>
+        ${an.recorrentes.length ? an.recorrentes.slice(0, 6).map(r =>
+            linha(r.desc, r.categoria + (r.qtd > 1 ? ` · ${r.qtd}x no mês` : ''), fmt(r.total))).join('')
+          : '<p class="empty">Nenhum recorrente/assinatura detectado no detalhe deste mês.</p>'}
+        <h3 style="margin:16px 0 4px">Já comprometido</h3>
+        ${linha('Parcelas de cartão (previsão)', an.parcelas.qtdCartao ? `${an.parcelas.qtdCartao} compra(s) · ${fmt(an.parcelas.mensalCartao)}/mês` : 'nenhuma detectada', fmt(an.parcelas.futuroCartao), 'futuro estimado')}
+        ${linha('Contas parceladas', an.parcelas.fixas.length ? an.parcelas.fixas.map(f => `${f.nome} ${f.atual}/${f.total}`).join(' · ') : 'nenhuma', fmt(an.parcelas.futuroFixas), fmt(an.parcelas.mensalFixas) + '/mês')}
+        ${linha('Cartão de terceiros em aberto', an.parcelas.terceirosMes ? fmt(an.parcelas.terceirosMes) + ' a pagar neste mês' : 'nada neste mês', fmt(an.parcelas.terceirosAberto), an.parcelas.terceirosVencido ? fmt(an.parcelas.terceirosVencido) + ' vencido' : '')}
+        <p class="card-sub" style="margin-top:10px">Sai <strong>${fmt(an.parcelas.mensalComprometido)}/mês</strong> só de parcelamentos e terceiros neste mês.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><div>
+        <h2><i class="ph-fill ph-calculator"></i> Simulações com os números de vocês</h2>
+        <p class="card-sub">Simulação é conta sobre o gasto real do mês — mostra o tamanho do prêmio, não garante o corte.</p></div></div>
+      ${an.simulacoes.length ? `<div class="eco-simulacao">${an.simulacoes.map(s => `
+        <div class="eco-sim"><span class="lbl">${escHtml(s.rotulo)}</span>
+          <strong>${fmt(s.mes)}/mês</strong>
+          <span>${fmt(s.ano)}/ano se mantiver. ${escHtml(s.detalhe)}</span></div>`).join('')}</div>`
+        : '<p class="empty">Sem categoria detalhada para simular corte. Importe a fatura ou lance compras com cartão.</p>'}
+      <h3 style="margin:18px 0 6px">Meta de economia do mês</h3>
+      ${an.metaEconomia.alvoSugerido > 0 ? `
+        <p class="card-sub">${escHtml(an.metaEconomia.rotuloAlvo)}: <strong>${fmt(an.metaEconomia.alvoSugerido)}</strong>.
+        Aportes em metas neste mês: <strong>${fmt(an.metaEconomia.aporteMes)}</strong> (${Math.round(an.metaEconomia.pct)}% da meta).
+        Total guardado em metas: ${fmt(an.metaEconomia.totalGuardado)}${an.metaEconomia.totalAlvoMetas ? ' de ' + fmt(an.metaEconomia.totalAlvoMetas) : ''}.</p>
+        <div class="bar" style="margin-top:10px"><div style="width:${Math.max(2, an.metaEconomia.pct)}%;background:var(--success)"></div></div>`
+        : '<p class="empty">Lance as receitas do mês para o sistema sugerir uma meta de economia com número real.</p>'}
+    </div>`;
+}
+function textoEconomia(mes){
+  const an = analiseEconomia(mes || $('mes').value);
+  const p = an.projecao;
+  const SEP = '━━━━━━━━━━━━━━━';
+  const partes = [
+    `💜 *Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}*`,
+    `*Onde economizar — ${an.mesNome}*`,
+    SEP,
+    `📋 *RAIO-X DO MÊS*`,
+    `• Receitas: *${fmt(p.receitas)}*`,
+    `• Despesas previstas: *${fmt(p.despesas)}*${p.pctReceitasComprometidas !== null ? ` (${Math.round(p.pctReceitasComprometidas)}% das receitas)` : ''}`,
+    `• Saldo previsto: *${fmt(p.saldo)}*`,
+    p.faltaCobrir > 0
+      ? `⚠️ Faltam *${fmt(p.faltaCobrir)}* para as receitas cobrirem as despesas.`
+      : `✅ Margem de *${fmt(p.saldo)}* no mês.`,
+    `• Falta pagar de contas: *${fmt(p.faltaPagarContas)}* (${an.checklist.pagas} de ${an.checklist.total} pagas)`
+  ];
+  if(an.cats.ordenadas.length){
+    partes.push(SEP, `📊 *MAIORES CATEGORIAS* (base detalhada: ${fmt(an.cats.total)})`);
+    an.cats.ordenadas.slice(0, 5).forEach(c => partes.push(`• ${c.nome}: *${fmt(c.valor)}* (${Math.round(c.pct)}%)`));
+  }
+  if(an.cats.totalSemDetalhe > 0){
+    partes.push(`🧾 Sem detalhe: *${fmt(an.cats.totalSemDetalhe)}* em faturas (${an.cats.faturasSemDetalhe.map(f => f.nome).join(', ')}). Importar o PDF mostra a categoria desse dinheiro.`);
+  }
+  if(an.subiram.length){
+    partes.push(SEP, `📈 *O QUE SUBIU vs ${mesPorExtenso(an.mesAnterior)}*`);
+    an.subiram.slice(0, 4).forEach(v => partes.push(`• ${v.nome}: ${fmt(v.anterior)} → *${fmt(v.atual)}* (+${fmt(v.diferenca)})`));
+  }
+  if(an.parcelas.futuroComprometido > 0){
+    partes.push(SEP, `💳 *JÁ COMPROMETIDO*`,
+      `• Parcelas futuras (previsão): *${fmt(an.parcelas.futuroComprometido)}*`,
+      `• Sai por mês de parcelamentos/terceiros: *${fmt(an.parcelas.mensalComprometido)}*`);
+  }
+  if(an.dicas.length){
+    partes.push(SEP, `💡 *DICAS EM ORDEM DE IMPACTO*`);
+    an.dicas.slice(0, 5).forEach((d, i) => {
+      partes.push(`${i + 1}. *${d.titulo}*${d.impactoMes > 0 ? ` — até *${fmt(d.impactoMes)}/mês*` : ''} (${rotuloFacilidade(d.facilidade)})`);
+      partes.push(`   ${d.porque}`);
+      partes.push(`   ${d.acao}`);
+    });
+  }
+  if(an.simulacoes.length){
+    partes.push(SEP, `🧮 *SIMULAÇÕES*`);
+    an.simulacoes.slice(0, 4).forEach(s => partes.push(`• ${s.rotulo}: *${fmt(s.mes)}/mês* (${fmt(s.ano)}/ano)`));
+  }
+  if(an.metaEconomia.alvoSugerido > 0){
+    partes.push(SEP, `🎯 *META DE ECONOMIA DO MÊS*`,
+      `• ${an.metaEconomia.rotuloAlvo}: *${fmt(an.metaEconomia.alvoSugerido)}*`,
+      `• Aportes em metas neste mês: *${fmt(an.metaEconomia.aporteMes)}* (${Math.round(an.metaEconomia.pct)}%)`);
+  }
+  partes.push(SEP, `_Análise só com os números lançados no sistema. Simulação é conta sobre o gasto real, não promessa._`);
+  return partes.join('\n');
+}
+function copiarEconomiaTexto(){
+  return copiarTextoArea(textoEconomia($('mes').value), 'Relatório de economia copiado! Agora é só colar no WhatsApp.');
+}
+function compartilharEconomiaTexto(){
+  return compartilharTexto(textoEconomia($('mes').value), 'Onde economizar');
+}
+async function desenharImagemEconomia(mes){
+  const an = analiseEconomia(mes);
+  const p = an.projecao;
+  const W = 1080;
+  const catsMostrar = an.cats.ordenadas.slice(0, 5);
+  const dicasMostrar = an.dicas.slice(0, 4);
+  const H = 252 + 30 + 190 + 30 + (74 + Math.max(1, catsMostrar.length) * 64 + 10) + 30
+    + (74 + Math.max(1, dicasMostrar.length) * 232 + 10) + 130;
+  const [imgVanny, imgTami] = await Promise.all([carregarImagemAvatar('Vanny'), carregarImagemAvatar('Tami')]);
+  const { canvas, ctx, PAD, CW, cores, fonte, rr, cartao, truncar, quebrar } =
+    baseImagemCompartilhavel(W, H, 'Onde economizar', an.mesNome, imgVanny, imgTami);
+  const { TEXTO, MUTED, VERDE, AMBAR, VERMELHO, INDIGO, ROSA } = cores;
+  let y = 252 + 30;
+  cartao(PAD, y, CW, 190);
+  const colunas = [
+    ['Receitas', fmt(p.receitas), TEXTO],
+    ['Despesas previstas', fmt(p.despesas), TEXTO],
+    ['Saldo previsto', fmt(p.saldo), p.saldo >= 0 ? VERDE : VERMELHO]
+  ];
+  ctx.textBaseline = 'alphabetic';
+  colunas.forEach(([rotulo, valor, cor], idx) => {
+    const x = PAD + 36 + idx * (CW / 3);
+    ctx.fillStyle = MUTED; ctx.font = fonte(700, 24); ctx.textAlign = 'left';
+    ctx.fillText(rotulo.toUpperCase(), x, y + 52);
+    ctx.fillStyle = cor; ctx.font = fonte(800, 40);
+    if(ctx.measureText(valor).width > CW / 3 - 44) ctx.font = fonte(800, 33);
+    ctx.fillText(truncar(valor, CW / 3 - 44), x, y + 102);
+  });
+  ctx.fillStyle = p.faltaCobrir > 0 ? VERMELHO : VERDE; ctx.font = fonte(650, 27);
+  ctx.fillText(truncar(p.faltaCobrir > 0
+    ? `Faltam ${fmt(p.faltaCobrir)} para as receitas cobrirem as despesas.`
+    : `Margem de ${fmt(p.saldo)} no mês. Falta pagar de contas: ${fmt(p.faltaPagarContas)}.`, CW - 72), PAD + 36, y + 152);
+  y += 190 + 30;
+  // Maiores categorias
+  cartao(PAD, y, CW, 74 + Math.max(1, catsMostrar.length) * 64 + 10);
+  ctx.fillStyle = TEXTO; ctx.font = fonte(800, 32);
+  ctx.fillText('Maiores categorias', PAD + 36, y + 50);
+  ctx.fillStyle = MUTED; ctx.font = fonte(600, 25); ctx.textAlign = 'right';
+  ctx.fillText(an.cats.total > 0 ? `base detalhada ${fmt(an.cats.total)}` : 'sem detalhe', W - PAD - 36, y + 50);
+  ctx.textAlign = 'left';
+  let ly = y + 74;
+  if(!catsMostrar.length){
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 27);
+    ctx.fillText(truncar(an.cats.totalSemDetalhe > 0
+      ? `${fmt(an.cats.totalSemDetalhe)} em faturas sem detalhe — importe o PDF em Cartões.`
+      : 'Sem gasto detalhado por categoria neste mês.', CW - 72), PAD + 36, ly + 42);
+    ly += 64;
+  }
+  const coresBarras = [INDIGO, ROSA, '#0e7490', AMBAR, VERDE];
+  catsMostrar.forEach((c, idx) => {
+    ctx.fillStyle = TEXTO; ctx.font = fonte(650, 28);
+    ctx.fillText(truncar(c.nome, 520), PAD + 36, ly + 30);
+    ctx.textAlign = 'right'; ctx.font = fonte(750, 28);
+    ctx.fillText(`${fmt(c.valor)} · ${Math.round(c.pct)}%`, W - PAD - 36, ly + 30);
+    ctx.textAlign = 'left';
+    rr(PAD + 36, ly + 42, CW - 72, 12, 6); ctx.fillStyle = '#e3e8f2'; ctx.fill();
+    rr(PAD + 36, ly + 42, Math.max(12, (CW - 72) * Math.min(100, c.pct) / 100), 12, 6);
+    ctx.fillStyle = coresBarras[idx % coresBarras.length]; ctx.fill();
+    ly += 64;
+  });
+  y = ly + 40;
+  // Dicas em ordem de impacto
+  cartao(PAD, y, CW, 74 + Math.max(1, dicasMostrar.length) * 232 + 10);
+  ctx.fillStyle = TEXTO; ctx.font = fonte(800, 32);
+  ctx.fillText('Dicas em ordem de impacto', PAD + 36, y + 50);
+  ly = y + 74;
+  if(!dicasMostrar.length){
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 27);
+    ctx.fillText('Sem dado suficiente para dica honesta neste mês.', PAD + 36, ly + 42);
+    ly += 232;
+  }
+  dicasMostrar.forEach((d, idx) => {
+    ctx.beginPath(); ctx.arc(PAD + 58, ly + 34, 22, 0, Math.PI * 2);
+    ctx.fillStyle = d.impactoMes > 0 ? VERDE : INDIGO; ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, 26); ctx.textAlign = 'center';
+    ctx.fillText(String(idx + 1), PAD + 58, ly + 43);
+    ctx.textAlign = 'left'; ctx.fillStyle = TEXTO; ctx.font = fonte(750, 29);
+    ctx.fillText(truncar(d.titulo, 600), PAD + 100, ly + 42);
+    if(d.impactoMes > 0){
+      ctx.textAlign = 'right'; ctx.fillStyle = VERDE; ctx.font = fonte(800, 27);
+      ctx.fillText(`até ${fmt(d.impactoMes)}/mês`, W - PAD - 36, ly + 42);
+      ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 25);
+    const linhasPorque = quebrar(d.porque, CW - 136).slice(0, 2);
+    linhasPorque.forEach((linhaTxt, i) => ctx.fillText(truncar(linhaTxt, CW - 136), PAD + 100, ly + 78 + i * 32));
+    ctx.fillStyle = TEXTO; ctx.font = fonte(550, 25);
+    const linhasAcao = quebrar(d.acao, CW - 136).slice(0, 3);
+    linhasAcao.forEach((linhaTxt, i) => ctx.fillText(truncar(linhaTxt, CW - 136), PAD + 100, ly + 78 + linhasPorque.length * 32 + i * 32));
+    ly += 232;
+    if(idx < dicasMostrar.length - 1){
+      ctx.strokeStyle = '#edf0f5'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(PAD + 36, ly - 8); ctx.lineTo(W - PAD - 36, ly - 8); ctx.stroke();
+    }
+  });
+  y = ly + 36;
+  ctx.fillStyle = MUTED; ctx.font = fonte(600, 24); ctx.textAlign = 'center';
+  ctx.fillText('Análise só com os números lançados no sistema.', W / 2, y + 26);
+  ctx.font = fonte(500, 23);
+  ctx.fillText(`Simulação é conta sobre o gasto real, não promessa · ${dataBR(ymd(new Date()))}`, W / 2, y + 62);
+  return canvas;
+}
+async function compartilharEconomiaImagem(){
+  const mes = $('mes').value;
+  try {
+    toast('Gerando a imagem de onde economizar…', 'sucesso');
+    const canvas = await desenharImagemEconomia(mes);
+    return await compartilharImagemCanvas(canvas, `onde-economizar-${mes}.png`, 'Onde economizar',
+      `Onde economizar em ${mesPorExtenso(mes)} — Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}`);
+  } catch(e) {
+    toast('Não consegui gerar a imagem neste navegador. Use Compartilhar texto.', 'erro');
+    return 'erro';
+  }
+}
+
+
 function textoRelatorioWhatsApp(mes) {
   mes = mes || $('mes').value;
   const m = getMes(mes);
@@ -5634,22 +6461,8 @@ async function enviarRelatorioImagem(){
   try {
     toast('Gerando a imagem do relatório…', 'sucesso');
     const canvas = await desenharImagemRelatorio(mes);
-    const blob = await canvasParaBlob(canvas);
-    const arquivo = new File([blob], `relatorio-${mes}.png`, { type: 'image/png' });
-    if(typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [arquivo] })){
-      try {
-        await navigator.share({ files: [arquivo], title: 'Relatório do casal',
-          text: `Relatório de ${mesPorExtenso(mes)} — Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}` });
-        return 'compartilhado';
-      } catch(e){ if(e && e.name === 'AbortError') return 'cancelado'; throw e; }
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = arquivo.name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast('Imagem baixada! Agora é só anexar no WhatsApp.', 'sucesso');
-    return 'baixado';
+    return await compartilharImagemCanvas(canvas, `relatorio-${mes}.png`, 'Relatório do casal',
+      `Relatório de ${mesPorExtenso(mes)} — Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}`);
   } catch(e) {
     toast('Não consegui gerar a imagem neste navegador. Use Enviar texto ou o PDF.', 'erro');
     return 'erro';
@@ -5861,7 +6674,7 @@ function gerarRelatorio() {
 }
 
 // ===== Renderização: Relatório, Cartões e Terceiros =====
-const ABAS_SISTEMA = ['dash','lancamentos','fixas','relatorio','checklist','cartoes','terceiros','receitas','metas','config'];
+const ABAS_SISTEMA = ['dash','lancamentos','fixas','relatorio','checklist','cartoes','economia','terceiros','receitas','metas','config'];
 function irParaAba(aba, semHash){
   if(!ABAS_SISTEMA.includes(aba)) aba = 'dash';
   document.querySelectorAll('.tab').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.dataset.tab === aba); });
@@ -7038,6 +7851,7 @@ function render(){
   renderRelatorio(mes);
   renderChecklist(mes);
   renderCartoes(mes);
+  renderEconomia(mes);
   renderTerceiros(mes);
   renderMetas(mes);
   renderConfig();

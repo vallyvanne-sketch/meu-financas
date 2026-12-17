@@ -60,7 +60,7 @@ function criarAmbiente() {
     document: {
       getElementById: id => (elementos[id] = elementos[id] || new El(id)),
       querySelectorAll: sel => sel === '.tab'
-        ? ['dash','lancamentos','fixas','relatorio','checklist','cartoes','terceiros','receitas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
+        ? ['dash','lancamentos','fixas','relatorio','checklist','cartoes','economia','terceiros','receitas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
         : [],
       createElement: () => new El('criado'),
       body: { appendChild: () => {} },
@@ -106,7 +106,10 @@ function criarAmbiente() {
       dadosChecklist, renderChecklist, alternarChecklist, setFiltroChecklist, textoChecklist, linkChecklist,
       copiarLinkChecklist, compartilharChecklistWhatsApp, textoRelatorioWhatsApp, enviarRelatorioTexto,
       planoImagemRelatorio, selecionarContasImagem, desenharImagemRelatorio, enviarRelatorioImagem,
-      aplicarRotaHash, irParaAba, compartilharTexto
+      aplicarRotaHash, irParaAba, compartilharTexto,
+      planoImagemChecklist, desenharImagemChecklist, compartilharChecklistImagem, compartilharImagemCanvas,
+      categoriasDetalhadas, analiseEconomia, renderEconomia, textoEconomia, desenharImagemEconomia,
+      compartilharEconomiaImagem, compartilharEconomiaTexto, copiarEconomiaTexto
     };`;
   vm.runInContext(script + hooks, sandbox, { filename: 'index-script.js' });
   return sandbox;
@@ -1185,7 +1188,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   console.log('\n[38] Checklist ao vivo + WhatsApp imagem/texto');
   ok(html.includes('data-tab="checklist"') && html.includes('id="panel-checklist"'), 'checklist na navegacao desktop e painel proprio');
   ok(html.includes("irParaAbaFolha('checklist')"), 'checklist na folha Mais do celular');
-  ok(html.includes('Copiar link ao vivo') && html.includes('Compartilhar no WhatsApp') && html.includes('Copiar texto'), 'checklist com botoes de compartilhar/copiar');
+  ok(html.includes('Copiar link ao vivo') && html.includes('Compartilhar imagem') && html.includes('Compartilhar texto') && html.includes('Copiar texto'), 'checklist com imagem padrao e texto/link secundarios');
   ok(html.includes('Enviar imagem') && html.includes('Enviar texto'), 'relatorio com escolha clara imagem x texto');
   ok(html.includes("location.hash") && html.includes("'#checklist'"), 'link direto #checklist tratado na rota');
   // Estado com paga, parcial, vencida e pendente
@@ -1323,6 +1326,163 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(rcChk.faltaLiquidaTami, 3657.91, 'checklist/imagem nao mudam falta liquida da Tami');
   perto(rcChk.acertoLiquido, 1138.05, 'checklist/imagem nao mudam o acerto final');
 
+
+
+  console.log('\n[39] Checklist em imagem + Onde economizar');
+  ok(html.includes('btn-principal-imagem') && html.includes('compartilharChecklistImagem()'), 'checklist: compartilhar imagem e a acao principal');
+  ok(html.includes('Imagem é o retrato do momento') && html.includes('link ao vivo'), 'checklist: honestidade imagem x link ao vivo na tela');
+  ok(html.includes('data-tab="economia"') && html.includes('id="panel-economia"'), 'onde economizar na navegacao e painel proprio');
+  ok(html.includes("irParaAbaFolha('economia')"), 'onde economizar na folha Mais do celular');
+  ok((html.match(/irParaAba\('economia'\)/g) || []).length >= 2, 'onde economizar acessivel de Cartoes e Relatorio');
+  // Imagem do checklist com paga/parcial/vencida/pendente
+  t.state = estadoChecklist(); el('mes').value = '2026-12'; t.render();
+  sb.window.location.href = 'https://vallyvanne-sketch.github.io/meu-financas/#checklist';
+  const planoChkImg = t.planoImagemChecklist('2026-12', '2026-12-17');
+  eq(planoChkImg.contasMostrar.length, 4, 'imagem do checklist: todas as contas entram');
+  eq(planoChkImg.contasRestantes, 0, 'imagem do checklist: nada cortado com 4 contas');
+  ok(planoChkImg.link.endsWith('#checklist'), 'imagem do checklist leva o link ao vivo');
+  sb.__textosCanvas.length = 0;
+  const canvasChk = await t.desenharImagemChecklist('2026-12');
+  eq(canvasChk.width, 1080, 'imagem do checklist em retrato 1080');
+  ok(canvasChk.height > 900, 'imagem do checklist altura adaptativa as contas', canvasChk.height + 'px');
+  const desenhadoChk = sb.__textosCanvas.join(' | ');
+  ok(desenhadoChk.includes('Checklist do mês') && desenhadoChk.includes('1 de 4 pagas (25%)'), 'imagem do checklist: titulo e progresso X de Y');
+  ok(desenhadoChk.includes('Condomínio') && desenhadoChk.includes('paga por Tami'), 'imagem do checklist: paga com quem pagou');
+  ok(desenhadoChk.includes('Água') && desenhadoChk.includes('Vencida') && desenhadoChk.includes('Caixa') && desenhadoChk.includes('Pendente'), 'imagem do checklist: vencida e pendente marcadas');
+  ok(desenhadoChk.includes('FALTA PAGAR') && desenhadoChk.includes('#checklist'), 'imagem do checklist: falta pagar e link ao vivo no rodape');
+  ok(desenhadoChk.includes('Imagem do momento'), 'imagem do checklist: aviso honesto de retrato do momento');
+  // Lista longa: altura cresce e +N declarado, sem cortar texto
+  t.state = estadoChecklist();
+  t.state.fixas = Array.from({ length: 45 }, (_, i) => ({ id: 'c' + i, nome: 'Conta ' + i, tipo: 'Conta', valor: 10, dia: 5, startMonth: '2026-12' }));
+  t.state.meses['2026-12'].fixasPago = {};
+  const planoLongo = t.planoImagemChecklist('2026-12', '2026-12-17');
+  eq(planoLongo.contasMostrar.length, 40, 'imagem do checklist limita a 40 contas');
+  eq(planoLongo.contasRestantes, 5, 'imagem do checklist declara as restantes');
+  sb.__textosCanvas.length = 0;
+  const canvasLongo = await t.desenharImagemChecklist('2026-12');
+  ok(canvasLongo.height > canvasChk.height, 'imagem do checklist cresce com mais contas');
+  ok(sb.__textosCanvas.join(' | ').includes('+ 5 conta(s) no checklist ao vivo'), 'imagem do checklist com +N honesto');
+  // Compartilhar imagem do checklist: fallback, Web Share e cancelamento
+  t.state = estadoChecklist(); el('mes').value = '2026-12'; t.render();
+  delete sb.navigator.share; delete sb.navigator.canShare;
+  eq(await t.compartilharChecklistImagem(), 'baixado', 'checklist imagem: sem Web Share baixa PNG');
+  let arqChk = null;
+  sb.navigator.canShare = dados => !!(dados && dados.files && dados.files.length);
+  sb.navigator.share = async dados => { arqChk = dados.files[0]; };
+  eq(await t.compartilharChecklistImagem(), 'compartilhado', 'checklist imagem: Web Share com arquivo');
+  ok(arqChk && arqChk.name === 'checklist-2026-12.png' && arqChk.type === 'image/png', 'checklist imagem: PNG do mes');
+  sb.navigator.share = async () => { const e = new Error('cancelou'); e.name = 'AbortError'; throw e; };
+  eq(await t.compartilharChecklistImagem(), 'cancelado', 'checklist imagem: cancelar nao baixa nada');
+  delete sb.navigator.share; delete sb.navigator.canShare;
+
+  // --- Onde economizar com dados ricos e conferiveis ---
+  const estadoEconomia = () => ({
+    cfg: { comprasCartaoNaFatura: false },
+    fixas: [
+      { id: 'energia', nome: 'Energia', tipo: 'Conta', valor: 472.14, dia: 20, startMonth: '2026-11' },
+      { id: 'cond', nome: 'Condomínio', tipo: 'Conta', valor: 620, dia: 10, startMonth: '2026-11' },
+      { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 1085.61, dia: 8, startMonth: '2026-11', limite: 3000 },
+      { id: 'santander', nome: 'Fatura Santander', tipo: 'Cartão', valor: 812.55, dia: 10, startMonth: '2026-11' },
+      { id: 'geladeira', nome: 'Geladeira', tipo: 'Conta', valor: 200, dia: 5, startMonth: '2026-12', frequencia: 'parcelada', parcelasMeses: 3, endMonth: '2027-02' }
+    ],
+    dividas: [],
+    metas: [{ id: 1, nome: 'Reserva', alvo: 5000, atual: 1200, responsavel: 'Casal', categoria: 'Reserva',
+      historico: [{ tipo: 'aporte', valor: 200, data: '2026-12-05', quem: 'Vanny' }] }],
+    emprestimos: [],
+    terceiros: [{ id: 9, dono: 'Mãe', desc: 'Celular', quem: 'Vanny', valorTotal: 200, qtd: 2,
+      parcelas: [{ n: 1, data: '2026-12-05', valor: 100, pago: false }, { n: 2, data: '2027-01-05', valor: 100, pago: false }] }],
+    meses: {
+      '2026-11': { salarios: { eu: 3000, esp: 4000 }, extras: [], ifood: [], outros: [], pessoais: [],
+        fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {}, ocultas: {},
+        valoresFixos: { energia: 400, cond: 620, neon: 900, santander: 700 },
+        faturas: { neon: { total: 900, itens: [{ data: '2026-11-02', desc: 'Mercado Central', valor: 500 }] } } },
+      '2026-12': { salarios: { eu: 3000, esp: 4000 }, extras: [], ifood: [],
+        outros: [{ id: 21, data: '2026-12-03', desc: 'Mercado da esquina', categoria: 'Mercado', valor: 100, cartaoId: '' }],
+        pessoais: [{ id: 22, data: '2026-12-04', desc: 'Farmácia', categoria: 'Saúde', pessoa: 'Vanny', valor: 100, cartaoId: '' }],
+        fixasPago: {
+          cond: { pagamentos: [{ valor: 620, data: '2026-12-10', quem: 'Tami' }], valor: 620 },
+          energia: { pagamentos: [{ valor: 80, data: '2026-12-15', quem: 'Vanny' }], valor: 80 }
+        },
+        adiadas: {}, puladas: {}, vencimentos: {}, ocultas: {},
+        valoresFixos: { energia: 472.14, cond: 620, neon: 1085.61, santander: 812.55, geladeira: 200 },
+        faturas: { neon: { total: 1085.61, itens: [
+          { data: '2026-12-02', desc: 'Mercado Central', valor: 500 },
+          { data: '2026-12-03', desc: 'iFood pedido', valor: 50 },
+          { data: '2026-12-06', desc: 'iFood pedido', valor: 50 },
+          { data: '2026-12-09', desc: 'iFood pedido', valor: 50 },
+          { data: '2026-12-12', desc: 'iFood pedido', valor: 50 },
+          { data: '2026-12-05', desc: 'Netflix', valor: 40 },
+          { data: '2026-12-05', desc: 'Spotify', valor: 30 },
+          { data: '2026-12-08', desc: 'Juros do rotativo', valor: 30 },
+          { data: '2026-12-01', desc: 'TV parcelada', valor: 150, parcelaAtual: 2, parcelaTotal: 5 }
+        ] } } }
+    }
+  });
+  t.state = estadoEconomia(); el('mes').value = '2026-12'; t.render();
+  const anEco = t.analiseEconomia('2026-12');
+  perto(anEco.cats.total, 1150, 'economia: base detalhada = cartao 950 + manual 200');
+  eq(anEco.cats.ordenadas[0].nome, 'Mercado', 'economia: maior categoria e Mercado');
+  perto(anEco.cats.ordenadas[0].valor, 600, 'economia: Mercado soma fatura + lancamento manual');
+  perto(anEco.cats.totalSemDetalhe, 812.55, 'economia: Santander sem detalhe identificado pelo valor real');
+  eq(anEco.cartoesPrevistos[0].nome, 'Fatura NEON', 'economia: maior cartao e o NEON');
+  perto(anEco.totalSubida, 72.14 + 185.61 + 112.55, 'economia: total que subiu vs novembro');
+  eq(anEco.subiram[0].nome, 'Fatura NEON', 'economia: maior subida e a fatura NEON');
+  perto(anEco.parcelas.futuroCartao, 450, 'economia: parcelas futuras do cartao = 150 x 3 (previsao)');
+  perto(anEco.parcelas.futuroFixas, 400, 'economia: geladeira futura = 200 x 2');
+  perto(anEco.parcelas.terceirosAberto, 200, 'economia: terceiros em aberto');
+  perto(anEco.projecao.receitas, 7000, 'economia: receitas do mes');
+  perto(anEco.projecao.despesas, 3190.30 + 200, 'economia: despesas previstas sem dupla contagem');
+  ok(anEco.dicas.length >= 6, 'economia: varias dicas geradas dos dados', anEco.dicas.length + ' dicas');
+  ok(anEco.dicas.every(d => d.porque.includes('Porque') && /R\$/.test(d.porque)), 'economia: cada dica cita o numero que a gerou');
+  ok(anEco.dicas.every((d, i, arr) => i === 0 || arr[i - 1].prioridade >= d.prioridade), 'economia: dicas em ordem de impacto x facilidade');
+  ok(anEco.dicas.some(d => d.titulo.includes('juros') && Math.abs(d.impactoMes - 30) < 0.01), 'economia: dica de juros com impacto real de 30');
+  ok(anEco.dicas.some(d => d.titulo.includes('assinaturas') && Math.abs(d.impactoMes - 35) < 0.01), 'economia: assinaturas 70, metade = 35');
+  ok(anEco.dicas.some(d => d.titulo.includes('delivery') && Math.abs(d.impactoMes - 60) < 0.01), 'economia: delivery 200, 30% = 60');
+  ok(anEco.simulacoes.every(s => s.rotulo.startsWith('Simulação:')), 'economia: simulacao sempre rotulada');
+  const simMercado = anEco.simulacoes.find(s => s.rotulo.includes('20% de Mercado'));
+  ok(simMercado && Math.abs(simMercado.mes - 120) < 0.01 && Math.abs(simMercado.ano - 1440) < 0.01, 'economia: cortar 20% de Mercado = 120/mes, 1440/ano');
+  perto(anEco.metaEconomia.aporteMes, 200, 'economia: aporte em metas no mes');
+  perto(anEco.metaEconomia.alvoSugerido, 350, 'economia: meta sugerida 5% das receitas (simulacao)');
+  const ecoHTML = el('economiaConteudo').innerHTML;
+  ok(ecoHTML.includes('Raio-x de dezembro de 2026') && ecoHTML.includes('Dicas para vocês'), 'economia: pagina renderiza raio-x e dicas');
+  ok(ecoHTML.includes('Falta detalhe de') && ecoHTML.includes('importe o PDF da fatura'), 'economia: sem detalhe orienta importar fatura');
+  ok(ecoHTML.includes('Simulação: cortar 20% de Mercado') && ecoHTML.includes('Meta de economia do mês'), 'economia: simulacoes e meta na tela');
+  ok(ecoHTML.includes('Compartilhar imagem') && ecoHTML.includes('Compartilhar texto'), 'economia: compartilhar imagem e texto');
+  const textoEco = t.textoEconomia('2026-12');
+  ok(textoEco.includes('*Onde economizar — dezembro de 2026*') && textoEco.includes('*MAIORES CATEGORIAS*'), 'economia texto: titulo e categorias');
+  ok(textoEco.includes(t.fmt(600)) && textoEco.includes(t.fmt(812.55)), 'economia texto: valores reais de categoria e sem detalhe');
+  ok(textoEco.includes('*DICAS EM ORDEM DE IMPACTO*') && textoEco.includes('Porque'), 'economia texto: dicas com porque');
+  ok(textoEco.includes('Simulação:') && !textoEco.includes('transfere'), 'economia texto: simulacao rotulada, sem transferencia');
+  sb.__textosCanvas.length = 0;
+  const canvasEco = await t.desenharImagemEconomia('2026-12');
+  eq(canvasEco.width, 1080, 'economia imagem em retrato 1080');
+  const desenhadoEco = sb.__textosCanvas.join(' | ');
+  ok(desenhadoEco.includes('Onde economizar') && desenhadoEco.includes('Maiores categorias') && desenhadoEco.includes('Mercado'), 'economia imagem: cabecalho e categorias');
+  ok(desenhadoEco.includes('Dicas em ordem de impacto') && desenhadoEco.includes('/mês'), 'economia imagem: dicas com impacto mensal');
+  delete sb.navigator.share; delete sb.navigator.canShare;
+  eq(await t.compartilharEconomiaImagem(), 'baixado', 'economia imagem: sem Web Share baixa PNG');
+  let arqEco = null;
+  sb.navigator.canShare = dados => !!(dados && dados.files && dados.files.length);
+  sb.navigator.share = async dados => { arqEco = dados.files[0]; };
+  eq(await t.compartilharEconomiaImagem(), 'compartilhado', 'economia imagem: Web Share com arquivo');
+  ok(arqEco && arqEco.name === 'onde-economizar-2026-12.png', 'economia imagem: PNG nomeado do mes');
+  delete sb.navigator.share; delete sb.navigator.canShare;
+  // Mes no vermelho e sem detalhe: falta cobrir exata, sem categoria inventada
+  t.state = estadoPrint(); el('mes').value = '2026-12'; t.render();
+  const anVermelho = t.analiseEconomia('2026-12');
+  perto(anVermelho.projecao.faltaCobrir, 9629.93 - 7742.36, 'economia: falta cobrir exata com valores dos prints');
+  eq(anVermelho.cats.total, 0, 'economia: sem detalhe, base de categorias zerada (nada inventado)');
+  ok(anVermelho.dicas.some(d => d.titulo.includes('buraco')), 'economia: dica de fechar o buraco com o valor real');
+  ok(t.textoEconomia('2026-12').includes(t.fmt(1887.57)), 'economia texto: falta cobrir exata');
+  ok(el('economiaConteudo').innerHTML.includes('passam as receitas'), 'economia: hero avisa despesas acima das receitas');
+  // Totais conhecidos intactos depois de tudo
+  t.state = estadoPrint();
+  t.state.emprestimos = [{ id: 545, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-09', desc: '' }];
+  el('mes').value = '2026-12'; t.render();
+  const rcEco = t.relatorioCasal('2026-12');
+  perto(rcEco.faltaLiquidaVanny, 1381.82, 'economia/checklist imagem nao mudam falta liquida da Vanny');
+  perto(rcEco.faltaLiquidaTami, 3657.91, 'economia/checklist imagem nao mudam falta liquida da Tami');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (39)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
