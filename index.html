@@ -2,14 +2,17 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Finanças Vanny & Tami</title>
 
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Finanças">
-<meta name="theme-color" content="#4f46e5">
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Finan%C3%A7as%20Vanny%20e%20Tami%22%2C%22short_name%22%3A%22Finan%C3%A7as%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f1f5f9%22%2C%22theme_color%22%3A%22%234f46e5%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F2937%2F2937783.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+<meta name="apple-mobile-web-app-title" content="Finanças V&T">
+<meta name="theme-color" content="#0b1226">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -623,6 +626,7 @@ input.invalido,select.invalido{border-color:var(--danger);box-shadow:0 0 0 3px c
 .limite-barra>div{height:100%;border-radius:99px;background:var(--primary);transition:width .35s var(--ease)}
 .limite-barra>div.alto{background:var(--warning)}
 .limite-barra>div.estourado{background:var(--danger)}
+.pago-card .sub{font-size:11.5px;color:var(--text-muted);line-height:1.45}
 .filtro-total{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--text-muted);margin:0 2px 12px}
 .filtro-total b{color:var(--text-main)}
 @media(max-width:520px){
@@ -770,12 +774,130 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
   .hero-falta b{font-size:15px}
 }
 
+
+/* ===== Acabamento: FAB que não tampa, filtros compactos, textos ===== */
+main.wrap{padding-bottom:56px}
+.btn-lancar-topo{min-height:38px;padding:8px 14px;white-space:nowrap}
+@media(max-width:640px){.btn-lancar-topo span{display:none}.btn-lancar-topo{padding:8px 11px}}
+.fab{height:44px;padding:0 16px;bottom:18px;right:18px;font-size:13.5px;transition:width .18s var(--ease),padding .18s var(--ease),background .15s}
+.fab .fab-rotulo{white-space:nowrap}
+.fab.recolhido{width:44px;padding:0;justify-content:center}
+.fab.recolhido .fab-rotulo{display:none}
+.fab.recolhido:hover,.fab.recolhido:focus-visible{width:auto;padding:0 16px}
+.fab.recolhido:hover .fab-rotulo,.fab.recolhido:focus-visible .fab-rotulo{display:inline}
+#toast-root{bottom:18px}
+.timeline-info b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
+.timeline-info span{display:block;white-space:nowrap}
+.dash-progresso-linha{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:650;margin-bottom:7px}
+.dash-progresso-linha span:first-child{min-width:0}
+.filter-bar{grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(118px,1fr));gap:9px;padding:12px}
+.filter-bar .field{min-width:0}
+.filter-bar label{white-space:nowrap}
+.config-switch{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:650;color:var(--text-main)}
+.config-switch .toggle{cursor:pointer}
+.estado-vazio-explicado{text-align:left;line-height:1.6}
+.estado-vazio-explicado b{color:var(--text-main)}
+.grafico-nota{font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.5}
+@media(max-width:1100px){.filter-bar{grid-template-columns:repeat(3,minmax(0,1fr))}.filter-bar .field:first-child{grid-column:span 2}}
+@media(max-width:860px){main.wrap{padding-bottom:48px}}
+@media(max-width:640px){.filter-bar{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px}.filter-bar .field:first-child{grid-column:1/-1}}
+@media(max-width:520px){main.wrap{padding-bottom:44px}#toast-root{bottom:18px}.timeline-item{gap:9px}.timeline-valor{font-size:13px}}
+
+/* ===== PWA / celular: nada vaza pra direita, toque confortável ===== */
+html,body{overflow-x:hidden}
+.dash-hero-grid>*,.card,.dash-kpi,.resumo-item,.pago-card,.kpi{min-width:0}
+.hero-status{max-width:100%;flex-wrap:wrap;line-height:1.45}
+.hero-acerto{min-width:0}
+.instalar-passos{margin:10px 0 0;padding-left:20px;line-height:1.75;font-size:13.5px;color:var(--text-muted)}
+.instalar-passos b{color:var(--text-main);display:inline}
+.pwa-status{font-size:13px;color:var(--text-muted);line-height:1.6}
+@media(max-width:640px){
+  .tab{min-height:40px}
+  .btn-icon{width:38px;height:38px}
+  .dash-atalhos button{min-height:44px}
+  .hero-saldo{font-size:34px}
+  .dash-hero h1{font-size:24px}
+  .conta-acoes button{min-width:38px;min-height:38px}
+}
+
+
+/* ===== Celular como app: barra inferior, sino, tabelas viram cards ===== */
+.bottom-nav{display:none}
+.btn-sino{position:relative}
+.sino-badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;
+  background:var(--danger);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.alerta-item{display:flex;gap:12px;width:100%;text-align:left;align-items:flex-start;padding:13px 14px;margin-bottom:9px;
+  border:1px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer}
+.alerta-item:hover{border-color:var(--border-strong)}
+.alerta-item .ic{width:38px;height:38px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px}
+.alerta-item.perigo .ic{background:var(--danger-light);color:var(--danger)}
+.alerta-item.aviso .ic{background:var(--warning-light);color:var(--warning)}
+.alerta-item.info .ic{background:var(--primary-light);color:var(--primary)}
+.alerta-item b{display:block;font-size:14px;color:var(--text-main)}
+.alerta-item span{display:block;font-size:13px;color:var(--text-muted);line-height:1.5;margin-top:2px}
+.alerta-item.visto{opacity:.55}
+.folha-mais{position:fixed;inset:0;z-index:3500;background:rgba(10,15,30,.5);display:none;align-items:flex-end}
+.folha-mais.aberta{display:flex}
+.folha-mais-card{background:var(--surface);width:100%;max-height:88dvh;overflow-y:auto;border-radius:22px 22px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -12px 40px rgba(10,15,30,.3);animation:modalSobe .25s var(--ease)}
+.folha-mais-card h3{margin:4px 2px 12px;font-size:16px}
+.folha-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.folha-grade button{display:flex;align-items:center;gap:11px;min-height:56px;padding:12px 14px;border:1px solid var(--border);
+  border-radius:14px;background:var(--surface-2);font-size:14px;font-weight:650;color:var(--text-main);text-align:left;cursor:pointer}
+.folha-grade button i{font-size:21px;color:var(--primary)}
+@media(max-width:860px){
+  .sidebar{display:none}
+  .app-shell{grid-template-columns:1fr}
+  header.topbar{top:0;padding-top:env(safe-area-inset-top)}
+  header.topbar .wrap{padding:10px 12px;gap:8px;flex-wrap:nowrap}
+  .topbar-title{font-size:15px;white-space:nowrap}
+  .topbar-title span{display:none}
+  button.btn-lancar-topo{display:none}
+  #btn-print,#btn-theme,#btn-logout{display:none}
+  .topbar-title{overflow:hidden;text-overflow:ellipsis}
+  .header-controls{gap:6px;margin-left:auto}
+  .header-controls input[type=month]{width:136px;min-height:44px;padding:7px 6px;font-size:12px}
+  .header-controls .btn-icon{width:44px;height:44px;flex:none}
+  main.wrap{padding:16px 12px calc(104px + env(safe-area-inset-bottom))}
+  #toast-root{bottom:calc(92px + env(safe-area-inset-bottom))}
+  body.logado .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:3000;display:flex;align-items:stretch;
+    background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);
+    border-top:1px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    min-height:54px;border:0;background:none;color:var(--text-muted);font-size:11px;font-weight:650;cursor:pointer;border-radius:12px}
+  .bottom-nav button i{font-size:23px;line-height:1}
+  .bottom-nav button.ativo{color:var(--primary)}
+  .bottom-nav .bnav-lancar{flex:none;width:64px}
+  .bottom-nav .bnav-lancar .circulo{width:52px;height:52px;margin-top:-26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:var(--primary);color:#fff;font-size:26px;box-shadow:0 10px 24px rgba(38,52,140,.4);border:4px solid var(--surface)}
+  .bottom-nav .bnav-lancar span{color:var(--primary)}
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal-card{width:100vw;max-height:94dvh;border-radius:22px 22px 0 0}
+  .card{padding:16px 14px}
+  .dash-atalhos{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .dash-atalhos button{min-height:50px;flex:none}
+  button,.ghost,.btn-primary{min-height:44px}
+  .ghost.sm,button.sm{min-height:40px}
+  input,select,textarea{font-size:16px}
+}
+@media(max-width:640px){
+  table,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  table{background:transparent}
+  tbody tr{border:1px solid var(--border);border-radius:12px;padding:11px 13px;margin-bottom:10px;background:var(--surface)}
+  td{border:0;padding:3px 0;white-space:normal;text-align:left !important}
+  td button{min-height:40px}
+  .dash-kpis,.resumo-faixa,.pago-grid{gap:9px}
+  .hero-falta b{font-size:15.5px}
+  .conta-row{flex-wrap:wrap}
+}
+
 /* ============ ESTILOS PARA IMPRESSÃO/PDF ============ */
 #print-section { display: none; }
 
 @media print {
   body { background: white !important; color: black !important; margin: 0; padding: 0; }
-  #app-screen, #login-screen, #modal-fab, #modal-root, #toast-root, .fab { display: none !important; }
+  #app-screen, #login-screen, #modal-fab, #modal-root, #toast-root, .fab, .bottom-nav, .folha-mais { display: none !important; }
   
   #print-section { 
     display: block !important; 
@@ -888,7 +1010,6 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
 <div id="app-screen">
   <div id="status-offline">Sem conexão. Salvando apenas neste aparelho.</div>
   
-  <button class="fab" onclick="abrirFab()"><i class="ph ph-plus"></i> Lançar</button>
 
   <div class="app-shell">
     <aside class="sidebar">
@@ -915,7 +1036,9 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
         <div class="wrap">
           <div class="topbar-title">Finanças do casal<span>Dashboard, lançamentos, contas e acerto do mês</span></div>
           <div class="header-controls">
+            <button type="button" class="btn-primary btn-lancar-topo" onclick="abrirFab()"><i class="ph ph-plus"></i><span>Lançar</span></button>
             <input type="month" id="mes" title="Mês de referência">
+            <button class="btn-icon btn-sino" id="btnAlertas" onclick="abrirCentralAlertas()" title="Alertas de vencimento" aria-label="Alertas de vencimento"><i class="ph ph-bell"></i><span class="sino-badge" id="alertasBadge" style="display:none">0</span></button>
             <button class="btn-icon" id="btn-print" onclick="gerarRelatorio()" title="Imprimir extrato"><i class="ph ph-printer"></i></button>
             <button class="btn-icon" id="btn-theme" title="Tema claro/escuro"><i class="ph ph-moon"></i></button>
             <button class="btn-icon" id="btn-logout" style="color:var(--danger)" title="Sair"><i class="ph ph-sign-out"></i></button>
@@ -934,7 +1057,6 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
         <button class="ghost" onclick="irParaAba('relatorio')"><i class="ph ph-chart-bar"></i> Relatório do casal</button>
         <button class="ghost" onclick="copiarResumo()"><i class="ph ph-whatsapp-logo"></i> Copiar p/ WhatsApp</button>
       </div>
-      <div id="semaforo-container"></div>
       <div class="dash-grid">
         <div class="card">
           <div class="card-head"><div><h2><i class="ph ph-chart-line-up"></i> Fluxo dos últimos 6 meses</h2>
@@ -1140,15 +1262,8 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
 
       <div class="card" id="relEmprestimosCard">
         <h2><i class="ph-fill ph-hand-coins"></i> Empréstimos entre vocês</h2>
-        <p style="font-size:13px;color:var(--text-muted);margin-top:0">Ex.: a Tami emprestou um valor para a Vanny. Enquanto estiver em aberto, esse valor abate no acerto final acima. Quando devolver (tudo ou parte), registre aqui.</p>
-        <div class="row" style="margin-bottom:16px">
-          <div><label class="lbl-form">Quem emprestou</label><select id="empDe"><option>Tami</option><option>Vanny</option></select></div>
-          <div><label class="lbl-form">Para quem</label><select id="empPara"><option>Vanny</option><option>Tami</option></select></div>
-          <div><label class="lbl-form">Valor (R$)</label><input type="number" id="empValor" step="0.01" placeholder="0,00"></div>
-          <div><label class="lbl-form">Data</label><input type="date" id="empData"></div>
-          <div><label class="lbl-form">Descrição (opcional)</label><input type="text" id="empDesc" placeholder="Ex.: adiantou a fatura"></div>
-          <button class="btn-primary" onclick="addEmprestimo()">Registrar empréstimo</button>
-        </div>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:0">Dinheiro que uma adiantou para a outra. Enquanto estiver em aberto, ele abate no acerto final acima. Quando devolver (tudo ou parte), registre a devolução na lista.</p>
+        <div style="margin-bottom:14px"><button type="button" class="btn-primary" onclick="abrirModalEmprestimo()"><i class="ph ph-plus"></i> Registrar empréstimo</button></div>
         <div class="table-responsive"><table>
           <thead><tr><th>Empréstimo</th><th>Data</th><th>Valor</th><th>Devolvido</th><th>Em aberto</th><th>Status</th><th>Ações</th></tr></thead>
           <tbody id="emprestimosBody"></tbody>
@@ -1292,30 +1407,7 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
             <p class="card-sub">Campanha, freelance, 13º, benefício... Receita recorrente entra sozinha nos meses seguintes; pendente conta no previsto, mas só vira “já entrou” quando você marcar como recebida.</p>
           </div>
         </div>
-        <div class="form-grid" style="margin-bottom:16px">
-          <div class="field"><label for="exDesc">Descrição</label><input type="text" id="exDesc" placeholder="Ex.: Campanha, HUB, 2ª parcela do décimo"></div>
-          <div class="field"><label for="exPessoa">Quem recebe</label>
-            <select id="exPessoa"><option>Vanny</option><option>Tami</option><option>Casal</option></select>
-          </div>
-          <div class="field"><label for="exCategoria">Categoria</label>
-            <select id="exCategoria">
-              <option>Salário</option><option>Campanha</option><option>Freelance</option>
-              <option>13º</option><option>Benefício</option><option>Venda</option><option>Outro</option>
-            </select>
-          </div>
-          <div class="field"><label for="exValor">Valor (R$)</label><input type="number" id="exValor" step="0.01" placeholder="0,00"></div>
-          <div class="field"><label for="exData">Data prevista</label><input type="date" id="exData"></div>
-          <div class="field"><label for="exStatus">Situação</label>
-            <select id="exStatus"><option value="recebido">Já recebido</option><option value="pendente">Pendente</option></select>
-          </div>
-          <div class="field"><label for="exRecorrencia">Repete?</label>
-            <select id="exRecorrencia">
-              <option value="unica">Só neste mês</option>
-              <option value="mensal">Todo mês (recorrente)</option>
-            </select>
-          </div>
-          <button class="btn-primary" onclick="addExtra()"><i class="ph ph-plus"></i> Adicionar receita</button>
-        </div>
+        <div style="margin-bottom:14px"><button type="button" class="btn-primary" onclick="abrirModalReceita()"><i class="ph ph-plus"></i> Nova receita</button></div>
         <div id="recProjecao"></div>
         <div id="extrasBody" class="lista-moderna"></div>
       </div>
@@ -1380,15 +1472,6 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
         <div id="terceirosProxima"></div>
         <div style="margin-bottom:14px"><button class="btn-primary" onclick="abrirModalTerceiro()"><i class="ph ph-plus"></i> Nova compra em cartão de terceiros</button></div>
         <div class="pago-grid" id="terceirosResumo"></div>
-        <div class="row" style="margin-bottom:16px">
-          <div><label class="lbl-form">Dono do cartão</label><input type="text" id="terDono" placeholder="Ex.: Mãe, Eduardo..."></div>
-          <div><label class="lbl-form">O que comprou</label><input type="text" id="terDesc" placeholder="Ex.: Geladeira"></div>
-          <div><label class="lbl-form">Quem comprou</label><select id="terQuem"><option>Casal</option><option>Vanny</option><option>Tami</option></select></div>
-          <div><label class="lbl-form">Valor total (R$)</label><input type="number" id="terValor" step="0.01" placeholder="0,00"></div>
-          <div><label class="lbl-form">Parcelas</label><input type="number" id="terParcelas" value="1" min="1"></div>
-          <div><label class="lbl-form">1ª parcela: pagar ao dono em</label><input type="date" id="terData"></div>
-          <button class="btn-primary" onclick="addTerceiro()">Adicionar compra</button>
-        </div>
         <div id="terceirosBody"></div>
       </div>
     </section>
@@ -1418,6 +1501,8 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
           <button type="button" data-config-nav="categorias" onclick="irParaConfig('categorias')"><i class="ph ph-tag"></i> Categorias</button>
           <button type="button" data-config-nav="regras" onclick="irParaConfig('regras')"><i class="ph ph-sliders-horizontal"></i> Regras do sistema</button>
           <button type="button" data-config-nav="dados" onclick="irParaConfig('dados')"><i class="ph ph-database"></i> Dados e backup</button>
+          <button type="button" data-config-nav="notificacoes" onclick="irParaConfig('notificacoes')"><i class="ph ph-bell"></i> Notificações</button>
+          <button type="button" data-config-nav="app" onclick="irParaConfig('app')"><i class="ph ph-device-mobile"></i> Instalar no celular</button>
           <button type="button" data-config-nav="sobre" onclick="irParaConfig('sobre')"><i class="ph ph-info"></i> Sobre</button>
         </nav>
         <div>
@@ -1513,12 +1598,12 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
             <div class="config-linha">
               <div class="txt"><b>Compras no cartão já estão na fatura</b>
                 <span>Desligado (padrão): a compra lançada no cartão soma como gasto e a fatura também soma. Ligue só se vocês lançam as compras para controle e pagam a fatura cheia — aí as compras com cartão saem dos totais de saldo (continuam nas listas e na página Cartões).</span></div>
-              <div class="controle"><label class="config-check"><input type="checkbox" id="cfgCartaoNaFatura" onchange="setCartaoNaFatura(this.checked)"> Não somar duas vezes</label></div>
+              <div class="controle"><span class="config-switch"><button type="button" class="toggle" id="cfgCartaoNaFatura" role="switch" aria-checked="false" aria-label="Não somar compras no cartão duas vezes" onclick="setCartaoNaFatura(!cfgAtual().comprasCartaoNaFatura)"></button>Não somar duas vezes</span></div>
             </div>
             <div class="config-linha">
               <div class="txt"><b>Provisão para contas anuais</b>
                 <span>Mostra em Contas e Cartões quanto guardar por mês para cobrir as contas anuais (IPTU, parcela anual...). É só sugestão de reserva, nunca vira despesa sozinha.</span></div>
-              <div class="controle"><label class="config-check"><input type="checkbox" id="cfgProvisaoAnual" onchange="setProvisaoAnual(this.checked)"> Mostrar provisão</label></div>
+              <div class="controle"><span class="config-switch"><button type="button" class="toggle" id="cfgProvisaoAnual" role="switch" aria-checked="true" aria-label="Mostrar provisão para contas anuais" onclick="setProvisaoAnual(cfgAtual().provisaoAnualAtiva === false)"></button>Mostrar provisão</span></div>
             </div>
             <div class="config-linha">
               <div class="txt"><b>Alertas de vencimento</b>
@@ -1566,6 +1651,58 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
             </div>
           </div>
 
+          
+          <div class="card config-secao" id="config-notificacoes">
+            <h2><i class="ph ph-bell"></i> Notificações</h2>
+            <div class="config-linha">
+              <div class="txt"><b>Avisos no celular</b>
+                <span>Com a permissão ligada, o aparelho avisa sobre contas vencidas e próximas de vencer quando o app é aberto ou conferido. No iPhone, instale primeiro na tela inicial (seção abaixo) e permita as notificações. Aviso com o app totalmente fechado depende de um serviço de envio (push) que ainda não está ligado — nada aqui promete isso.</span>
+                <p class="pwa-status" id="notifStatus">Conferindo a permissão deste aparelho...</p>
+              </div>
+              <div class="controle"><button class="btn-primary" id="btnPedirNotificacoes" onclick="pedirPermissaoNotificacoes()"><i class="ph ph-bell-ringing"></i> Permitir notificações</button></div>
+            </div>
+            <div class="config-linha">
+              <div class="txt"><b>Contas vencidas</b><span>Avisa quando uma conta passa do vencimento e ainda falta pagar.</span></div>
+              <div class="controle"><span class="config-switch"><button type="button" class="toggle" id="notifVencidas" role="switch" aria-checked="true" aria-label="Notificar contas vencidas" onclick="setNotificacaoTipo('vencidas', !(cfgAtual().notificacoes||{}).vencidas)"></button> Avisar</span></div>
+            </div>
+            <div class="config-linha">
+              <div class="txt"><b>Contas próximas de vencer</b><span>Usa a antecedência configurada nas Regras do sistema.</span></div>
+              <div class="controle"><span class="config-switch"><button type="button" class="toggle" id="notifProximas" role="switch" aria-checked="true" aria-label="Notificar contas próximas de vencer" onclick="setNotificacaoTipo('proximas', !(cfgAtual().notificacoes||{}).proximas)"></button> Avisar</span></div>
+            </div>
+            <div class="config-linha">
+              <div class="txt"><b>Cartão de terceiros</b><span>Avisa das parcelas que vocês devem pagar ao dono do cartão.</span></div>
+              <div class="controle"><span class="config-switch"><button type="button" class="toggle" id="notifTerceiros" role="switch" aria-checked="true" aria-label="Notificar parcelas de terceiros" onclick="setNotificacaoTipo('terceiros', !(cfgAtual().notificacoes||{}).terceiros)"></button> Avisar</span></div>
+            </div>
+          </div>
+
+          <div class="card config-secao" id="config-app">
+            <h2><i class="ph ph-device-mobile"></i> Instalar no celular</h2>
+            <div class="config-linha">
+              <div class="txt"><b>Finanças V&T como aplicativo</b>
+                <span>Instalando, o sistema ganha ícone na tela inicial, abre em tela cheia igual a app e continua sincronizando os mesmos dados. Não precisa baixar nada de loja.</span>
+                <p class="pwa-status" id="pwaStatus">Se o botão de instalar não aparecer, use o passo a passo do seu aparelho abaixo.</p>
+              </div>
+              <div class="controle"><button class="btn-primary" id="btnInstalarApp" style="display:none" onclick="instalarApp()"><i class="ph ph-download-simple"></i> Instalar no celular</button></div>
+            </div>
+            <div class="config-linha">
+              <div class="txt"><b>No iPhone (Safari)</b>
+                <ol class="instalar-passos">
+                  <li>Abra esta página no <b>Safari</b> e faça login.</li>
+                  <li>Toque em <b>Compartilhar</b> (o quadrado com a seta pra cima).</li>
+                  <li>Role e toque em <b>Adicionar à Tela de Início</b>.</li>
+                  <li>Confira o nome <b>Finanças V&T</b> e toque em <b>Adicionar</b>.</li>
+                </ol></div>
+            </div>
+            <div class="config-linha">
+              <div class="txt"><b>No Android (Chrome)</b>
+                <ol class="instalar-passos">
+                  <li>Abra esta página no <b>Chrome</b> e faça login.</li>
+                  <li>Toque no botão <b>Instalar no celular</b> acima, se ele aparecer.</li>
+                  <li>Se não aparecer: menu <b>⋮</b> &gt; <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li>
+                </ol></div>
+            </div>
+          </div>
+
           <div class="card config-secao" id="config-sobre">
             <h2><i class="ph ph-info"></i> Sobre o sistema</h2>
             <div id="cfgSobre"></div>
@@ -1574,6 +1711,29 @@ label.ghost.sm{min-height:32px;padding:5px 11px;font-size:12.5px}
       </div>
     </section>
             </main>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="Navegação do aplicativo">
+  <button type="button" data-bnav="dash" onclick="irParaAba('dash')"><i class="ph ph-house"></i>Início</button>
+  <button type="button" data-bnav="fixas" onclick="irParaAba('fixas')"><i class="ph ph-receipt"></i>Contas</button>
+  <button type="button" class="bnav-lancar" onclick="abrirFab()" aria-label="Novo lançamento"><span class="circulo"><i class="ph ph-plus"></i></span><span>Lançar</span></button>
+  <button type="button" data-bnav="relatorio" onclick="irParaAba('relatorio')"><i class="ph ph-chart-bar"></i>Relatório</button>
+  <button type="button" data-bnav="mais" onclick="abrirFolhaMais()"><i class="ph ph-dots-three-circle"></i>Mais</button>
+</nav>
+<div class="folha-mais" id="folhaMais" onclick="if(event.target===this)fecharFolhaMais()">
+  <div class="folha-mais-card" role="dialog" aria-label="Mais páginas">
+    <h3>Mais páginas</h3>
+    <div class="folha-grade">
+      <button type="button" onclick="irParaAbaFolha('lancamentos')"><i class="ph ph-list-bullets"></i>Lançamentos</button>
+      <button type="button" onclick="irParaAbaFolha('cartoes')"><i class="ph ph-credit-card"></i>Cartões</button>
+      <button type="button" onclick="irParaAbaFolha('terceiros')"><i class="ph ph-users-three"></i>Cartão de terceiros</button>
+      <button type="button" onclick="irParaAbaFolha('receitas')"><i class="ph ph-money"></i>Receitas</button>
+      <button type="button" onclick="irParaAbaFolha('metas')"><i class="ph ph-target"></i>Metas</button>
+      <button type="button" onclick="irParaAbaFolha('config')"><i class="ph ph-gear"></i>Configurações</button>
+      <button type="button" onclick="fecharFolhaMais();document.getElementById('btn-theme').click()"><i class="ph ph-moon"></i>Tema claro/escuro</button>
+      <button type="button" onclick="fecharFolhaMais();document.getElementById('btn-logout').click()"><i class="ph ph-sign-out"></i>Sair</button>
     </div>
   </div>
 </div>
@@ -1655,6 +1815,8 @@ function cfgAtual(){
   if(!c.nomes.tami) c.nomes.tami = 'Tami';
   if(c.alertaVencimentoDias === undefined) c.alertaVencimentoDias = 3;
   if(c.provisaoAnualAtiva === undefined) c.provisaoAnualAtiva = true;
+  c.notificacoes = c.notificacoes || {};
+  ['vencidas','proximas','terceiros'].forEach(t => { if(c.notificacoes[t] === undefined) c.notificacoes[t] = true; });
   if(!Array.isArray(c.categoriasPersonalizadas)) c.categoriasPersonalizadas = [];
   if(!Array.isArray(c.categoriasReceitaPersonalizadas)) c.categoriasReceitaPersonalizadas = [];
   return c;
@@ -2232,35 +2394,50 @@ function relatorioCasal(mes){
     acertoContasTxt: txtTransferencia(acertoContas, 'Acerto só das contas já pagas'),
     acertoLiquidoTxt: txtTransferencia(acertoLiquido, 'Acerto final (contas + empréstimos em aberto)') };
 }
+function direcaoEmprestimoPadrao(){
+  try {
+    const salvo = JSON.parse(localStorage.getItem('financas_ultimo_emprestimo') || 'null');
+    if(salvo && ['Vanny','Tami'].includes(salvo.de) && ['Vanny','Tami'].includes(salvo.para) && salvo.de !== salvo.para)
+      return { de: salvo.de, para: salvo.para };
+  } catch(e) {}
+  return { de: '', para: '' };
+}
 function addEmprestimo(dados){
-  const de = dados ? dados.de : $('empDe').value;
-  const para = dados ? dados.para : $('empPara').value;
-  const valor = dados ? parseValorInput(dados.valor) : parseValorInput($('empValor').value);
+  if(!dados) return false;
+  const de = dados.de;
+  const para = dados.para;
+  const valor = parseValorInput(dados.valor);
   if(de === para){ toast('Quem emprestou e quem pegou não podem ser a mesma pessoa.', 'erro'); return false; }
   if(valor <= 0){ toast('Informe o valor do empréstimo.', 'erro'); return false; }
   state.emprestimos = state.emprestimos || [];
   state.emprestimos.push({ id: Date.now(), de, para, valor, devolvido: 0,
-    data: (dados && dados.data) || ($('empData') && $('empData').value) || ymd(new Date()),
-    desc: ((dados && dados.desc) || ($('empDesc') && $('empDesc').value) || '').trim() });
-  if(!dados){ $('empValor').value = ''; $('empDesc').value = ''; }
+    data: dados.data || ymd(new Date()),
+    desc: String(dados.desc || '').trim() });
+  try { localStorage.setItem('financas_ultimo_emprestimo', JSON.stringify({ de, para })); } catch(e) {}
   save();
   toast(`Empréstimo de ${fmt(valor)} da ${de} para a ${para} registrado.`, 'sucesso');
   return true;
 }
 function abrirModalEmprestimo(){
+  const direcao = direcaoEmprestimoPadrao();
   abrirModal({
     titulo: 'Registrar empréstimo',
     subtitulo: 'Dinheiro que uma adiantou para a outra. Enquanto estiver em aberto, abate no acerto do casal.',
     icone: 'ph-hand-coins',
     campos: [
-      { id: 'de', label: 'Quem emprestou', tipo: 'segmentado', valor: 'Vanny', opcoes: ['Vanny', 'Tami'] },
-      { id: 'para', label: 'Para quem', tipo: 'segmentado', valor: 'Tami', opcoes: ['Vanny', 'Tami'],
+      { id: 'de', label: 'Quem emprestou', tipo: 'segmentado', valor: direcao.de, opcoes: ['Vanny', 'Tami'], obrigatorio: true, erroObrigatorio: 'Escolha quem emprestou.' },
+      { id: 'para', label: 'Para quem', tipo: 'segmentado', valor: direcao.para, opcoes: ['Vanny', 'Tami'], obrigatorio: true, erroObrigatorio: 'Escolha para quem foi o empréstimo.',
         validar: (v, valores) => v === valores.de ? 'Quem emprestou e quem pegou não podem ser a mesma pessoa.' : '' },
       { id: 'valor', label: 'Valor', tipo: 'valor', valor: '', obrigatorio: true, minimo: 0.01, erroMinimo: 'Informe o valor do empréstimo.' },
       { id: 'data', label: 'Data', tipo: 'data', valor: ymd(new Date()), obrigatorio: true },
       { id: 'desc', label: 'Descrição (opcional)', tipo: 'texto', valor: '', placeholder: 'Ex.: adiantou a fatura' }
     ],
     textoConfirmar: 'Registrar empréstimo',
+    onChange: (valores, id) => {
+      const outra = quem => quem === 'Vanny' ? 'Tami' : 'Vanny';
+      if(id === 'de' && valores.de && (!valores.para || valores.para === valores.de)) valores.para = outra(valores.de);
+      if(id === 'para' && valores.para && (!valores.de || valores.de === valores.para)) valores.de = outra(valores.para);
+    },
     onConfirm: v => addEmprestimo(v) ? true : 'Confira os dados do empréstimo.'
   });
 }
@@ -2332,19 +2509,19 @@ function gerarParcelasTerceiro(valorTotal, qtd, primeiraData){
   return parcelas;
 }
 function addTerceiro(dados){
-  const dono = dados ? String(dados.dono || '').trim() : $('terDono').value.trim();
-  const desc = dados ? String(dados.desc || '').trim() : $('terDesc').value.trim();
-  const quem = dados ? dados.quem : $('terQuem').value;
-  const valor = dados ? parseValorInput(dados.valor) : parseValorInput($('terValor').value);
-  const qtd = dados ? (parseInt(dados.parcelas) || 1) : (parseInt($('terParcelas').value) || 1);
-  const data = dados ? dados.data : $('terData').value;
+  if(!dados) return false;
+  const dono = String(dados.dono || '').trim();
+  const desc = String(dados.desc || '').trim();
+  const quem = dados.quem;
+  const valor = parseValorInput(dados.valor);
+  const qtd = parseInt(dados.parcelas) || 1;
+  const data = dados.data;
   if(!dono || !desc){ toast('Informe o dono do cartão e o que foi comprado.', 'erro'); return false; }
   if(valor <= 0 || qtd < 1){ toast('Informe valor e parcelas válidos.', 'erro'); return false; }
   if(!dataValidaISO(data)){ toast('Informe a data de pagar a 1ª parcela ao dono do cartão.', 'erro'); return false; }
   state.terceiros = state.terceiros || [];
   state.terceiros.push({ id: Date.now(), dono, desc, quem, valorTotal: valor, qtd,
     primeiraData: data, parcelas: gerarParcelasTerceiro(valor, qtd, data) });
-  if(!dados){ $('terDesc').value = ''; $('terValor').value = ''; $('terParcelas').value = '1'; }
   save();
   toast(`Compra de ${fmt(valor)} em ${qtd}x no cartão de ${dono} registrada.`, 'sucesso');
   return true;
@@ -2732,9 +2909,16 @@ function categorizarGasto(desc){
   }
   return 'Outros';
 }
+function nomeCartaoExibicao(nome){
+  let n = String(nome || '').trim().replace(/\s+/g, ' ');
+  n = n.replace(/^fatura\s+(do|da|de)\s+/i, 'Fatura ');
+  if(n && n === n.toUpperCase() && /[A-ZÀ-Ú]/.test(n))
+    n = n.toLowerCase().replace(/(^|\s)([a-zà-ú])/g, (m0, sep, letra) => sep + letra.toUpperCase());
+  return n;
+}
 function analiseCartoes(mes){
   const m = getMes(mes);
-  const nomeCartao = id => { const f = state.fixas.find(x => x.id === id); return f ? f.nome : 'Cartão removido'; };
+  const nomeCartao = id => { const f = state.fixas.find(x => x.id === id); return f ? nomeCartaoExibicao(f.nome) : 'Cartão removido'; };
   const itens = [];
   const manuaisIgnorados = [];
   const cartoesComFatura = new Set(Object.keys(m.faturas || {}));
@@ -2793,7 +2977,7 @@ function analiseCartoes(mes){
   if(juros > 0) sugestoes.push({ tipo: 'danger', ttl: 'Juros e multas: dinheiro jogado fora',
     txt: `${fmt(juros)} de juros/multa/encargos. Pagar a fatura cheia até o vencimento zera esse gasto no mês seguinte.` });
   if(parcelasFuturasTotal > 0) sugestoes.push({ tipo: 'warn', ttl: 'Parcelas já comprometidas',
-    txt: `${parcelasFuturasQtd} compra(s) parcelada(s) ainda vão cobrar ${fmt(parcelasFuturasTotal)} nos próximos meses. Evitar parcela nova até essas caírem alivia a fatura.` });
+    txt: `Previsão: ${parcelasFuturasQtd} compra(s) parcelada(s) ainda devem cobrar cerca de ${fmt(parcelasFuturasTotal)} nos próximos meses, repetindo o valor da parcela atual — a fatura real pode variar. Evitar parcela nova até essas caírem alivia a fatura.` });
   if(maiores.length && total > 0 && maiores[0].valor / total >= 0.25)
     sugestoes.push({ tipo: 'warn', ttl: 'Um gasto domina a fatura',
       txt: `"${maiores[0].desc}" sozinho é ${fmt(maiores[0].valor)} (${Math.round(maiores[0].valor/total*100)}% do total). Vale conferir se era planejado e se cabe no mês que vem.` });
@@ -2963,6 +3147,7 @@ auth.onAuthStateChanged(user => {
     currentUser = user;
     $('login-screen').style.display = 'none';
     $('app-screen').style.display = 'block';
+    if(document.body && document.body.classList) document.body.classList.add('logado');
     loadStateFromFirebase();
   } else {
     currentUser = null;
@@ -2970,6 +3155,7 @@ auth.onAuthStateChanged(user => {
     normalizarDados();
     $('login-screen').style.display = 'flex';
     $('app-screen').style.display = 'none';
+    if(document.body && document.body.classList) document.body.classList.remove('logado');
   }
 });
 
@@ -3298,7 +3484,7 @@ function camposFixaModal(f, mes, m){
       opcoes: [{ valor: 'Conta', label: 'Conta', icone: 'ph-receipt' }, { valor: 'Cartão', label: 'Cartão', icone: 'ph-credit-card' }] },
     ...(f ? [{ id: 'aplicarValor', label: 'Esse valor vale para', tipo: 'radio', valor: 'mes',
       opcoes: [
-        { valor: 'mes', label: 'Só neste mês', desc: `Ajusta ${mesPorExtenso(mes)}; os outros meses seguem o padrão de ${fmt(f.valor || 0)}.` },
+        { valor: 'mes', label: 'Só neste mês', desc: (f.valor || 0) > 0 ? `Muda só ${mesPorExtenso(mes)}. Nos outros meses, continua valendo ${fmt(f.valor)}.` : `Muda só ${mesPorExtenso(mes)}. Nos outros meses, continua o valor que já estava cadastrado.` },
         { valor: 'frente', label: 'Daqui pra frente', desc: 'Novo valor deste mês em diante; meses passados não mudam.' },
         { valor: 'cadastro', label: 'Cadastro todo', desc: 'Novo padrão para todos os meses, passados e futuros.' }
       ] }] : []),
@@ -3420,7 +3606,7 @@ function abrirModalEditarFixa(id){
   const pagoAntes = totalPagoFixa(m, f.id);
   abrirModal({
     titulo: `Editar ${f.nome}`,
-    subtitulo: 'Valor em destaque, frequência em cartões e escopo claro. Cancelar não muda nada.',
+    subtitulo: 'Ajuste o valor, o vencimento e de quanto em quanto tempo essa conta se repete. Se cancelar, nada muda.',
     icone: f.tipo === 'Cartão' ? 'ph-credit-card' : 'ph-receipt', largo: true,
     campos: camposFixaModal(f, mes, m),
     previaHTML: v => {
@@ -3466,7 +3652,7 @@ function abrirModalNovaFixa(){
   const m = getMes(mes);
   abrirModal({
     titulo: 'Nova conta ou cartão',
-    subtitulo: 'Valor em destaque, frequência em cartões e limite do cartão se quiser acompanhar.',
+    subtitulo: 'Informe o valor e o vencimento. Se for cartão, dá para acompanhar o limite também.',
     icone: 'ph-plus-circle', largo: true,
     campos: camposFixaModal(null, mes, m),
     previaHTML: v => {
@@ -3684,16 +3870,15 @@ function salvarSalarios() {
   save();
   toast('Salários salvos.', 'sucesso');
 }
-function addExtra(){
+function addExtra(dados){
+  if(!dados) return false;
   const mes = $('mes').value;
-  const m = getMes(mes);
-  const valor = parseValorInput($('exValor').value);
-  if(valor <= 0){ toast('Informe o valor da receita.', 'erro'); if($('exValor').focus) $('exValor').focus(); return false; }
-  m.extras.push({ id: Date.now(), desc: $('exDesc').value.trim() || $('exCategoria').value,
-    pessoa: $('exPessoa').value, valor, categoria: $('exCategoria').value,
-    data: $('exData').value || '', status: $('exStatus').value,
-    recorrencia: $('exRecorrencia').value, mesOrigem: mes });
-  $('exDesc').value = ''; $('exValor').value = '';
+  const valor = parseValorInput(dados.valor);
+  if(valor <= 0){ toast('Informe o valor da receita.', 'erro'); return false; }
+  getMes(mes).extras.push({ id: Date.now(), desc: String(dados.desc || '').trim() || dados.categoria || 'Receita',
+    pessoa: dados.pessoa, valor, categoria: dados.categoria || 'Outro',
+    data: dados.data || '', status: dados.status || 'pendente',
+    recorrencia: dados.recorrencia || 'unica', mesOrigem: mes });
   save();
   toast('Receita adicionada.', 'sucesso');
   return true;
@@ -3717,14 +3902,7 @@ function abrirModalReceita(){
         opcoes: [{ valor: 'unica', label: 'Só neste mês' }, { valor: 'mensal', label: 'Todo mês (recorrente)' }] }
     ],
     textoConfirmar: 'Adicionar receita',
-    onConfirm: v => {
-      getMes(mes).extras.push({ id: Date.now(), desc: String(v.desc).trim(), pessoa: v.pessoa,
-        valor: parseValorInput(v.valor), categoria: v.categoria, data: v.data || '',
-        status: v.status, recorrencia: v.recorrencia, mesOrigem: mes });
-      save();
-      toast('Receita adicionada.', 'sucesso');
-      return true;
-    }
+    onConfirm: v => addExtra(v) ? true : 'Confira os dados da receita.'
   });
 }
 
@@ -4327,6 +4505,229 @@ function editarCartaoConfig(id){
   });
 }
 let configFormPreenchido = false;
+/* ===== PWA: instalar no celular ===== */
+let eventoInstalarApp = null;
+function appJaInstalado(){
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    || window.navigator.standalone === true;
+}
+function atualizarAreaInstalar(){
+  const btn = $('btnInstalarApp');
+  const status = $('pwaStatus');
+  if(!btn || !status) return;
+  if(appJaInstalado()){
+    btn.style.display = 'none';
+    status.textContent = 'Pronto: você já está usando o Finanças V&T instalado neste aparelho.';
+  } else if(eventoInstalarApp){
+    btn.style.display = '';
+    status.textContent = 'Este aparelho aceita instalar direto pelo botão ao lado.';
+  } else {
+    btn.style.display = 'none';
+    status.textContent = 'Se o botão de instalar não aparecer, use o passo a passo do seu aparelho abaixo.';
+  }
+}
+async function instalarApp(){
+  if(!eventoInstalarApp){ atualizarAreaInstalar(); return; }
+  const evento = eventoInstalarApp;
+  eventoInstalarApp = null;
+  evento.prompt();
+  try { await evento.userChoice; } catch(e) {}
+  atualizarAreaInstalar();
+}
+if(window.addEventListener) window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  eventoInstalarApp = e;
+  atualizarAreaInstalar();
+});
+if(window.addEventListener) window.addEventListener('appinstalled', () => {
+  eventoInstalarApp = null;
+  atualizarAreaInstalar();
+  if(typeof toast === 'function') toast('Finanças V&T instalado. O ícone já está na tela inicial.', 'sucesso');
+});
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+  if(window.addEventListener) window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+
+/* ===== Central de alertas (sino) e notificações do aparelho ===== */
+function coletarAlertas(){
+  const alertas = [];
+  try {
+    const mes = ($('mes') && $('mes').value) || ym(new Date());
+    const m = getMes(mes);
+    const diasAlerta = cfgAtual().alertaVencimentoDias ?? 3;
+    const hoje = new Date(new Date().toDateString());
+    const diffDe = dataISO => Math.round((new Date(new Date(dataISO + 'T12:00:00').toDateString()) - hoje) / 86400000);
+    const quando = d => d < 0 ? `venceu há ${Math.abs(d)} dia(s)` : d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : `vence em ${d} dias`;
+    fixasDoMes(mes, m).forEach(f => {
+      const restante = restanteFixa(f, mes, m);
+      if(restante <= 0 || (m.puladas && m.puladas[f.id]) || (m.adiadas && m.adiadas[f.id])) return;
+      const venc = vencimentoFixa(f, mes, m);
+      const d = diffDe(venc);
+      if(d < 0) alertas.push({ id: `conta-${f.id}-${venc}`, tipo: 'vencida', nivel: 'perigo', icone: 'ph-warning-circle',
+        titulo: 'Conta vencida', texto: `${f.nome} ${quando(d)} e ainda faltam ${fmt(restante)}.`, aba: 'fixas', ordem: d });
+      else if(d <= diasAlerta) alertas.push({ id: `conta-${f.id}-${venc}`, tipo: 'proxima', nivel: 'aviso', icone: 'ph-clock-countdown',
+        titulo: 'Conta próxima de vencer', texto: `${f.nome} ${quando(d)} (${fmt(restante)}).`, aba: 'fixas', ordem: d });
+    });
+    (state.terceiros || []).forEach(compra => {
+      (compra.parcelas || []).forEach(parcela => {
+        if(parcela.pago || !parcela.data) return;
+        const d = diffDe(parcela.data);
+        if(d < 0 || d <= diasAlerta) alertas.push({ id: `terceiro-${compra.id}-${parcela.n}-${parcela.data}`,
+          tipo: 'terceiros', nivel: d < 0 ? 'perigo' : 'aviso', icone: 'ph-users-three',
+          titulo: d < 0 ? 'Parcela de terceiros vencida' : 'Parcela de terceiros a vencer',
+          texto: `${compra.desc} (parcela ${parcela.n}/${compra.qtd}) para ${compra.dono} ${quando(d)} (${fmt(parcela.valor)}).`,
+          aba: 'terceiros', ordem: d });
+      });
+    });
+    (state.emprestimos || []).forEach(e => {
+      const aberto = emprestimoAberto(e);
+      if(aberto > 0) alertas.push({ id: `emprestimo-${e.id}`, tipo: 'emprestimo', nivel: 'info', icone: 'ph-hand-coins',
+        titulo: 'Empréstimo em aberto',
+        texto: `${nomeExibido(e.para)} ainda deve ${fmt(aberto)} para ${nomeExibido(e.de)}${e.desc ? ' (' + e.desc + ')' : ''}.`,
+        aba: 'relatorio', ordem: 90 });
+    });
+    ((m && m.extras) || []).forEach(e => {
+      if(e.status === 'pendente' && e.valor > 0) alertas.push({ id: `receita-${mes}-${e.id || e.desc}`, tipo: 'receita',
+        nivel: 'info', icone: 'ph-money', titulo: 'Receita a cair',
+        texto: `${e.desc} de ${fmt(e.valor)} para ${nomeExibido(e.pessoa)} ainda está como pendente${e.data ? ' (prevista para ' + e.data.split('-').reverse().join('/') + ')' : ''}.`,
+        aba: 'receitas', ordem: 95 });
+    });
+  } catch(e) {}
+  return alertas.sort((a, b) => a.ordem - b.ordem);
+}
+function alertasVistos(){
+  try { return JSON.parse(localStorage.getItem('financas_alertas_vistos') || '[]'); } catch(e) { return []; }
+}
+function marcarAlertaVisto(id){
+  try {
+    const vistos = alertasVistos();
+    if(!vistos.includes(id)) vistos.push(id);
+    localStorage.setItem('financas_alertas_vistos', JSON.stringify(vistos.slice(-300)));
+  } catch(e) {}
+  atualizarSino();
+}
+function atualizarSino(){
+  const badge = $('alertasBadge');
+  if(!badge) return;
+  const vistos = alertasVistos();
+  const novos = coletarAlertas().filter(a => !vistos.includes(a.id)).length;
+  badge.textContent = novos > 9 ? '9+' : String(novos);
+  badge.style.display = novos > 0 ? 'flex' : 'none';
+}
+function irParaAlerta(aba, id){
+  marcarAlertaVisto(id);
+  fecharModalSistema();
+  irParaAba(aba);
+}
+function abrirCentralAlertas(){
+  const alertas = coletarAlertas();
+  const vistos = alertasVistos();
+  const lista = alertas.length ? alertas.map(a => `
+    <button type="button" class="alerta-item ${a.nivel} ${vistos.includes(a.id) ? 'visto' : ''}" onclick="irParaAlerta('${a.aba}', '${a.id}')">
+      <span class="ic"><i class="ph ${a.icone}"></i></span>
+      <span><b>${escHtml(a.titulo)}</b><span>${escHtml(a.texto)}</span></span>
+    </button>`).join('')
+    : '<p class="empty">Nenhum alerta agora: nada vencido, nada vencendo no período configurado e nenhum empréstimo em aberto.</p>';
+  abrirModal({
+    titulo: 'Alertas',
+    subtitulo: 'Contas vencidas e próximas, parcelas de terceiros, empréstimos e receitas a cair. Toque num alerta para ir até ele.',
+    icone: 'ph-bell',
+    infoHTML: lista,
+    textoConfirmar: 'Marcar todos como vistos',
+    textoCancelar: 'Fechar',
+    onConfirm: () => { alertas.forEach(a => marcarAlertaVisto(a.id)); return true; }
+  });
+}
+function setNotificacaoTipo(tipo, valor){
+  cfgAtual().notificacoes[tipo] = !!valor;
+  save();
+  atualizarAreaNotificacoes();
+}
+function atualizarAreaNotificacoes(){
+  const status = $('notifStatus');
+  const btn = $('btnPedirNotificacoes');
+  const cfg = cfgAtual().notificacoes || {};
+  [['notifVencidas', 'vencidas'], ['notifProximas', 'proximas'], ['notifTerceiros', 'terceiros']].forEach(([id, tipo]) => {
+    const el = $(id);
+    if(el){ el.classList.toggle('ativo', cfg[tipo] !== false); el.setAttribute('aria-checked', String(cfg[tipo] !== false)); }
+  });
+  if(!status) return;
+  if(!('Notification' in window)){
+    status.textContent = 'Este navegador não suporta notificações. No iPhone, instale o app na tela inicial e abra por ele para poder permitir.';
+    if(btn) btn.style.display = 'none';
+  } else if(Notification.permission === 'granted'){
+    status.textContent = 'Permissão ligada neste aparelho. Os avisos aparecem quando o app é aberto ou conferido, sem repetir o mesmo alerta no mesmo dia.';
+    if(btn) btn.style.display = 'none';
+  } else if(Notification.permission === 'denied'){
+    status.textContent = 'As notificações estão bloqueadas para este app nas configurações do aparelho. Para liberar: Ajustes do iPhone (ou Configurações do Android) > Notificações > Finanças V&T.';
+    if(btn) btn.style.display = 'none';
+  } else {
+    status.textContent = 'Permissão ainda não pedida neste aparelho.';
+    if(btn) btn.style.display = '';
+  }
+}
+async function pedirPermissaoNotificacoes(){
+  if(!('Notification' in window)){
+    toast('Este navegador não suporta notificações. No iPhone, instale na tela inicial e abra pelo ícone.', 'aviso');
+    return;
+  }
+  try {
+    const resultado = await Notification.requestPermission();
+    atualizarAreaNotificacoes();
+    if(resultado === 'granted'){
+      toast('Notificações permitidas neste aparelho.', 'sucesso');
+      verificarNotificacoes(true);
+    } else {
+      toast('Permissão não concedida. Dá para liberar depois nas configurações do aparelho.', 'aviso');
+    }
+  } catch(e) { atualizarAreaNotificacoes(); }
+}
+let ultimaVerificacaoNotificacoes = 0;
+function verificarNotificacoes(forcar){
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  const agora = Date.now();
+  if(!forcar && agora - ultimaVerificacaoNotificacoes < 60000) return;
+  ultimaVerificacaoNotificacoes = agora;
+  const cfg = cfgAtual().notificacoes || {};
+  const hojeISO = ymd(new Date());
+  let jaNotificados = {};
+  try { jaNotificados = JSON.parse(localStorage.getItem('financas_notificados') || '{}'); } catch(e) {}
+  const devidos = coletarAlertas().filter(a =>
+    (a.tipo === 'vencida' && cfg.vencidas !== false)
+    || (a.tipo === 'proxima' && cfg.proximas !== false)
+    || (a.tipo === 'terceiros' && cfg.terceiros !== false)
+  ).filter(a => jaNotificados[a.id] !== hojeISO).slice(0, 5);
+  if(!devidos.length) return;
+  const mostrar = (titulo, opcoes) => {
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.ready
+        .then(reg => reg.showNotification(titulo, opcoes))
+        .catch(() => { try { new Notification(titulo, opcoes); } catch(e) {} });
+    } else {
+      try { new Notification(titulo, opcoes); } catch(e) {}
+    }
+  };
+  devidos.forEach(a => {
+    mostrar('Finanças V&T — ' + a.titulo, { body: a.texto, icon: 'icon-192.png', badge: 'icon-192.png', tag: a.id });
+    jaNotificados[a.id] = hojeISO;
+  });
+  try { localStorage.setItem('financas_notificados', JSON.stringify(jaNotificados)); } catch(e) {}
+}
+function abrirFolhaMais(){ const f = $('folhaMais'); if(f) f.classList.add('aberta'); }
+function fecharFolhaMais(){ const f = $('folhaMais'); if(f) f.classList.remove('aberta'); }
+function irParaAbaFolha(aba){ fecharFolhaMais(); irParaAba(aba); }
+function atualizarNavInferior(){
+  const ativa = document.querySelector ? document.querySelector('.panel.active') : null;
+  const aba = ativa ? ativa.id.replace('panel-', '') : 'dash';
+  document.querySelectorAll('[data-bnav]').forEach(b => {
+    const alvo = b.dataset.bnav;
+    b.classList.toggle('ativo', alvo === aba || (alvo === 'mais' && !['dash','fixas','relatorio'].includes(aba)));
+  });
+}
+
 function irParaConfig(secao){
   document.querySelectorAll('[data-config-nav]').forEach(b => {
     if(b.classList && b.classList.toggle) b.classList.toggle('ativo', b.dataset.configNav === secao);
@@ -4342,8 +4743,13 @@ function renderConfig(forcar){
     if($('cfgNomeTami')) $('cfgNomeTami').value = c.nomes.tami;
     configFormPreenchido = true;
   }
-  if($('cfgCartaoNaFatura')) $('cfgCartaoNaFatura').checked = !!c.comprasCartaoNaFatura;
-  if($('cfgProvisaoAnual')) $('cfgProvisaoAnual').checked = c.provisaoAnualAtiva !== false;
+  const sincronizarSwitch = (id, ligado) => {
+    const el = $(id); if(!el) return;
+    if(el.classList && el.classList.toggle) el.classList.toggle('ativo', !!ligado);
+    if(el.setAttribute) el.setAttribute('aria-checked', String(!!ligado));
+  };
+  sincronizarSwitch('cfgCartaoNaFatura', !!c.comprasCartaoNaFatura);
+  sincronizarSwitch('cfgProvisaoAnual', c.provisaoAnualAtiva !== false);
   if($('cfgAlertaDias')) $('cfgAlertaDias').value = String(c.alertaVencimentoDias ?? 3);
   const temaOpcoes = $('cfgTemaOpcoes');
   if(temaOpcoes && temaOpcoes.querySelectorAll){
@@ -4739,7 +5145,7 @@ function renderCartoes(mes){
         const pctUso = f.limite ? faturaMes / f.limite * 100 : null;
         return `<div class="lista-item" style="align-items:flex-start">
           <div class="conta-avatar cartao"><i class="ph-fill ph-credit-card"></i></div>
-          <div class="info"><b>${escHtml(f.nome)}</b>
+          <div class="info"><b>${escHtml(nomeCartaoExibicao(f.nome))}</b>
             <span>Fatura prevista ${fmt(faturaMes)} · vence dia ${f.dia || '-'}${f.diaFechamento ? ` · fecha dia ${f.diaFechamento}` : ''}${f.limite ? ` · limite ${fmt(f.limite)}` : ' · sem limite cadastrado'}</span>
             ${pctUso !== null ? `<div class="limite-barra"><div class="${pctUso >= 100 ? 'estourado' : pctUso >= 80 ? 'alto' : ''}" style="width:${Math.min(100, pctUso)}%"></div></div>
             <span>${Math.round(pctUso)}% do limite${pctUso >= 100 ? ' — fatura acima do limite!' : pctUso >= 80 ? ' — perto do limite' : ''} · livre: ${fmt(Math.max(0, f.limite - faturaMes))}</span>` : ''}
@@ -4749,12 +5155,26 @@ function renderCartoes(mes){
       }).join('')
     : '<p class="empty">Nenhum cartão cadastrado. Adicione em Contas e Cartões.</p>';
   if(!an.itens.length){
-    $('cartoesResumo').innerHTML = `<p class="empty">Nenhum gasto de cartão detalhado neste mês ainda.
-      Envie o PDF da fatura acima para o sistema ler cada gasto, ou lance compras escolhendo o cartão
-      na aba Lançamentos — elas aparecem aqui automaticamente.</p>`;
-    $('cartoesCategorias').innerHTML = '<p class="empty">Sem dados para categorizar.</p>';
-    $('cartoesSugestoes').innerHTML = '<p class="empty">Importe uma fatura para receber sugestões baseadas nos gastos reais de vocês.</p>';
-    $('cartoesItensBody').innerHTML = '<tr><td colspan="6" class="empty">Nenhum gasto.</td></tr>';
+    const faturasPrevistas = cartoesCadastrados
+      .map(f => ({ nome: nomeCartaoExibicao(f.nome), valor: getValorFixa(f, mCartoes, mes) }))
+      .filter(x => x.valor > 0);
+    const totalFaturas = faturasPrevistas.reduce((soma, x) => soma + x.valor, 0);
+    const detalheFaturas = faturasPrevistas.length
+      ? `<br><br>Isso <strong>não quer dizer que a fatura esteja zerada</strong>: em Contas e Cartões há
+         <strong>${fmt(totalFaturas)}</strong> de fatura prevista neste mês
+         (${faturasPrevistas.map(x => `${escHtml(x.nome)}: ${fmt(x.valor)}`).join(' · ')}).
+         O que falta é o <strong>detalhe compra por compra</strong> dessa fatura.`
+      : '';
+    $('cartoesResumo').innerHTML = `<p class="empty estado-vazio-explicado"><strong>Maiores gastos ainda sem detalhe.</strong><br>
+      As compras deste mês não foram lançadas uma a uma, então não dá para apontar os maiores gastos.${detalheFaturas}<br><br>
+      Para preencher: <strong>importe o PDF da fatura</strong> no card acima (o sistema lê cada compra) ou
+      <strong>lance a compra em Lançamentos escolhendo o cartão</strong> em que ela passou.</p>`;
+    $('cartoesCategorias').innerHTML = `<p class="empty estado-vazio-explicado"><strong>Categorias ainda sem detalhe.</strong><br>
+      Sem as compras item a item, não dá para separar mercado, delivery, assinaturas e o resto —
+      por isso esta parte aparece vazia, mesmo com fatura prevista em Contas e Cartões.
+      Importando o PDF da fatura ou lançando as compras com o cartão, as categorias são montadas sozinhas.</p>`;
+    $('cartoesSugestoes').innerHTML = '<p class="empty">Com o detalhe das compras (PDF da fatura ou lançamentos com cartão), aqui aparecem sugestões de corte baseadas nos gastos reais de vocês.</p>';
+    $('cartoesItensBody').innerHTML = '<tr><td colspan="6" class="empty">Nenhuma compra detalhada neste mês. Importe o PDF da fatura ou lance a compra escolhendo o cartão.</td></tr>';
     $('cartoesManuaisAviso').textContent = '';
     return;
   }
@@ -4763,7 +5183,7 @@ function renderCartoes(mes){
     <div class="pago-grid">
       <div class="pago-card"><span class="lbl">Total detalhado nos cartões</span><span class="val">${fmt(an.total)}</span></div>
       ${cartoes.map(([nome, valor]) => `<div class="pago-card casa"><span class="lbl">${escHtml(nome)}</span><span class="val">${fmt(valor)}</span></div>`).join('')}
-      ${an.parcelasFuturasTotal > 0 ? `<div class="pago-card"><span class="lbl">Parcelas futuras já comprometidas</span><span class="val neg">${fmt(an.parcelasFuturasTotal)}</span></div>` : ''}
+      ${an.parcelasFuturasTotal > 0 ? `<div class="pago-card"><span class="lbl">Parcelas futuras (previsão)</span><span class="val neg">${fmt(an.parcelasFuturasTotal)}</span><span class="sub">estimativa repetindo a parcela atual; a fatura real pode variar</span></div>` : ''}
     </div>
     <p style="font-size:13px;margin:0"><strong>Maiores gastos:</strong>
       ${an.maiores.map(i => `${escHtml(i.desc)} (${fmt(i.valor)})`).join(' · ')}</p>
@@ -5050,7 +5470,8 @@ function fluxoUltimosMeses(mes, qtd){
       : 0;
     lista.push({ mes: ymStr, label: MESES_NOME[Number(ymStr.slice(5, 7)) - 1].slice(0, 3), rec, des, saldo: rec - des });
   }
-  return lista;
+  const primeiroComDado = lista.findIndex(x => x.rec > 0.005 || x.des > 0.005);
+  return primeiroComDado > 0 ? lista.slice(primeiroComDado) : lista;
 }
 function svgFluxoMensal(dados){
   const largura = 560, altura = 210, margemBaixo = 26, margemTopo = 14;
@@ -5077,7 +5498,7 @@ function svgFluxoMensal(dados){
     const gy = margemTopo + areaAltura * (1 - f);
     return `<line x1="0" x2="${largura}" y1="${gy}" y2="${gy}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>`;
   }).join('');
-  return `<svg class="svg-grafico" viewBox="0 0 ${largura} ${altura}" role="img" aria-label="Gráfico de receitas e despesas dos últimos ${dados.length} meses">
+  return `<svg class="svg-grafico" viewBox="0 0 ${largura} ${altura}" role="img" aria-label="Gráfico de receitas e despesas de ${dados.length} mês(es) com lançamento">
     ${grade}${barras}
     <path d="${linha}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     ${circulos}${rotulos}</svg>`;
@@ -5145,8 +5566,8 @@ function renderDashboard(mes){
         · ${avatarHTML('Tami', 18)} ${fmt(Math.max(0, Math.abs(d.liquidoEmprestimo) > 0.01 ? d.faltaLiquidaTami : d.faltaTami))}</div></div>`;
   const total = Math.max(1, rel.previsto);
   $('dashProgresso').innerHTML = rel.previsto > 0 ? `
-    <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:650;margin-bottom:7px">
-      <span>${fmt(rel.total)} pagos de ${fmt(rel.previsto)}</span><span>${Math.round(d.pctPago)}%</span>
+    <div class="dash-progresso-linha">
+      <span>Já pago: ${fmt(rel.total)} de ${fmt(rel.previsto)} previstos</span><span>${Math.round(d.pctPago)}% pago</span>
     </div>
     <div class="split-bar">
       <div style="width:${rel.vanny / total * 100}%;background:var(--vanny-color)" title="Pago pela Vanny"></div>
@@ -5163,8 +5584,8 @@ function renderDashboard(mes){
   $('dashVencimentos').innerHTML = d.proximos.length ? d.proximos.slice(0, 6).map(x => `
     <div class="timeline-item ${x.vencido ? 'vencido' : ''}">
       <div class="timeline-data"><b>${x.vencimento.slice(8, 10)}</b><span>${MESES_NOME[Number(x.vencimento.slice(5, 7)) - 1].slice(0, 3)}</span></div>
-      <div class="timeline-info"><b>${escHtml(x.nome)}</b>
-        <span>${x.vencido ? `vencido há ${Math.abs(x.dias)} dia(s)` : x.dias === 0 ? 'vence hoje' : x.dias === 1 ? 'vence amanhã' : `em ${x.dias} dias`} · ${escHtml(x.tipo)}</span></div>
+      <div class="timeline-info"><b title="${escHtml(x.nome)}">${escHtml(x.nome)}</b>
+        <span>${x.vencido ? `vencido há ${Math.abs(x.dias)} dia(s)` : x.dias === 0 ? 'vence hoje' : x.dias === 1 ? 'vence amanhã' : `vence em ${x.dias} dias`} · ${escHtml(x.tipo)}</span></div>
       <span class="timeline-valor">${fmt(x.restante)}</span>
       <button class="ok sm" onclick="abrirModalPgto('${x.id}')">Pagar</button>
     </div>`).join('')
@@ -5177,7 +5598,12 @@ function renderDashboard(mes){
     barraPessoa('Casa', d.gastoCasa, 'var(--casa-color)') +
     barraPessoa(escHtml(c.nomes.vanny), d.gastoVanny, 'var(--vanny-color)') +
     barraPessoa(escHtml(c.nomes.tami), d.gastoTami, 'var(--tami-color)');
-  if($('historyChart')) $('historyChart').innerHTML = svgFluxoMensal(fluxoUltimosMeses(mes, 6));
+  if($('historyChart')){
+    const fluxo = fluxoUltimosMeses(mes, 6);
+    $('historyChart').innerHTML = svgFluxoMensal(fluxo) + (fluxo.length < 6
+      ? `<p class="grafico-nota">Mostrando a partir de ${mesPorExtenso(fluxo[0].mes)}, o primeiro mês com lançamento no período. Os meses anteriores estavam zerados e ficaram fora do gráfico.</p>`
+      : '');
+  }
 }
 
 
@@ -5609,7 +6035,6 @@ function atualizarSelectsCategorias(){
   };
   preencher('lcCat', categoriasGasto(), false);
   preencher('fab-cat', categoriasGasto(), false);
-  preencher('exCategoria', categoriasReceita(), false);
   preencher('flCat', [...categoriasGasto(), 'Alimentação (antigo)', 'Dívida',
     ...categoriasReceita(), 'Mensal', 'Única', 'Anual', 'Parcelada'], true);
 }
@@ -5639,10 +6064,7 @@ function render(){
   const gastoTamiTotal = somaComputavel(m.pessoais.filter(p => p.pessoa === 'Tami'));
   const saldoGeral = recTotal - (gastoCasaTotal + gastoVannyTotal + gastoTamiTotal);
 
-  // Semáforo vira faixa discreta: o hero do Dashboard já mostra o status.
-  if($('semaforo-container')) $('semaforo-container').innerHTML = saldoGeral < 0
-    ? `<div class="semaforo red">Atenção: as despesas previstas passam as receitas em ${fmt(Math.abs(saldoGeral))}. Veja o que dá para cortar ou adiar.</div>`
-    : '';
+  // Alerta de despesas acima das receitas aparece uma vez só: na faixa do hero.
   if($('acertoContasBox')) $('acertoContasBox').innerHTML = `<div class="acerto-box"><i class="ph-fill ph-handshake"></i><div>
     ${escHtml(relCasal.acertoLiquidoTxt)} · Falta pagar nas contas: <strong>${fmt(relCasal.falta)}</strong>
     ${Math.abs(relCasal.liquidoEmprestimo) > 0.01
@@ -5651,16 +6073,36 @@ function render(){
   </div></div>`;
   renderDashboard(mes);
 
-  const tGastos = gastoCasaTotal + gastoVannyTotal + gastoTamiTotal || 1;
-  const pctCasa = gastoCasaTotal / tGastos * 100;
-  const pctVanny = gastoVannyTotal / tGastos * 100;
-  const pctTami = gastoTamiTotal / tGastos * 100;
+  const tGastos = gastoCasaTotal + gastoVannyTotal + gastoTamiTotal;
+  const pctBruto = valor => tGastos > 0 ? valor / tGastos * 100 : 0;
+  // Arredonda para exibição e elimina fatia residual: 100%/0%/0% é um anel de uma cor só.
+  let pctCasa = Math.round(pctBruto(gastoCasaTotal));
+  let pctVanny = Math.round(pctBruto(gastoVannyTotal));
+  let pctTami = Math.round(pctBruto(gastoTamiTotal));
+  if(tGastos > 0){
+    const diferenca = 100 - (pctCasa + pctVanny + pctTami);
+    if(diferenca !== 0){
+      const maior = Math.max(pctCasa, pctVanny, pctTami);
+      if(pctCasa === maior) pctCasa += diferenca;
+      else if(pctVanny === maior) pctVanny += diferenca;
+      else pctTami += diferenca;
+    }
+  }
   if($('donutTotal')) $('donutTotal').textContent = fmt(tGastos);
-  if($('donutLegCasa')) $('donutLegCasa').textContent = pctCasa.toFixed(0) + '%';
-  if($('donutLegVanny')) $('donutLegVanny').textContent = pctVanny.toFixed(0) + '%';
-  if($('donutLegTami')) $('donutLegTami').textContent = pctTami.toFixed(0) + '%';
-  if($('donutChart')) $('donutChart').style.background =
-    `conic-gradient(var(--casa-color) 0% ${pctCasa}%, var(--vanny-color) ${pctCasa}% ${pctCasa + pctVanny}%, var(--tami-color) ${pctCasa + pctVanny}% 100%)`;
+  if($('donutLegCasa')) $('donutLegCasa').textContent = pctCasa + '%';
+  if($('donutLegVanny')) $('donutLegVanny').textContent = pctVanny + '%';
+  if($('donutLegTami')) $('donutLegTami').textContent = pctTami + '%';
+  if($('donutChart')){
+    const fatias = [
+      ['var(--casa-color)', pctCasa], ['var(--vanny-color)', pctVanny], ['var(--tami-color)', pctTami]
+    ].filter(([, pct]) => pct > 0);
+    let inicio = 0;
+    $('donutChart').style.background = fatias.length
+      ? 'conic-gradient(' + fatias.map(([cor, pct]) => {
+          const trecho = `${cor} ${inicio}% ${inicio + pct}%`; inicio += pct; return trecho;
+        }).join(', ') + ')'
+      : 'var(--border)';
+  }
 
   // Contas e Cartões: resumo + lista moderna
   const vencidas = fixasAtivas.filter(f => statusFixa(f, mes, m) === 'vencida');
@@ -5723,6 +6165,11 @@ function render(){
   renderMetas(mes);
   renderConfig();
   toggleFabCartao();
+  atualizarSino();
+  atualizarNavInferior();
+  atualizarAreaInstalar();
+  atualizarAreaNotificacoes();
+  verificarNotificacoes();
 }
 
 
@@ -5736,10 +6183,7 @@ document.querySelectorAll('.tab').forEach(b=>{
 });
 
 $('mes').value = ym(new Date());
-$('empData').value = ymd(new Date());
-$('terData').value = ymd(new Date());
 $('lcData').value = ymd(new Date());
-$('exData').value = ymd(new Date());
 atualizarSelectsCategorias();
 try {
   if(typeof sessionStorage !== 'undefined'){
