@@ -1338,6 +1338,107 @@ html,body{overflow-x:hidden}
   .fatura-previa-valor{width:92px}
 }
 @media(max-width:380px){.fatura-previa-campos{grid-template-columns:1fr}.fatura-previa-valor{width:84px}}
+
+/* ===== Dashboard enquadrado: colunas independentes, sem buracos =====
+   A grade antiga (auto-fit) punha cards de alturas muito diferentes
+   na mesma linha: o card alto ditava a linha e abria ~400px vazios
+   sob o vizinho, com card órfão na linha seguinte e Avisos no fim.
+   Agora são 3 colunas que empilham os próprios cards. */
+html,body{overflow-x:clip}
+.app-shell{align-items:start}
+.sidebar{position:sticky;top:0;height:100dvh;align-self:start}
+.dash-hero{margin-bottom:14px}
+.dash-kpis{margin-bottom:14px}
+.dash-atalhos{margin-bottom:14px;gap:9px}
+.dash-atalhos button{min-height:42px}
+.dash-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.dash-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.dash-col .card{margin-bottom:0;min-width:0}
+.dash-card-fluxo .card-head,.dash-card-donut .card-head,
+.dash-card-pagamento .card-head,.dash-card-avisos .card-head,
+.dash-card-checklist .card-head{margin-bottom:12px}
+.dash-fluxo-legenda{justify-content:center;gap:8px 14px;margin-top:7px;flex-wrap:nowrap;white-space:nowrap}
+.dash-fluxo-legenda .dot{margin-right:4px}
+.dash-card-fluxo .grafico-nota{margin-top:6px}
+.dash-card-donut .donut-container{flex-wrap:nowrap;gap:16px}
+.dash-card-donut .donut{width:112px;height:112px}
+.dash-card-donut .donut-inner{width:86px;height:86px}
+.dash-card-donut #donutTotal{font-size:13px!important;white-space:nowrap}
+.dash-card-donut .donut-legend{gap:6px;font-size:12.5px;min-width:0}
+.dash-por-pessoa{margin-top:14px}
+.dash-por-pessoa .cat-bar-row{margin-bottom:9px}
+.dash-por-pessoa .cat-bar-row:last-child{margin-bottom:0}
+.dash-por-pessoa .cat-bar-row .top{font-size:12.5px}
+#acertoContasBox{margin-top:13px}
+#acertoContasBox .acerto-box{margin-bottom:0;padding:11px 13px}
+#acertoContasBox .acerto-box div{font-size:13px;line-height:1.5}
+.dash-avisos{grid-template-columns:minmax(0,1fr);gap:9px}
+.dash-avisos .insight{padding:11px 13px}
+.dash-avisos-mais{font-size:12.5px;color:var(--text-muted);font-weight:650;padding:2px 2px 0}
+/* Próximos vencimentos compacto: data | nome+miniatura | valor,
+   botões inteiros na linha de baixo, nada vaza da borda do card. */
+.dash-venc-head{flex-wrap:nowrap;align-items:flex-start;margin-bottom:8px}
+.dash-venc-head>div{min-width:0}
+.dash-venc-head h2{white-space:nowrap}
+.dash-venc-head button{flex:none;margin-top:1px}
+.dash-card-venc .timeline-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;
+  grid-template-areas:"data info valor" "data acoes acoes";
+  align-items:center;column-gap:10px;row-gap:8px;padding:11px 0;min-width:0}
+.dash-card-venc .timeline-data{grid-area:data;width:42px;padding:5px 0}
+.dash-card-venc .timeline-data b{font-size:15px}
+.dash-card-venc .timeline-info{grid-area:info;min-width:0}
+.dash-card-venc .timeline-titulo{display:flex;align-items:center;gap:8px;min-width:0}
+.dash-card-venc .timeline-titulo .mini-cartao.sm{width:46px;height:30px;border-radius:6px}
+.dash-card-venc .timeline-titulo .mini-cartao.sm .mc-banco{font-size:6.5px}
+.dash-card-venc .timeline-titulo .mini-cartao.sm .mc-numero{display:none}
+.dash-card-venc .timeline-titulo .mini-cartao.sm .mc-bandeira{font-size:6.5px}
+.dash-card-venc .timeline-titulo .mini-cartao.sm .mc-contactless{display:none}
+.dash-card-venc .timeline-info b{display:block;font-size:13.5px;line-height:1.3;
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;word-break:normal;min-width:0}
+.dash-card-venc .timeline-info>span{display:block;font-size:11.5px;color:var(--text-muted);line-height:1.45;margin-top:2px}
+.dash-card-venc .timeline-valor{grid-area:valor;white-space:nowrap;text-align:right;font-size:14.5px}
+.dash-card-venc .timeline-acoes{grid-area:acoes;display:flex;gap:8px;min-width:0}
+.dash-card-venc .timeline-acoes button{flex:1;min-width:0;white-space:nowrap;min-height:38px;padding:6px 8px}
+.dash-venc-rodape{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-top:11px;font-size:12.5px;color:var(--text-muted);line-height:1.45}
+.dash-venc-rodape b{color:var(--text-main)}
+.dash-venc-rodape button{flex:none;white-space:nowrap}
+/* Mini checklist sob os vencimentos: fecha a coluna sem buraco. */
+.dash-chk-topo{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.dash-chk-topo strong{font-size:22px;letter-spacing:-.02em}
+.dash-chk-topo span{font-size:12.5px;color:var(--text-muted);text-align:right}
+.dash-chk-barra{height:9px;border-radius:99px;background:var(--surface-2);
+  box-shadow:inset 0 0 0 1px var(--border);overflow:hidden;margin:10px 0 12px}
+.dash-chk-barra>div{height:100%;border-radius:99px;background:var(--success)}
+.dash-chk-acoes{display:flex;gap:8px}
+.dash-chk-acoes button{flex:1;min-width:0;white-space:nowrap;min-height:42px}
+@media(max-width:1320px) and (min-width:861px){
+  .dash-venc-head h2{font-size:14px}
+  .dash-venc-head{gap:8px}
+}
+@media(max-width:1180px) and (min-width:861px){
+  .dash-atalhos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .dash-atalhos button{padding:8px 6px;font-size:12.5px;line-height:1.3}
+  .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash-col-venc{grid-column:1/-1;display:grid;grid-template-columns:1.35fr 1fr;align-items:start}
+}
+@media(max-width:860px){
+  .dash-grid{display:flex;flex-direction:column;gap:14px}
+  .dash-col{display:contents}
+  .dash-grid .card{width:100%}
+  .dash-card-venc{order:1}.dash-card-pagamento{order:2}.dash-card-avisos{order:3}
+  .dash-card-fluxo{order:4}.dash-card-donut{order:5}.dash-card-checklist{order:6}
+  .dash-card-venc .timeline-acoes button{min-height:44px}
+  .dash-chk-acoes button{min-height:46px}
+}
+@media(max-width:420px){
+  .dash-card-donut .donut{width:104px;height:104px}
+  .dash-card-donut .donut-inner{width:80px;height:80px}
+  .dash-venc-head h2{font-size:14.5px}
+  .dash-card-venc .timeline-item{grid-template-columns:40px minmax(0,1fr) auto;column-gap:8px}
+  .dash-card-venc .timeline-data{width:40px}
+  .dash-card-venc .timeline-titulo .mini-cartao.sm{display:none}
+}
 @media print {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { background: #fff !important; color: #17203a !important; margin: 0; padding: 0; }
@@ -1609,51 +1710,65 @@ html,body{overflow-x:hidden}
         <button class="ghost" onclick="irParaAba('relatorio')"><i class="ph ph-chart-bar"></i> Relatório do casal</button>
         <button class="ghost" onclick="copiarResumo()"><i class="ph ph-whatsapp-logo"></i> Copiar p/ WhatsApp</button>
       </div>
+      <!-- Colunas independentes: cada coluna empilha os próprios cards,
+           sem a linha alta de um card abrir buraco sob o vizinho. -->
       <div class="dash-grid">
-        <div class="card">
-          <div class="card-head"><div><h2><i class="ph ph-chart-line-up"></i> Fluxo dos últimos 6 meses</h2>
-          <p class="card-sub">Receitas contra despesas previstas, mês a mês.</p></div></div>
-          <div id="historyChart"></div>
-          <div class="legend" style="justify-content:center">
-            <span><span class="dot" style="background:var(--success)"></span>Receitas</span>
-            <span><span class="dot" style="background:var(--danger)"></span>Despesas previstas</span>
-            <span><span class="dot" style="background:var(--primary)"></span>Saldo do mês</span>
+        <div class="dash-col">
+          <div class="card dash-card-fluxo">
+            <div class="card-head"><div><h2><i class="ph ph-chart-line-up"></i> Fluxo dos últimos 6 meses</h2>
+            <p class="card-sub">Receitas contra despesas previstas.</p></div></div>
+            <div id="historyChart"></div>
+            <div class="legend dash-fluxo-legenda">
+              <span><span class="dot" style="background:var(--success)"></span>Receitas</span>
+              <span><span class="dot" style="background:var(--danger)"></span>Despesas</span>
+              <span><span class="dot" style="background:var(--primary)"></span>Saldo</span>
+            </div>
           </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><div><h2><i class="ph ph-calendar-check"></i> Próximos vencimentos</h2>
-          <p class="card-sub">O que ainda falta pagar, na ordem do vencimento.</p></div>
-          <button class="ghost sm" onclick="irParaAba('fixas')">Ver todas</button></div>
-          <div id="dashVencimentos" class="timeline"></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><div><h2><i class="ph ph-target"></i> Pagamento do mês</h2>
-          <p class="card-sub">Quanto das contas e faturas já foi pago, e por quem.</p></div></div>
-          <div id="dashProgresso"></div>
-          <div id="acertoContasBox" style="margin-top:16px"></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><div><h2><i class="ph ph-chart-donut"></i> Para onde vai o dinheiro</h2>
-          <p class="card-sub">Distribuição das despesas previstas do mês.</p></div></div>
-          <div class="donut-container">
-            <div class="donut" id="donutChart">
-              <div class="donut-inner">
-                <span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;font-weight:700">Total</span>
-                <strong id="donutTotal" style="font-size:15px;">R$ 0</strong>
+          <div class="card dash-card-donut">
+            <div class="card-head"><div><h2><i class="ph ph-chart-donut"></i> Para onde vai o dinheiro</h2>
+            <p class="card-sub">Despesas previstas do mês.</p></div></div>
+            <div class="donut-container">
+              <div class="donut" id="donutChart">
+                <div class="donut-inner">
+                  <span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;font-weight:700">Total</span>
+                  <strong id="donutTotal" style="font-size:15px;">R$ 0</strong>
+                </div>
+              </div>
+              <div class="donut-legend">
+                <div><span class="dot" style="background:var(--casa-color)"></span>Casa: <strong id="donutLegCasa">0%</strong></div>
+                <div><span class="dot" style="background:var(--vanny-color)"></span>Vanny: <strong id="donutLegVanny">0%</strong></div>
+                <div><span class="dot" style="background:var(--tami-color)"></span>Tami: <strong id="donutLegTami">0%</strong></div>
               </div>
             </div>
-            <div class="donut-legend">
-              <div><span class="dot" style="background:var(--casa-color)"></span>Casa (contas, cartões e gastos): <strong id="donutLegCasa">0%</strong></div>
-              <div><span class="dot" style="background:var(--vanny-color)"></span>Vanny: <strong id="donutLegVanny">0%</strong></div>
-              <div><span class="dot" style="background:var(--tami-color)"></span>Tami: <strong id="donutLegTami">0%</strong></div>
-            </div>
+            <div id="dashPorPessoa" class="dash-por-pessoa"></div>
           </div>
-          <div id="dashPorPessoa" style="margin-top:16px"></div>
         </div>
-      </div>
-      <div class="card" style="margin-top:16px">
-        <h2><i class="ph ph-bell-ringing"></i> Avisos</h2>
-        <div id="alertasVencimento" class="insights"></div>
+        <div class="dash-col">
+          <div class="card dash-card-pagamento">
+            <div class="card-head"><div><h2><i class="ph ph-target"></i> Pagamento do mês</h2>
+            <p class="card-sub">Quanto já foi pago, e por quem.</p></div></div>
+            <div id="dashProgresso"></div>
+            <div id="acertoContasBox"></div>
+          </div>
+          <div class="card dash-card-avisos">
+            <div class="card-head"><div><h2><i class="ph ph-bell-ringing"></i> Avisos</h2>
+            <p class="card-sub">O que precisa de atenção agora.</p></div></div>
+            <div id="alertasVencimento" class="insights dash-avisos"></div>
+          </div>
+        </div>
+        <div class="dash-col dash-col-venc">
+          <div class="card dash-card-venc">
+            <div class="card-head dash-venc-head"><div><h2><i class="ph ph-calendar-check"></i> Próximos vencimentos</h2>
+            <p class="card-sub">Na ordem do vencimento.</p></div>
+            <button class="ghost sm" onclick="irParaAba('fixas')">Ver todas</button></div>
+            <div id="dashVencimentos" class="timeline"></div>
+          </div>
+          <div class="card dash-card-checklist">
+            <div class="card-head"><div><h2><i class="ph ph-list-checks"></i> Checklist do mês</h2>
+            <p class="card-sub">O mesmo do link fixado no grupo.</p></div></div>
+            <div id="dashChecklistMini"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -8708,7 +8823,10 @@ function dashboardResumo(mes, hojeISO){
       + somaComputavel(mAnt.outros) + somaComputavel(mAnt.pessoais)
     : 0;
   const variacao = (atual, anterior) => anterior > 0 ? (atual - anterior) / anterior * 100 : null;
-  return { receitas: rec, previstoContas: rel.previsto, pago: rel.total, falta: rel.falta,
+  const todasFixas = fixasDoMes(mes, m);
+  const checklist = { total: todasFixas.length,
+    pagas: todasFixas.filter(f => restanteFixa(f, mes, m) <= 0.005).length };
+  return { receitas: rec, previstoContas: rel.previsto, pago: rel.total, falta: rel.falta, checklist,
     pctPago: rel.previsto > 0 ? rel.total / rel.previsto * 100 : 0,
     saldoPrevisto: rec.total - despesasPrevistas, despesasPrevistas,
     gastoCasa: rel.previsto + gastoCasaOutros, gastoVanny, gastoTami,
@@ -8825,8 +8943,7 @@ function renderDashboard(mes){
       <div class="sub">${Math.round(d.pctPago)}% das contas do mês</div></div>
     <div class="dash-kpi"><div class="lbl"><i class="ph ph-hourglass"></i> Falta pagar</div>
       <div class="val neg">${fmt(d.falta)}</div>
-      <div class="sub">${avatarHTML('Vanny', 18)} ${fmt(Math.max(0, Math.abs(d.liquidoEmprestimo) > 0.01 ? d.faltaLiquidaVanny : d.faltaVanny))}
-        · ${avatarHTML('Tami', 18)} ${fmt(Math.max(0, Math.abs(d.liquidoEmprestimo) > 0.01 ? d.faltaLiquidaTami : d.faltaTami))}</div></div>`;
+      <div class="sub">${d.previstoContas > 0 ? Math.round(100 - d.pctPago) + '% do previsto ainda em aberto' : 'nada em aberto'}</div></div>`;
   const total = Math.max(1, rel.previsto);
   $('dashProgresso').innerHTML = rel.previsto > 0 ? `
     <div class="dash-progresso-linha">
@@ -8844,19 +8961,36 @@ function renderDashboard(mes){
       <span><span class="dot" style="background:var(--border-strong)"></span>Falta: <b>${fmt(rel.falta)}</b></span>
     </div>`
     : '<p class="empty">Nenhuma conta ou cartão previsto neste mês.</p>';
-  $('dashVencimentos').innerHTML = d.proximos.length ? d.proximos.slice(0, 6).map(x => `
+  const vencVisiveis = d.proximos.slice(0, 3);
+  const vencRestantes = d.proximos.length - vencVisiveis.length;
+  $('dashVencimentos').innerHTML = d.proximos.length ? vencVisiveis.map(x => `
     <div class="timeline-item ${x.vencido ? 'vencido' : ''}">
       <div class="timeline-data"><b>${x.vencimento.slice(8, 10)}</b><span>${MESES_NOME[Number(x.vencimento.slice(5, 7)) - 1].slice(0, 3)}</span></div>
-      ${x.tipo === 'Cartão' ? miniCartaoHTML(state.fixas.find(f => String(f.id) === String(x.id)) || x, 'sm') : ''}
-      <div class="timeline-info"><b title="${escHtml(x.nome)}">${escHtml(x.nome)}</b>
+      <div class="timeline-info">
+        <div class="timeline-titulo">${x.tipo === 'Cartão' ? miniCartaoHTML(state.fixas.find(f => String(f.id) === String(x.id)) || x, 'sm') : ''}<b title="${escHtml(x.nome)}">${escHtml(x.nome)}</b></div>
         <span>${x.vencido ? `vencido há ${Math.abs(x.dias)} dia(s)` : x.dias === 0 ? 'vence hoje' : x.dias === 1 ? 'vence amanhã' : `vence em ${x.dias} dias`} · ${escHtml(x.tipo)}${x.pago > 0.005 ? ` · parcial: pago ${fmt(x.pago)} de ${fmt(x.previsto)} · falta ${fmt(x.restante)}` : ''}</span></div>
       <span class="timeline-valor">${fmt(x.restante)}</span>
       <div class="timeline-acoes">
         <button class="ok sm" onclick="abrirModalPgto('${x.id}','total')">${x.pago > 0.005 ? 'Pagar restante' : 'Pagar total'}</button>
         <button class="ghost sm" onclick="abrirModalPgto('${x.id}','parcial')">Pagar parcial</button>
       </div>
-    </div>`).join('')
+    </div>`).join('') + `
+    <div class="dash-venc-rodape"><span>Falta total: <b>${fmt(d.falta)}</b> em ${d.proximos.length} conta(s)${vencRestantes > 0 ? ` · +${vencRestantes} depois dessas` : ''}</span>
+    ${vencRestantes > 0 ? `<button class="ghost sm" onclick="irParaAba('fixas')">Ver todas</button>` : ''}</div>`
     : '<p class="empty">Nada pendente: todas as contas do mês estão pagas.</p>';
+  if($('dashChecklistMini')){
+    const chk = d.checklist || { total: 0, pagas: 0 };
+    const chkPct = chk.total > 0 ? Math.round(chk.pagas / chk.total * 100) : 0;
+    $('dashChecklistMini').innerHTML = chk.total > 0 ? `
+      <div class="dash-chk-topo"><strong>${chk.pagas} de ${chk.total} pagas</strong>
+        <span>${chkPct}% do mês<br>falta ${fmt(d.falta)}</span></div>
+      <div class="dash-chk-barra"><div style="width:${chkPct}%"></div></div>
+      <div class="dash-chk-acoes">
+        <button class="btn-primary" onclick="irParaAba('checklist')"><i class="ph ph-list-checks"></i> Abrir checklist</button>
+        <button class="ghost" onclick="compartilharChecklistImagem()"><i class="ph ph-image"></i> Enviar imagem</button>
+      </div>`
+      : '<p class="empty">Nenhuma conta neste mês ainda.</p>';
+  }
   const maior = Math.max(1, d.gastoCasa, d.gastoVanny, d.gastoTami);
   const barraPessoa = (rotulo, valor, cor) => `
     <div class="cat-bar-row"><div class="top"><span>${rotulo}</span><span>${fmt(valor)}</span></div>
@@ -8868,7 +9002,7 @@ function renderDashboard(mes){
   if($('historyChart')){
     const fluxo = fluxoUltimosMeses(mes, 6);
     $('historyChart').innerHTML = svgFluxoMensal(fluxo) + (fluxo.length < 6
-      ? `<p class="grafico-nota">Mostrando a partir de ${mesPorExtenso(fluxo[0].mes)}, o primeiro mês com lançamento no período. Os meses anteriores estavam zerados e ficaram fora do gráfico.</p>`
+      ? `<p class="grafico-nota">A partir de ${mesPorExtenso(fluxo[0].mes)}, primeiro mês com lançamento.</p>`
       : '');
   }
 }
@@ -9338,10 +9472,7 @@ function render(){
 
   // Alerta de despesas acima das receitas aparece uma vez só: na faixa do hero.
   if($('acertoContasBox')) $('acertoContasBox').innerHTML = `<div class="acerto-box"><i class="ph-fill ph-handshake"></i><div>
-    ${escHtml(Math.abs(relCasal.liquidoEmprestimo) > 0.01 ? relCasal.acertoLiquidoTxt : relCasal.acertoContasTxt)} · Falta pagar nas contas: <strong>${fmt(relCasal.falta)}</strong>
-    ${Math.abs(relCasal.liquidoEmprestimo) > 0.01
-      ? `(falta líquida já contando o empréstimo — ${escHtml(nomeExibido('Vanny'))}: ${fmt(Math.max(0, relCasal.faltaLiquidaVanny))} · ${escHtml(nomeExibido('Tami'))}: ${fmt(Math.max(0, relCasal.faltaLiquidaTami))})`
-      : `(${escHtml(nomeExibido('Vanny'))}: ${fmt(Math.max(0, relCasal.faltaVanny))} · ${escHtml(nomeExibido('Tami'))}: ${fmt(Math.max(0, relCasal.faltaTami))})`}
+    Sem transferência entre vocês: falta <strong>${fmt(relCasal.falta)}</strong> nas contas que restam${Math.abs(relCasal.liquidoEmprestimo) > 0.01 ? `, já contando o empréstimo de ${fmt(Math.abs(relCasal.liquidoEmprestimo))}` : ''}.
   </div></div>`;
   renderDashboard(mes);
 
@@ -9361,9 +9492,9 @@ function render(){
     }
   }
   if($('donutTotal')) $('donutTotal').textContent = fmt(tGastos);
-  if($('donutLegCasa')) $('donutLegCasa').textContent = pctCasa + '%';
-  if($('donutLegVanny')) $('donutLegVanny').textContent = pctVanny + '%';
-  if($('donutLegTami')) $('donutLegTami').textContent = pctTami + '%';
+  if($('donutLegCasa')) $('donutLegCasa').textContent = pctCasa + '% · ' + fmt(gastoCasaTotal);
+  if($('donutLegVanny')) $('donutLegVanny').textContent = pctVanny + '% · ' + fmt(gastoVannyTotal);
+  if($('donutLegTami')) $('donutLegTami').textContent = pctTami + '% · ' + fmt(gastoTamiTotal);
   if($('donutChart')){
     const fatias = [
       ['var(--casa-color)', pctCasa], ['var(--vanny-color)', pctVanny], ['var(--tami-color)', pctTami]
@@ -9419,11 +9550,11 @@ function render(){
   fixasAtivas.filter(f => f.tipo === 'Cartão' && f.limite).forEach(f => {
     const uso = usoLimiteCartao(f, mes, m);
     if(uso.faixa === 'perto' || uso.faixa === 'estourado')
-      alertas.push({ tipo: uso.faixa === 'estourado' ? 'danger' : 'warn',
+      alertas.push({ tipo: uso.faixa === 'estourado' ? 'danger' : 'warn', prioridade: uso.faixa === 'estourado' ? -2 : -1,
         ttl: uso.faixa === 'estourado' ? 'Limite do cartão estourado' : 'Perto de estourar o limite',
         txt: `<strong>${escHtml(nomeCartaoExibicao(f.nome))}</strong>: fatura prevista de ${fmt(uso.faturaMes)} é ${Math.round(uso.pct)}% do limite de ${fmt(uso.limite)}${uso.livre >= 0 ? ` (livre: ${fmt(uso.livre)})` : ` (passou ${fmt(Math.abs(uso.livre))})`}.` });
     else if(uso.faixa === 'atencao')
-      alertas.push({ tipo: 'warn', ttl: 'Atenção ao limite do cartão',
+      alertas.push({ tipo: 'warn', prioridade: 2, ttl: 'Atenção ao limite do cartão',
         txt: `<strong>${escHtml(nomeCartaoExibicao(f.nome))}</strong> já está em ${Math.round(uso.pct)}% do limite (${fmt(uso.faturaMes)} de ${fmt(uso.limite)}).` });
   });
   (state.terceiros || []).forEach(compra => {
@@ -9434,8 +9565,11 @@ function render(){
       else if(diffDays <= diasAlerta) alertas.push({ tipo: 'warn', ttl: 'Terceiros vence em breve', txt: `Parcela ${parcela.n}/${compra.qtd} de <strong>${escHtml(compra.desc)}</strong> para ${escHtml(compra.dono)} vence ${diffDays === 0 ? 'hoje' : diffDays === 1 ? 'amanhã' : 'em ' + diffDays + ' dias'} (${fmt(parcela.valor)}).` });
     });
   });
-  if($('alertasVencimento')) $('alertasVencimento').innerHTML = alertas.length
-    ? alertas.map(a => `<div class="insight ${a.tipo}"><i class="ph-fill ph-warning-circle"></i><div class="txt"><div class="ttl">${a.ttl}</div>${a.txt}</div></div>`).join('')
+  const pesoAlerta = a => a.prioridade ?? ({ danger: 0, warn: 3, info: 4 }[a.tipo] ?? 5);
+  const alertasOrdenados = alertas.slice().sort((a, b) => pesoAlerta(a) - pesoAlerta(b));
+  if($('alertasVencimento')) $('alertasVencimento').innerHTML = alertasOrdenados.length
+    ? alertasOrdenados.slice(0, 3).map(a => `<div class="insight ${a.tipo}"><i class="ph-fill ph-warning-circle"></i><div class="txt"><div class="ttl">${a.ttl}</div>${a.txt}</div></div>`).join('')
+      + (alertasOrdenados.length > 3 ? `<div class="dash-avisos-mais">+${alertasOrdenados.length - 3} aviso(s) no sino de alertas, no topo.</div>` : '')
     : '<p class="empty">Nenhuma conta atrasada nem vencendo no período de alerta.</p>';
 
   renderFixas(mes);

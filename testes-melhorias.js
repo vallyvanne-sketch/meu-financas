@@ -1886,11 +1886,12 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   // 1) Próximos vencimentos: nome com largura mínima, ações embaixo
   t.state = estadoPrintCartao(); el('mes').value = '2026-12'; t.render();
   const vencHTML = el('dashVencimentos').innerHTML;
-  ok(vencHTML.includes('Fatura Afinz') && vencHTML.includes('timeline-acoes') &&
-     vencHTML.includes('Pagar total') && vencHTML.includes('Pagar parcial'),
-     'vencimentos: nome inteiro e botoes Pagar total/parcial presentes');
-  ok(html.includes('grid-template-columns:46px auto minmax(150px,1fr) auto'),
-     'vencimentos: grade com nome minimo de 150px no desktop');
+  ok(vencHTML.includes('Fatura Mercado Pago (Vanny)') && vencHTML.includes('timeline-acoes') &&
+     vencHTML.includes('Pagar total') && vencHTML.includes('Pagar parcial') &&
+     !vencHTML.includes('Fatura Afinz'),
+     'vencimentos: so os 3 primeiros, nome inteiro e botoes Pagar total/parcial');
+  ok(html.includes('.dash-card-venc .timeline-item{display:grid;grid-template-columns:42px minmax(0,1fr) auto'),
+     'vencimentos: grade compacta data/nome/valor sem vazar do card');
   ok(html.includes('minmax(120px,1fr)') && html.includes('.timeline-acoes button{flex:1'),
      'vencimentos: mobile com nome minimo e botoes inteiros');
   ok(!/\.timeline-info b\{[^}]*overflow-wrap:anywhere/.test(html),
@@ -2124,6 +2125,82 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(rcEco.faltaLiquidaVanny, 1381.82, 'economia/checklist imagem nao mudam falta liquida da Vanny');
   perto(rcEco.faltaLiquidaTami, 3657.91, 'economia/checklist imagem nao mudam falta liquida da Tami');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (39)');
+
+  console.log('\n[45] Dashboard desktop enquadrado (colunas, sem buracos)');
+  // Estrutura em colunas independentes
+  ok((html.match(/class="dash-col/g) || []).length === 3,
+     'dash grade: 3 colunas independentes');
+  ok(html.includes('grid-template-columns:repeat(3,minmax(0,1fr))'),
+     'dash grade: desktop em 3 colunas de largura igual');
+  const painelDash = html.slice(html.indexOf('id="panel-dash"'));
+  const idxFluxo = painelDash.indexOf('dash-card-fluxo'), idxDonut = painelDash.indexOf('dash-card-donut');
+  const idxPag = painelDash.indexOf('dash-card-pagamento'), idxAvisos = painelDash.indexOf('dash-card-avisos');
+  const idxVenc = painelDash.indexOf('dash-card-venc'), idxChk = painelDash.indexOf('dash-card-checklist');
+  ok(idxFluxo > 0 && idxFluxo < idxDonut && idxDonut < idxPag && idxPag < idxAvisos &&
+     idxAvisos < idxVenc && idxVenc < idxChk,
+     'dash grade: coluna1 Fluxo+Donut, coluna2 Pagamento+Avisos, coluna3 Vencimentos+Checklist');
+  ok(!html.includes('style="margin-top:16px">\n        <h2><i class="ph ph-bell-ringing"></i> Avisos'),
+     'dash grade: Avisos nao ficam mais enterrados depois da grade');
+  ok(html.includes('@media(max-width:1180px) and (min-width:861px)') &&
+     html.includes('.dash-col-venc{grid-column:1/-1'),
+     'dash grade: 1024 em 2 colunas com vencimentos ocupando a largura');
+  ok(html.includes('.dash-col{display:contents}') && html.includes('.dash-card-venc{order:1}'),
+     'dash grade: mobile empilha com vencimentos primeiro, sem regressao');
+  // Sidebar sticky de verdade
+  ok(html.includes('html,body{overflow-x:clip}'),
+     'dash sidebar: overflow-x clip nao quebra o sticky');
+  ok(html.includes('.sidebar{position:sticky;top:0;height:100dvh;align-self:start}'),
+     'dash sidebar: fixa acompanhando a rolagem, sem faixa vazia');
+  // Vencimentos: 3 itens + resto no rodape, Ver todas no cabecalho
+  ok(html.includes('class="card-head dash-venc-head"') &&
+     html.includes('.dash-venc-head{flex-wrap:nowrap'),
+     'dash vencimentos: Ver todas no cabecalho, sem cair sozinho em outra linha');
+  t.state = estadoPrintCartao(); el('mes').value = '2026-12'; t.render();
+  const venc3 = el('dashVencimentos').innerHTML;
+  eq((venc3.match(/timeline-item/g) || []).length, 3,
+     'dash vencimentos: exatamente 3 itens mesmo com 5 pendentes');
+  ok(venc3.includes('+2 depois dessas') && venc3.includes('Ver todas'),
+     'dash vencimentos: rodape diz quantas faltam e leva para todas');
+  ok(venc3.includes('Falta total:') && venc3.includes(t.fmt(1085.61 + 812.55 + 772.40 + 204.33 + 863.86)),
+     'dash vencimentos: rodape com a falta total das pendentes');
+  ok(html.includes('.dash-card-venc .timeline-acoes button{flex:1;min-width:0;white-space:nowrap'),
+     'dash vencimentos: botoes inteiros dentro do card');
+  ok(!/\.dash-card-venc \.timeline-info b\{[^}]*overflow-wrap:anywhere/.test(html),
+     'dash vencimentos: nome nunca quebra em coluna de letras');
+  // Checklist mini fecha a coluna 3
+  const chkMini = el('dashChecklistMini').innerHTML;
+  ok(chkMini.includes('0 de 5 pagas') && chkMini.includes('Abrir checklist') &&
+     chkMini.includes('Enviar imagem'),
+     'dash checklist mini: progresso e atalhos sob os vencimentos');
+  // Sem repeticao da falta de cada uma fora do hero
+  const kpisHTML = el('dashKpis').innerHTML;
+  ok(kpisHTML.includes('do previsto ainda em aberto'),
+     'dash kpi falta: percentual em aberto, sem repetir falta de cada uma');
+  t.state = estadoPrint();
+  t.state.emprestimos = [{ id: 545, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-09', desc: '' }];
+  el('mes').value = '2026-12'; t.render();
+  const acertoHTML = el('acertoContasBox').innerHTML;
+  ok(acertoHTML.includes('Sem transferência entre vocês') && acertoHTML.includes(t.fmt(5039.73)) &&
+     acertoHTML.includes(t.fmt(545)),
+     'dash pagamento: caixa curta com falta total e emprestimo');
+  ok(!acertoHTML.includes(t.fmt(1381.82)) && !acertoHTML.includes(t.fmt(3657.91)),
+     'dash pagamento: nao repete a falta liquida de cada uma (esta no hero)');
+  ok(el('dashHero').innerHTML.includes(t.fmt(1381.82)) && el('dashHero').innerHTML.includes(t.fmt(3657.91)),
+     'dash hero: falta liquida de cada uma continua visivel');
+  // Avisos priorizados e limitados
+  const avisosHTML = el('alertasVencimento').innerHTML;
+  ok((avisosHTML.match(/class="insight /g) || []).length <= 3,
+     'dash avisos: no maximo 3 na tela, resto no sino');
+  ok(html.includes('const pesoAlerta') && html.includes('prioridade: uso.faixa'),
+     'dash avisos: atrasadas e limite perto de estourar vem primeiro');
+  // Donut com valor na legenda
+  ok(el('donutLegCasa').textContent.includes('% · R$'),
+     'dash donut: legenda com percentual e valor');
+  // Totais intactos
+  const rcDash = t.relatorioCasal('2026-12');
+  perto(rcDash.faltaLiquidaVanny, 1381.82, 'dash grade nao muda falta liquida da Vanny');
+  perto(rcDash.faltaLiquidaTami, 3657.91, 'dash grade nao muda falta liquida da Tami');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (45)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
