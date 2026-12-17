@@ -45,7 +45,7 @@ function criarAmbiente() {
     document: {
       getElementById: id => (elementos[id] = elementos[id] || new El(id)),
       querySelectorAll: sel => sel === '.tab'
-        ? ['dash','relatorio','individual','fixas','cartoes','terceiros','receitas','outros','dividas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
+        ? ['dash','lancamentos','fixas','relatorio','cartoes','terceiros','receitas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
         : [],
       createElement: () => new El('criado'),
       body: { appendChild: () => {} },
@@ -68,8 +68,11 @@ function criarAmbiente() {
       provisaoAnual, valorComputavel, somaComputavel, totalPagoFixa,
       restanteFixa, abrirModalPgto, confirmarPagamento, desfazerPgto, addFixa,
       editFixaFrequencia, exportarBackup, importarBackupJSON, gerarRelatorio,
-      copiarResumo, render, fmt,
-      lerPdfFatura, tentarSenhaFatura, cancelarSenhaFatura,
+      copiarResumo, render, fmt, receitasDoMes, extrasDoMes, toggleExtraRecebido, addExtra, addLancamento,
+      lancamentosDoMes, filtrarLancamentos, dashboardResumo, renderLancamentos, renderReceitas, renderDashboard,
+      lerPdfFatura, tentarSenhaFatura, cancelarSenhaFatura, renderRelatorio, setRelatorioModo, setRelatorioFiltro, modoRelatorio,
+      get relatorioModoEscolhido(){ return relatorioModoEscolhido; }, set relatorioModoEscolhido(v){ relatorioModoEscolhido = v; },
+      get relatorioFiltroPagador(){ return relatorioFiltroPagador; }, set relatorioFiltroPagador(v){ relatorioFiltroPagador = v; },
       get faturaPreview(){ return faturaPreview; },
       get faturaPendenteSenha(){ return faturaPendenteSenha; }
     };`;
@@ -290,7 +293,7 @@ perto(rc.acertoContas, 593.05, 'acerto das contas = 593,05 (Tami -> Vanny)');
 ok(rc.acertoLiquidoTxt.includes('Tami transfere') && rc.acertoLiquidoTxt.includes(t.fmt(593.05)), 'texto do acerto final bate com o print', rc.acertoLiquidoTxt);
 ok(el('relCardVanny').innerHTML.includes('Falta ela pagar nas contas'), 'card da Vanny no Relatório mostra quanto falta');
 ok(el('relDetalhesBody').innerHTML.includes('Casal (Dividir)'), 'detalhe lista pagamento do casal junto');
-ok(el('acertoContasBox').innerHTML.includes('Ver relatório completo'), 'Dash vira resumo curto com atalho para o Relatório');
+ok(el('acertoContasBox').innerHTML.includes('Acerto final'), 'Dash mostra acerto final resumido');
 
 console.log('\n[12] Empréstimo entre elas abatendo no acerto');
 t.state = estadoPrint();
@@ -299,9 +302,11 @@ el('mes').value = '2026-12'; t.render();
 rc = t.relatorioCasal('2026-12');
 perto(rc.liquidoEmprestimo, -500, 'Tami emprestou p/ Vanny: líquido = -500 (Vanny deve)');
 perto(rc.acertoLiquido, 93.05, 'acerto final abate o empréstimo: 593,05 - 500 = 93,05');
-perto(rc.faltaBolsoVanny, rc.faltaVanny - 500, 'falta do bolso da Vanny cai 500 (já tem o dinheiro na mão)');
-perto(rc.faltaBolsoTami, rc.faltaTami + 500, 'falta do bolso da Tami sobe 500 (já tirou do bolso)');
-perto(rc.faltaBolsoVanny + rc.faltaBolsoTami, rc.falta, 'soma das faltas não muda (sem dupla contagem)');
+perto(rc.faltaLiquidaVanny, 2426.82, 'Tami emprestou 500: falta líquida da Vanny = 1.926,82 + 500 (devolver)');
+perto(rc.faltaLiquidaTami, 2612.91, 'Tami emprestou 500: falta líquida da Tami = 3.112,91 - 500 (já adiantou)');
+perto(rc.faltaLiquidaVanny + rc.faltaLiquidaTami, rc.falta, 'soma das faltas líquidas não muda (sem dupla contagem)');
+ok(el('relCardVanny').innerHTML.includes('Falta líquida (incluindo devolver o empréstimo)'), 'card de quem pegou mostra falta líquida com devolução');
+ok(el('relCardTami').innerHTML.includes('Falta líquida (já abatendo o empréstimo)'), 'card de quem emprestou mostra falta líquida abatida');
 ok(el('emprestimosBody').innerHTML.includes('Tami → Vanny'), 'empréstimo aparece na lista do Relatório');
 // devolução parcial e quitação
 sb.prompt = () => '200';
@@ -312,6 +317,8 @@ sb.prompt = () => '300';
 t.devolverEmprestimo(1);
 eq(t.emprestimoAberto(t.state.emprestimos[0]), 0, 'devolução total quita o empréstimo');
 perto(t.relatorioCasal('2026-12').acertoLiquido, 593.05, 'empréstimo quitado NÃO abate mais');
+perto(t.relatorioCasal('2026-12').faltaLiquidaVanny, t.relatorioCasal('2026-12').faltaVanny, 'quitado: falta líquida da Vanny volta a ser a falta das contas');
+perto(t.relatorioCasal('2026-12').faltaLiquidaTami, t.relatorioCasal('2026-12').faltaTami, 'quitado: falta líquida da Tami volta a ser a falta das contas');
 ok(el('emprestimosBody').innerHTML.includes('Quitado'), 'status Quitado na lista');
 // empréstimo futuro não entra no mês anterior
 t.state.emprestimos = [{ id: 2, de: 'Vanny', para: 'Tami', valor: 100, devolvido: 0, data: '2027-01-05', desc: '' }];
@@ -328,9 +335,9 @@ t.state.meses['2026-12'].ifood = [
   { id: 12, data: '2026-12-04', tipo: 'Jantar', desc: 'Pedido antigo casal', pessoa: 'Casal', valor: 90, cartaoId: '' }
 ];
 el('mes').value = '2026-12'; t.render();
-ok(el('vannyPessoaisBody').innerHTML.includes('Pedido antigo Vanny') && el('vannyPessoaisBody').innerHTML.includes('Alimentação (iFood antigo)'),
-   'iFood antigo da Vanny aparece no Individual como Alimentação');
-ok(el('outrosBody').innerHTML.includes('Pedido antigo casal'), 'iFood antigo do casal aparece em Outros (Casa)');
+ok(el('lancBody').innerHTML.includes('Pedido antigo Vanny') && el('lancBody').innerHTML.includes('Alimentação (antigo)'),
+   'iFood antigo da Vanny aparece em Lançamentos como Alimentação');
+ok(el('lancBody').innerHTML.includes('Pedido antigo casal'), 'iFood antigo do casal aparece em Lançamentos');
 eq(t.state.meses['2026-12'].ifood.length, 2, 'dado antigo de iFood continua no estado/backup');
 const backupIfood = JSON.parse(t.exportarBackup());
 eq(backupIfood.meses['2026-12'].ifood.length, 2, 'backup preserva iFood antigo');
@@ -475,9 +482,14 @@ const pdfNovo = t.gerarRelatorio();
 ok(pdfNovo.includes('Falta a Vanny pagar') && pdfNovo.includes('Falta a Tami pagar'), 'PDF mostra quanto falta para cada uma');
 ok(pdfNovo.includes('Empréstimo em aberto'), 'PDF mostra empréstimo abatido');
 ok(pdfNovo.includes(t.fmt(93.05)), 'PDF mostra acerto final de 93,05');
+ok(pdfNovo.includes('Falta líquida da Vanny') && pdfNovo.includes(t.fmt(2426.82)), 'PDF mostra falta líquida da Vanny com devolução');
+ok(pdfNovo.includes('Falta líquida da Tami') && pdfNovo.includes(t.fmt(2612.91)), 'PDF mostra falta líquida da Tami abatida');
+ok(!pdfNovo.toLowerCase().includes('bolso'), 'PDF sem a linha antiga do bolso');
 const whatsNovo = t.copiarResumo();
 ok(whatsNovo.includes('Falta pagar') && whatsNovo.includes('Empréstimo em aberto'), 'WhatsApp mostra falta e empréstimo');
 ok(whatsNovo.includes(t.fmt(93.05)), 'WhatsApp mostra acerto final de 93,05');
+ok(whatsNovo.includes('Falta líquida já contando o empréstimo') && whatsNovo.includes(t.fmt(2426.82)) && whatsNovo.includes(t.fmt(2612.91)), 'WhatsApp mostra faltas líquidas dos dois lados');
+ok(!whatsNovo.toLowerCase().includes('bolso'), 'WhatsApp sem a linha antiga do bolso');
 
 console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
 (async () => {
@@ -539,6 +551,158 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   t.cancelarSenhaFatura();
   eq(t.faturaPendenteSenha, null, 'cancelar limpa arquivo pendente');
   eq(el('faturaPreview').innerHTML, '', 'cancelar limpa a senha da tela');
+
+  console.log('\n[20] Redesign: navegação enxuta sem perder dados');
+  ['individual','outros','dividas'].forEach(aba => {
+    ok(!html.includes(`data-tab="${aba}"`) && !html.includes(`id="panel-${aba}"`), `página ${aba} removida da navegação`);
+  });
+  ['dash','lancamentos','fixas','relatorio','cartoes','terceiros','receitas','metas','config'].forEach(aba => {
+    ok(html.includes(`data-tab="${aba}"`) && html.includes(`id="panel-${aba}"`), `página ${aba} existe na nova navegação`);
+  });
+  ok(html.includes('class="sidebar"'), 'layout com barra lateral de sistema');
+  t.state = estadoBase();
+  t.state.meses['2026-12'].pessoais = [
+    { id: 21, data: '2026-12-02', desc: 'Tênis Vanny', pessoa: 'Vanny', valor: 200, tipo: 'Compras', cartaoId: 'fatura' },
+    { id: 22, data: '2026-12-03', desc: 'Livro Tami', pessoa: 'Tami', valor: 80, tipo: 'Lazer', cartaoId: '' }
+  ];
+  t.state.meses['2026-12'].outros = [
+    { id: 23, data: '2026-12-04', desc: 'Mercado do mês', cat: 'Mercado', pessoa: 'Casal', valor: 600, cartaoId: '' }
+  ];
+  t.state.meses['2026-12'].ifood = [
+    { id: 24, data: '2026-12-05', desc: 'Pedido antigo', pessoa: 'Casal', valor: 90, cartaoId: '' }
+  ];
+  t.state.dividas = [{ id: 31, nome: 'Empréstimo banco', total: 3000, parcela: 300, qtd: 10, pagas: 4 }];
+  el('mes').value = '2026-12';
+  ['flBusca','flTipo','flResp','flStatus','flCat'].forEach(id => el(id).value = '');
+  el('flOrdem').value = 'data-desc';
+  t.render();
+  const lanc = t.lancamentosDoMes('2026-12');
+  ok(lanc.some(i => i.desc === 'Tênis Vanny' && i.tipo === 'individual' && i.responsavel === 'Vanny'), 'gasto individual antigo aparece em Lançamentos');
+  ok(lanc.some(i => i.desc === 'Mercado do mês' && i.tipo === 'casa'), 'gasto da casa antigo aparece em Lançamentos');
+  ok(lanc.some(i => i.desc === 'Pedido antigo' && i.categoria.includes('antigo')), 'alimentação antiga aparece em Lançamentos');
+  const div = lanc.find(i => i.tipo === 'divida');
+  ok(div && div.valor === 300 && div.detalhe.includes('4/10'), 'dívida antiga aparece em Lançamentos com parcelas', div && div.detalhe);
+  ok(el('lancBody').innerHTML.includes('Tênis Vanny') && el('lancBody').innerHTML.includes('Empréstimo banco'), 'tabela unificada mostra individual e dívida');
+  eq(t.filtrarLancamentos(lanc, { responsavel: 'Tami' }).every(i => i.responsavel === 'Tami'), true, 'filtro por responsável funciona');
+  eq(t.filtrarLancamentos(lanc, { tipo: 'divida' }).length, 1, 'filtro por tipo dívida funciona');
+  ok(t.filtrarLancamentos(lanc, { busca: 'mercado' }).some(i => i.desc === 'Mercado do mês'), 'busca encontra lançamento');
+  eq(t.filtrarLancamentos(lanc, { ordem: 'valor-desc' })[0].valor >= t.filtrarLancamentos(lanc, { ordem: 'valor-desc' })[1].valor, true, 'ordenação por valor funciona');
+  const backupRedesign = JSON.parse(t.exportarBackup());
+  eq(backupRedesign.meses['2026-12'].pessoais.length, 2, 'backup preserva individuais');
+  eq(backupRedesign.dividas.length, 1, 'backup preserva dívidas');
+
+  console.log('\n[21] Lançamentos: selects geram o registro certo');
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  const setLc = (tipo, desc, resp, cat, valor) => {
+    el('lcTipo').value = tipo; el('lcDesc').value = desc; el('lcResp').value = resp;
+    el('lcCat').value = cat; el('lcForma').value = 'Pix'; el('lcCartao').value = '';
+    el('lcData').value = '2026-12-15'; el('lcValor').value = String(valor);
+    el('lcParcelas').value = '1'; el('lcFrequencia').value = 'mensal'; el('lcStatus').value = 'pago';
+  };
+  setLc('individual', 'Farmácia', 'Tami', 'Saúde', 120); t.addLancamento();
+  ok(t.state.meses['2026-12'].pessoais.some(p => p.desc === 'Farmácia' && p.pessoa === 'Tami' && p.tipo === 'Saúde' && p.formaPagamento === 'Pix'), 'select individual grava em pessoais com categoria/forma');
+  setLc('casa', 'Feira', 'Casal', 'Mercado', 250); t.addLancamento();
+  ok(t.state.meses['2026-12'].outros.some(p => p.desc === 'Feira' && p.cat === 'Mercado'), 'select casa grava em outros');
+  setLc('conta', 'Internet', 'Casal', 'Casa', 99); el('lcFrequencia').value = 'mensal'; t.addLancamento();
+  ok(t.state.fixas.some(f => f.nome === 'Internet' && f.tipo === 'Conta' && f.dia === 15), 'select conta cria conta fixa com vencimento da data');
+  setLc('divida', 'Cartão loja', 'Casal', 'Compras', 900); el('lcParcelas').value = '3'; t.addLancamento();
+  ok(t.state.dividas.some(dv => dv.nome === 'Cartão loja' && dv.qtd === 3 && dv.parcela === 300), 'select dívida cria dívida parcelada');
+
+  console.log('\n[22] Receitas novas + compatibilidade com formato antigo');
+  t.state = estadoBase();
+  t.state.meses['2026-12'].salarios = { eu: 2165.74, esp: 4021 };
+  t.state.meses['2026-12'].extras = [
+    { id: 41, desc: '2ª parcela do décimo', pessoa: 'Vanny', valor: 941.33 },
+    { id: 42, desc: 'Campanha', pessoa: 'Casal', valor: 350 },
+    { id: 43, desc: 'Campanhas', pessoa: 'Tami', valor: 340 },
+    { id: 44, desc: 'HUB', pessoa: 'Tami', valor: 150 }
+  ];
+  el('mes').value = '2026-12'; t.render();
+  let rec = t.receitasDoMes('2026-12');
+  perto(rec.total, 7968.07, 'receitas dos prints somam 7.968,07');
+  perto(rec.porPessoa.Vanny, 3107.07, 'receitas da Vanny = salário + décimo');
+  perto(rec.porPessoa.Tami, 4511, 'receitas da Tami = salário + campanhas + HUB');
+  perto(rec.recebido, 7968.07, 'formato antigo conta como já recebido');
+  // nova receita pendente + recorrente
+  el('exDesc').value = 'Freelance fixo'; el('exPessoa').value = 'Vanny';
+  el('exCategoria').value = 'Freelance'; el('exValor').value = '500';
+  el('exData').value = '2026-12-20'; el('exStatus').value = 'pendente'; el('exRecorrencia').value = 'mensal';
+  t.addExtra();
+  rec = t.receitasDoMes('2026-12');
+  perto(rec.total, 8468.07, 'receita pendente entra no previsto');
+  perto(rec.pendente, 500, 'pendente separado do recebido');
+  perto(t.receitasDoMes('2027-01').total, 500, 'recorrente entra no mês seguinte sozinha');
+  const extraNovo = t.state.meses['2026-12'].extras.find(e => e.desc === 'Freelance fixo');
+  t.toggleExtraRecebido(extraNovo.id);
+  perto(t.receitasDoMes('2026-12').pendente, 0, 'marcar recebido zera o pendente do mês');
+  ok(el('extrasBody').innerHTML.includes('Freelance'), 'tabela de receitas mostra categoria');
+  ok(el('recResumo').innerHTML.includes('Já entrou'), 'resumo de receitas mostra já entrou');
+
+  console.log('\n[23] Dashboard com os valores dos prints + empréstimo de 545');
+  t.state = estadoPrint();
+  t.state.meses['2026-12'].salarios = { eu: 2165.74, esp: 4021 };
+  t.state.meses['2026-12'].extras = [
+    { id: 41, desc: '2ª parcela do décimo', pessoa: 'Vanny', valor: 941.33 },
+    { id: 42, desc: 'Campanha', pessoa: 'Casal', valor: 350 },
+    { id: 43, desc: 'Campanhas', pessoa: 'Tami', valor: 340 },
+    { id: 44, desc: 'HUB', pessoa: 'Tami', valor: 150 }
+  ];
+  t.state.emprestimos = [{ id: 51, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-10', desc: '' }];
+  el('mes').value = '2026-12'; t.render();
+  const dash = t.dashboardResumo('2026-12', '2026-12-17');
+  perto(dash.receitas.total, 7968.07, 'KPI receitas = 7.968,07');
+  perto(dash.previstoContas, 9629.93, 'KPI contas previstas = 9.629,93');
+  perto(dash.pago, 4590.20, 'KPI já pago = 4.590,20');
+  perto(dash.falta, 5039.73, 'KPI falta = 5.039,73');
+  perto(dash.saldoPrevisto, 7968.07 - 9629.93, 'saldo previsto = receitas - contas');
+  perto(dash.acertoLiquido, 1138.05, 'acerto final com empréstimo de 545 = 1.138,05');
+  ok(Math.abs(dash.pctPago - 47.67) < 0.1, 'progresso de pagamento ~48%', 'pct=' + dash.pctPago);
+  ok(el('dashKpis').innerHTML.includes('Saldo previsto'), 'KPIs renderizados no dashboard');
+  const rc545 = t.relatorioCasal('2026-12');
+  perto(rc545.faltaLiquidaVanny, 1381.82, 'Vanny emprestou 545: falta líquida dela = 1.926,82 - 545 = 1.381,82');
+  perto(rc545.faltaLiquidaTami, 3657.91, 'Vanny emprestou 545: falta líquida da Tami = 3.112,91 + 545 = 3.657,91');
+  perto(rc545.faltaLiquidaVanny + rc545.faltaLiquidaTami, 5039.73, 'faltas líquidas somam o total que falta');
+  ok(el('relCardVanny').innerHTML.includes('Falta líquida (já abatendo o empréstimo)'), 'card da Vanny: empréstimo abate da falta dela');
+  ok(el('relCardVanny').innerHTML.includes(t.fmt(1381.82)), 'card da Vanny mostra 1.381,82');
+  ok(el('relCardVanny').innerHTML.includes('(-) Empréstimo a receber'), 'linha intermediária de empréstimo a receber');
+  ok(el('relCardTami').innerHTML.includes('Falta líquida (incluindo devolver o empréstimo)'), 'card da Tami: devolução soma na falta dela');
+  ok(el('relCardTami').innerHTML.includes(t.fmt(3657.91)), 'card da Tami mostra 3.657,91');
+  ok(el('relCardTami').innerHTML.includes('(+) Empréstimo a devolver'), 'linha intermediária de empréstimo a devolver');
+  ok(!html.toLowerCase().includes('bolso'), 'nenhuma superfície mantém a linha antiga do bolso');
+
+  console.log('\n[24] Relatório: botões Só contas / Contas + empréstimo e filtro da lista');
+  t.state = estadoPrint();
+  t.state.emprestimos = [{ id: 51, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-10', desc: '' }];
+  t.relatorioModoEscolhido = null; t.relatorioFiltroPagador = 'Todas';
+  el('mes').value = '2026-12'; t.render();
+  eq(t.modoRelatorio(t.relatorioCasal('2026-12')), 'com', 'com empréstimo em aberto, padrão é Contas + empréstimo');
+  ok(el('relModoCom').className.includes('active'), 'botão Contas + empréstimo marcado como ativo');
+  ok(el('relAcertoTxt').innerHTML.includes(t.fmt(1138.05)), 'visão com empréstimo mostra acerto final 1.138,05');
+  ok(el('relBtnDevolucao').style.display !== 'none', 'botão Registrar devolução visível com empréstimo em aberto');
+  ok(html.includes("setRelatorioModo('contas')") && html.includes("setRelatorioModo('com')"), 'botões de alternância existem no Relatório');
+  ok(html.includes('focarNovoEmprestimo()') && html.includes('registrarDevolucaoRelatorio()'), 'botões Registrar empréstimo/devolução existem no Relatório');
+  t.setRelatorioModo('contas');
+  ok(el('relModoContas').className.includes('active'), 'botão Só contas marcado como ativo ao alternar');
+  ok(el('relCardVanny').innerHTML.includes(t.fmt(1926.82)) && !el('relCardVanny').innerHTML.includes('Falta líquida'), 'Só contas: falta da Vanny sem empréstimo (1.926,82)');
+  ok(el('relCardTami').innerHTML.includes(t.fmt(3112.91)) && !el('relCardTami').innerHTML.includes('Falta líquida'), 'Só contas: falta da Tami sem empréstimo (3.112,91)');
+  ok(el('relAcertoTxt').innerHTML.includes(t.fmt(593.05)) && !el('relAcertoTxt').innerHTML.includes(t.fmt(1138.05)), 'Só contas: acerto exibido é 593,05');
+  t.setRelatorioModo('com');
+  ok(el('relCardVanny').innerHTML.includes(t.fmt(1381.82)), 'Contas + empréstimo: volta a falta líquida da Vanny');
+  ok(el('relAcertoTxt').innerHTML.includes(t.fmt(1138.05)), 'Contas + empréstimo: volta o acerto final');
+  t.setRelatorioFiltro('Vanny');
+  ok(el('relFiltroVanny').className.includes('active'), 'filtro Vanny ativo');
+  ok(el('relDetalhesBody').innerHTML.includes(t.fmt(2013.49)) && !el('relDetalhesBody').innerHTML.includes(t.fmt(827.40)), 'filtro Vanny lista só pagamentos dela');
+  t.setRelatorioFiltro('Tami');
+  ok(el('relDetalhesBody').innerHTML.includes(t.fmt(827.40)) && !el('relDetalhesBody').innerHTML.includes(t.fmt(2013.49)), 'filtro Tami lista só pagamentos dela');
+  t.setRelatorioFiltro('Casal');
+  ok(el('relDetalhesBody').innerHTML.includes('Casal (Dividir)') && el('relDetalhesBody').innerHTML.includes(t.fmt(1749.31)), 'filtro Casal lista o pagamento junto');
+  t.setRelatorioFiltro('Todas');
+  ok(el('relDetalhesBody').innerHTML.includes(t.fmt(2013.49)) && el('relDetalhesBody').innerHTML.includes(t.fmt(827.40)), 'filtro Todas volta a lista completa');
+  t.state.emprestimos = [];
+  t.relatorioModoEscolhido = null; t.render();
+  eq(t.modoRelatorio(t.relatorioCasal('2026-12')), 'contas', 'sem empréstimo em aberto, padrão é Só contas');
+  eq(el('relBtnDevolucao').style.display, 'none', 'sem empréstimo em aberto, botão de devolução some');
+  ok(html.includes('tabular-nums') && html.includes('segmented'), 'design refinado: números tabulares e controle segmentado');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
