@@ -531,6 +531,52 @@ input.invalido,select.invalido{border-color:var(--danger);box-shadow:0 0 0 3px c
 [data-theme="dark"] .conta-avatar.conta{background:#12303f;color:#7cc7de}
 [data-theme="dark"] .conta-avatar.cartao{background:#3a1a2a;color:#ef9dc2}
 .conta-main{flex:1;min-width:0}
+/* Mini cartão desenhado (banco + bandeira), sem foto/logo oficial */
+.mini-cartao{position:relative;flex:none;border-radius:9px;color:#fff;overflow:hidden;
+  box-shadow:0 4px 12px rgba(16,24,40,.22),inset 0 1px 0 rgba(255,255,255,.35);
+  font-family:'Inter',system-ui,sans-serif;line-height:1.05}
+.mini-cartao::after{content:"";position:absolute;right:-24%;top:-55%;width:72%;height:130%;
+  border-radius:50%;background:rgba(255,255,255,.13);transform:rotate(18deg)}
+.mini-cartao.sm{width:68px;height:44px;border-radius:8px}
+.mini-cartao.md{width:104px;height:66px;border-radius:11px}
+.mini-cartao.lg{width:168px;height:106px;border-radius:14px}
+.mini-cartao .mc-banco{position:absolute;left:8%;top:8%;right:6%;font-weight:800;letter-spacing:-.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.mini-cartao.sm .mc-banco{font-size:8.5px}.mini-cartao.md .mc-banco{font-size:11px}.mini-cartao.lg .mc-banco{font-size:15px}
+.mini-cartao .mc-chip{position:absolute;left:8%;top:38%;width:17%;height:20%;border-radius:22%;
+  background:linear-gradient(135deg,#f6d365,#c9962e);box-shadow:inset 0 0 0 1px rgba(90,60,0,.35);z-index:1}
+.mini-cartao .mc-numero{position:absolute;left:8%;bottom:9%;font-weight:700;letter-spacing:.08em;z-index:1;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini-cartao.sm .mc-numero{font-size:7.5px;letter-spacing:.02em}.mini-cartao.md .mc-numero{font-size:10.5px}.mini-cartao.lg .mc-numero{font-size:13.5px}
+.mini-cartao .mc-titular{position:absolute;left:8%;bottom:26%;font-weight:650;text-transform:uppercase;
+  letter-spacing:.05em;opacity:.88;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
+.mini-cartao.sm .mc-titular{display:none}.mini-cartao.md .mc-titular{font-size:8px}.mini-cartao.lg .mc-titular{font-size:10px}
+.mini-cartao .mc-bandeira{position:absolute;right:7%;bottom:8%;z-index:2;font-weight:900;font-style:italic;
+  letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.mini-cartao.sm .mc-bandeira{font-size:7.5px}.mini-cartao.md .mc-bandeira{font-size:10px}.mini-cartao.lg .mc-bandeira{font-size:14px}
+.mini-cartao .mc-bandeira.neutra{font-style:normal;font-weight:700;opacity:.75;letter-spacing:.04em}
+.mc-mastercard{display:flex;align-items:center}
+.mc-mastercard i{display:block;border-radius:50%;opacity:.92}
+.mini-cartao.sm .mc-mastercard i{width:15px;height:15px}.mini-cartao.md .mc-mastercard i{width:21px;height:21px}.mini-cartao.lg .mc-mastercard i{width:30px;height:30px}
+.mc-mastercard i:first-child{background:#eb001b}.mc-mastercard i:last-child{background:#f79e1b;margin-left:-32%}
+.cartao-identidade-linha{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cartao-identidade-linha .txt{flex:1;min-width:180px}
+.cartoes-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.cartao-limite-card{display:flex;gap:15px;align-items:flex-start;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:14px;padding:15px}
+.cartao-limite-card .info{flex:1;min-width:0}
+.cartao-limite-card .info b{display:block;font-size:15px}
+.cartao-limite-card .info span{display:block;color:var(--text-muted);font-size:12.5px;line-height:1.55;margin-top:2px}
+.cartao-resumo-identidade{display:flex;align-items:center;gap:11px}
+.cartao-tabela-identidade{display:flex;align-items:center;gap:9px;min-width:150px}
+@media(max-width:700px){
+  .mini-cartao.sm{width:60px;height:39px}
+  .cartoes-grade{grid-template-columns:1fr}
+  .cartao-limite-card{gap:12px;padding:13px}
+  .cartao-limite-card{flex-direction:column}
+  .mini-cartao.lg{width:168px;height:106px}
+  .mini-cartao.lg .mc-banco{font-size:14px}.mini-cartao.lg .mc-numero{font-size:12.5px}.mini-cartao.lg .mc-bandeira{font-size:13px}.mini-cartao.lg .mc-titular{font-size:9px}
+}
 .conta-nome{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:720;font-size:14.5px;letter-spacing:-.01em}
 .conta-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--text-muted);margin-top:3px}
 .conta-meta b{color:var(--text-main);font-weight:650}
@@ -1715,7 +1761,7 @@ html,body{overflow-x:hidden}
           Se o PDF tiver senha, o sistema pede a senha aqui na tela: ela é usada só no seu aparelho para abrir o arquivo, não é salva nem enviada para lugar nenhum. PDF escaneado (foto) não dá para ler — nesse caso, lance o valor manualmente em Contas e Cartões.
         </p>
         <div class="row">
-          <div><label class="lbl-form">Cartão da fatura</label><select id="faturaCartao"></select></div>
+          <div><label class="lbl-form">Cartão da fatura</label><select id="faturaCartao" onchange="atualizarVisualFaturaCartao()"></select><div id="faturaCartaoVisual" style="margin-top:10px"></div></div>
           <label class="ghost" style="display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:10px 16px;border-radius:var(--radius-sm);font-weight:600;border:1px solid var(--border)">
             <i class="ph ph-upload-simple"></i> Enviar PDF da fatura
             <input type="file" id="faturaPdfFile" accept=".pdf,application/pdf" style="display:none" onchange="lerPdfFatura(this)">
@@ -1874,7 +1920,7 @@ html,body{overflow-x:hidden}
 
           <div class="card config-secao" id="config-cartoes">
             <h2><i class="ph ph-credit-card"></i> Contas e cartões</h2>
-            <p class="card-sub" style="margin-bottom:6px">Limite, dia de fechamento e vencimento padrão de cada cartão. O limite alimenta a barra de uso na página Cartões.</p>
+            <p class="card-sub" style="margin-bottom:6px">Banco, bandeira, cor, últimos 4 dígitos, titular, limite, fechamento e vencimento de cada cartão. O mini cartão é desenhado pelo sistema — sem foto do cartão real, por segurança.</p>
             <div id="cfgCartoesLista"></div>
           </div>
 
@@ -3182,6 +3228,7 @@ function renderFaturaPreview(){
   const linhas = faturaPreview.itens.map(i => `<tr><td>${i.data.split('-').reverse().join('/')}</td><td>${escHtml(i.desc)}</td><td>${i.parcelaTotal ? i.parcelaAtual + '/' + i.parcelaTotal : '-'}</td><td>${fmt(i.valor)}</td></tr>`).join('');
   box.innerHTML = `
     <div class="aviso-box">
+      ${cartao ? `<div class="cartao-identidade-linha" style="margin-bottom:10px">${miniCartaoHTML(cartao, 'md')}<div class="txt"><b>${escHtml(cartao.nome)}</b><br><span style="color:var(--text-muted);font-size:12.5px">${escHtml(resumoIdentidadeCartao(cartao))}</span></div></div>` : ''}
       <strong>Prévia da fatura${cartao ? ' — ' + escHtml(cartao.nome) : ''} (${faturaPreview.mes.split('-').reverse().join('/')})</strong><br>
       Confira e ajuste se precisar. Só entra no sistema quando você confirmar.
       ${faturaPreview.avisos.map(a => `<br>${escHtml(a)}`).join('')}
@@ -3231,6 +3278,217 @@ function categorizarGasto(desc){
   }
   return 'Outros';
 }
+
+// ============================================================
+// Identidade visual do cartão: mini cartão DESENHADO pelo
+// sistema (cor típica do banco + bandeira genérica legível).
+// Sem foto do cartão real e sem logo oficial copiado: foto de
+// cartão expõe número/CVV, então a identidade é só desenho.
+// Persiste em f.cartaoVisual e entra no backup junto da fixa;
+// cartão antigo sem o campo ganha visual pelo nome.
+// ============================================================
+const BANCOS_CARTAO = [
+  { valor: 'mercado-pago', label: 'Mercado Pago', apelidos: ['mercado pago', 'mercadopago', 'mp '], cores: ['#009ee3', '#0b4f8a'] },
+  { valor: 'santander', label: 'Santander', apelidos: ['santander'], cores: ['#ec0000', '#8f0000'] },
+  { valor: 'neon', label: 'Neon', apelidos: ['neon'], cores: ['#00c2a8', '#063b4d'] },
+  { valor: 'afinz', label: 'Afinz', apelidos: ['afinz', 'sorocred'], cores: ['#7c3aed', '#312e81'] },
+  { valor: 'digio', label: 'Digio', apelidos: ['digio'], cores: ['#2563eb', '#0f2a6b'] },
+  { valor: 'nubank', label: 'Nubank', apelidos: ['nubank', 'nu '], cores: ['#820ad1', '#3b0764'] },
+  { valor: 'itau', label: 'Itaú', apelidos: ['itau'], cores: ['#ec7000', '#003399'] },
+  { valor: 'bradesco', label: 'Bradesco', apelidos: ['bradesco'], cores: ['#cc092f', '#5f0a1d'] },
+  { valor: 'banco-do-brasil', label: 'Banco do Brasil', apelidos: ['banco do brasil', 'bb '], cores: ['#f7d117', '#0038a8'] },
+  { valor: 'caixa', label: 'Caixa', apelidos: ['caixa economica', 'caixa '], cores: ['#005ca9', '#f39200'] },
+  { valor: 'inter', label: 'Inter', apelidos: ['inter'], cores: ['#ff7a00', '#b34a00'] },
+  { valor: 'c6', label: 'C6 Bank', apelidos: ['c6'], cores: ['#3a3f47', '#0b0d10'] },
+  { valor: 'picpay', label: 'PicPay', apelidos: ['picpay'], cores: ['#21c25e', '#0a5c34'] },
+  { valor: 'shopee', label: 'Shopee / ShopeePay', apelidos: ['shopee', 'shoppe'], cores: ['#ee4d2d', '#8f2410'] },
+  { valor: 'outro', label: 'Outro banco', apelidos: [], cores: ['#475569', '#17202b'] }
+];
+const BANDEIRAS_CARTAO = [
+  { valor: '', label: 'Ainda não sei / sem bandeira' },
+  { valor: 'mastercard', label: 'Mastercard' },
+  { valor: 'visa', label: 'Visa' },
+  { valor: 'elo', label: 'Elo' },
+  { valor: 'amex', label: 'American Express' },
+  { valor: 'hipercard', label: 'Hipercard' },
+  { valor: 'outra', label: 'Outra bandeira' }
+];
+const CORES_CARTAO = [
+  { valor: 'automatica', label: 'Cor do banco (automática)', cores: null },
+  { valor: 'azul', label: 'Azul', cores: ['#2563eb', '#0f2a6b'] },
+  { valor: 'roxo', label: 'Roxo', cores: ['#7c3aed', '#312e81'] },
+  { valor: 'vermelho', label: 'Vermelho', cores: ['#dc2626', '#7f1d1d'] },
+  { valor: 'verde', label: 'Verde', cores: ['#059669', '#064e3b'] },
+  { valor: 'laranja', label: 'Laranja', cores: ['#f97316', '#9a3412'] },
+  { valor: 'rosa', label: 'Rosa', cores: ['#db2777', '#831843'] },
+  { valor: 'preto', label: 'Preto', cores: ['#3a3f47', '#0b0d10'] },
+  { valor: 'amarelo', label: 'Amarelo', cores: ['#eab308', '#854d0e'] }
+];
+function bancoCartaoPorValor(valor){
+  return BANCOS_CARTAO.find(b => b.valor === valor) || BANCOS_CARTAO[BANCOS_CARTAO.length - 1];
+}
+function detectarBancoCartao(nome){
+  const n = ' ' + normalizarTexto(nome) + ' ';
+  const achado = BANCOS_CARTAO.find(b => b.apelidos.some(a => n.includes(normalizarTexto(a))));
+  return achado ? achado.valor : 'outro';
+}
+function detectarTitularCartao(nome){
+  const n = normalizarTexto(nome);
+  if(n.includes('vanny') || n.includes('vanessa')) return 'Vanny';
+  if(n.includes('tami') || n.includes('tamires')) return 'Tami';
+  return 'Casal';
+}
+function identidadeCartao(f){
+  const salvo = (f && f.cartaoVisual && typeof f.cartaoVisual === 'object') ? f.cartaoVisual : {};
+  const nome = (f && f.nome) || 'Cartão';
+  const bancoValor = BANCOS_CARTAO.some(b => b.valor === salvo.banco) ? salvo.banco : detectarBancoCartao(nome);
+  const banco = bancoCartaoPorValor(bancoValor);
+  const bandeira = BANDEIRAS_CARTAO.some(b => b.valor === salvo.bandeira) ? salvo.bandeira : '';
+  const corValor = CORES_CARTAO.some(c => c.valor === salvo.cor) ? salvo.cor : 'automatica';
+  const corEscolhida = CORES_CARTAO.find(c => c.valor === corValor);
+  const ultimos4 = /^\d{4}$/.test(String(salvo.ultimos4 || '')) ? String(salvo.ultimos4) : '';
+  const titular = ['Vanny', 'Tami', 'Casal'].includes(salvo.titular) ? salvo.titular : detectarTitularCartao(nome);
+  return {
+    banco: bancoValor,
+    bancoNome: bancoValor === 'outro' && String(salvo.bancoOutro || '').trim()
+      ? String(salvo.bancoOutro).trim().slice(0, 40)
+      : bancoValor === 'outro' ? nomeCartaoExibicao(nome).replace(/^Fatura\s+/i, '') || 'Cartão'
+      : banco.label,
+    bancoOutro: String(salvo.bancoOutro || ''),
+    bandeira,
+    bandeiraNome: (BANDEIRAS_CARTAO.find(b => b.valor === bandeira) || {}).label || '',
+    cor: corValor,
+    cores: (corEscolhida && corEscolhida.cores) || banco.cores,
+    ultimos4, titular,
+    detectadoPeloNome: !salvo.banco
+  };
+}
+function bandeiraCartaoHTML(bandeira){
+  if(bandeira === 'mastercard')
+    return '<span class="mc-bandeira mc-mastercard" aria-label="Mastercard"><i></i><i></i></span>';
+  if(bandeira === 'visa') return '<span class="mc-bandeira">VISA</span>';
+  if(bandeira === 'elo') return '<span class="mc-bandeira">elo</span>';
+  if(bandeira === 'amex') return '<span class="mc-bandeira">AMEX</span>';
+  if(bandeira === 'hipercard') return '<span class="mc-bandeira">hiper</span>';
+  if(bandeira === 'outra') return '<span class="mc-bandeira neutra">bandeira</span>';
+  return '<span class="mc-bandeira neutra">crédito</span>';
+}
+function miniCartaoHTML(f, tamanho){
+  const idc = identidadeCartao(f || {});
+  const tam = ['sm', 'md', 'lg'].includes(tamanho) ? tamanho : 'sm';
+  const titulo = `${idc.bancoNome}${idc.bandeiraNome && idc.bandeira ? ' · ' + idc.bandeiraNome : ''}` +
+    `${idc.ultimos4 ? ' · final ' + idc.ultimos4 : ''} · ${idc.titular === 'Casal' ? 'casal' : nomeExibido(idc.titular)}`;
+  return `<span class="mini-cartao ${tam}" role="img" title="${escHtml(titulo)}" aria-label="Cartão ${escHtml(titulo)}"
+    style="background:linear-gradient(135deg,${idc.cores[0]},${idc.cores[1]})">
+    <span class="mc-banco">${escHtml(idc.bancoNome)}</span>
+    <span class="mc-chip" aria-hidden="true"></span>
+    <span class="mc-titular">${escHtml(idc.titular === 'Casal' ? 'Vanny & Tami' : nomeExibido(idc.titular))}</span>
+    <span class="mc-numero">•••• ${idc.ultimos4 || '••••'}</span>
+    ${bandeiraCartaoHTML(idc.bandeira)}
+  </span>`;
+}
+function rotuloCartaoSelect(f){
+  const idc = identidadeCartao(f);
+  const partes = [f.nome];
+  if(idc.banco !== 'outro' && !normalizarTexto(f.nome).includes(normalizarTexto(idc.bancoNome))) partes.push(idc.bancoNome);
+  if(idc.bandeira) partes.push(idc.bandeiraNome);
+  if(idc.ultimos4) partes.push('final ' + idc.ultimos4);
+  return partes.join(' · ');
+}
+function resumoIdentidadeCartao(f){
+  const idc = identidadeCartao(f);
+  return [idc.bancoNome,
+    idc.bandeira ? idc.bandeiraNome : 'bandeira a escolher',
+    idc.ultimos4 ? 'final ' + idc.ultimos4 : '',
+    idc.titular === 'Casal' ? 'do casal' : 'da ' + nomeExibido(idc.titular)
+  ].filter(Boolean).join(' · ');
+}
+function camposIdentidadeCartao(f, condicional){
+  const idc = identidadeCartao(f || { nome: '' });
+  const cond = condicional || (v => v.tipo === 'Cartão');
+  return [
+    { id: 'bancoCartao', label: 'Banco / emissor do cartão', tipo: 'select', valor: idc.banco,
+      opcoes: BANCOS_CARTAO.map(b => ({ valor: b.valor, label: b.label })),
+      ajuda: 'Define a cor típica e o nome no mini cartão desenhado. Sem foto do cartão real, por segurança.',
+      condicional: cond },
+    { id: 'bancoOutro', label: 'Nome do banco', tipo: 'texto', valor: idc.bancoOutro,
+      placeholder: 'Ex.: Banco da loja', condicional: v => cond(v) && v.bancoCartao === 'outro' },
+    { id: 'bandeiraCartao', label: 'Bandeira', tipo: 'select', valor: idc.bandeira,
+      opcoes: BANDEIRAS_CARTAO, condicional: cond },
+    { id: 'corCartao', label: 'Cor do mini cartão', tipo: 'select', valor: idc.cor,
+      opcoes: CORES_CARTAO.map(c => ({ valor: c.valor, label: c.label })), condicional: cond },
+    { id: 'ultimos4Cartao', label: 'Últimos 4 dígitos (opcional)', tipo: 'texto', valor: idc.ultimos4,
+      placeholder: 'Ex.: 1234',
+      ajuda: 'Só os últimos 4, para reconhecer o cartão. Nunca digite o número completo nem o CVV.',
+      validar: v => !String(v || '').trim() || /^\d{4}$/.test(String(v).trim())
+        ? '' : 'Digite só os últimos 4 dígitos — nunca o número completo do cartão.',
+      condicional: cond },
+    { id: 'titularCartao', label: 'Titular do cartão', tipo: 'avatar', valor: idc.titular,
+      opcoes: [{ valor: 'Vanny', label: nomeExibido('Vanny') }, { valor: 'Tami', label: nomeExibido('Tami') },
+               { valor: 'Casal', label: 'Casal' }],
+      condicional: cond }
+  ];
+}
+function identidadeDosValores(v, nome){
+  return {
+    nome: nome || '',
+    cartaoVisual: {
+      banco: v.bancoCartao || detectarBancoCartao(nome),
+      bancoOutro: String(v.bancoOutro || '').trim().slice(0, 40),
+      bandeira: v.bandeiraCartao || '',
+      cor: v.corCartao || 'automatica',
+      ultimos4: /^\d{4}$/.test(String(v.ultimos4Cartao || '').trim()) ? String(v.ultimos4Cartao).trim() : '',
+      titular: ['Vanny', 'Tami', 'Casal'].includes(v.titularCartao) ? v.titularCartao : detectarTitularCartao(nome)
+    }
+  };
+}
+function previaMiniCartaoHTML(v, nome){
+  return `<div class="cartao-identidade-linha">${miniCartaoHTML(identidadeDosValores(v, nome), 'md')}
+    <div class="txt"><b>Prévia do mini cartão</b><br>
+    <span style="color:var(--text-muted);font-size:12.5px">Desenho do sistema com banco, bandeira e cor escolhidos — sem foto do cartão real.</span></div></div>`;
+}
+
+function desenharMiniCartaoCanvas(ctx, f, x, y, w, h, fonte, truncar){
+  const idc = identidadeCartao(f || {});
+  const rr = (xx, yy, ww, hh, r) => {
+    ctx.beginPath();
+    ctx.moveTo(xx + r, yy);
+    ctx.arcTo(xx + ww, yy, xx + ww, yy + hh, r); ctx.arcTo(xx + ww, yy + hh, xx, yy + hh, r);
+    ctx.arcTo(xx, yy + hh, xx, yy, r); ctx.arcTo(xx, yy, xx + ww, yy, r);
+    ctx.closePath();
+  };
+  ctx.save();
+  rr(x, y, w, h, Math.min(12, h * 0.22));
+  const grad = ctx.createLinearGradient ? ctx.createLinearGradient(x, y, x + w, y + h) : null;
+  if(grad && grad.addColorStop){ grad.addColorStop(0, idc.cores[0]); grad.addColorStop(1, idc.cores[1]); ctx.fillStyle = grad; }
+  else ctx.fillStyle = idc.cores[0];
+  ctx.fill();
+  ctx.clip();
+  ctx.beginPath(); ctx.arc(x + w * 0.92, y - h * 0.25, h * 0.72, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = fonte(800, Math.max(13, h * 0.27));
+  ctx.fillText(truncar(idc.bancoNome, w * 0.62), x + w * 0.08, y + h * 0.32);
+  rr(x + w * 0.08, y + h * 0.42, w * 0.17, h * 0.2, 4);
+  ctx.fillStyle = '#e8c15a'; ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.font = fonte(700, Math.max(12, h * 0.24));
+  ctx.fillText('•••• ' + (idc.ultimos4 || '••••'), x + w * 0.08, y + h * 0.9);
+  ctx.textAlign = 'right';
+  if(idc.bandeira === 'mastercard'){
+    const r = h * 0.19, cy = y + h * 0.78;
+    ctx.beginPath(); ctx.arc(x + w * 0.78, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#eb001b'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x + w * 0.9, cy, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(247,158,27,.92)'; ctx.fill();
+    ctx.fillText('Mastercard', x + w * 0.92, y + h * 0.32);
+  } else {
+    ctx.font = fonte(900, Math.max(12, h * 0.25));
+    ctx.fillText(idc.bandeira === 'visa' ? 'VISA' : idc.bandeira === 'elo' ? 'elo'
+      : idc.bandeira === 'amex' ? 'AMEX' : idc.bandeira === 'hipercard' ? 'hiper' : 'crédito',
+      x + w * 0.92, y + h * 0.9);
+  }
+  ctx.restore();
+  ctx.textAlign = 'left';
+}
+
 function nomeCartaoExibicao(nome){
   let n = String(nome || '').trim().replace(/\s+/g, ' ');
   n = n.replace(/^fatura\s+(do|da|de)\s+/i, 'Fatura ');
@@ -3324,7 +3582,7 @@ function somaComputavel(arr){ return (arr||[]).reduce((s,e)=>s+valorComputavel(e
 // Atualiza e preenche os selects de cartão
 function updateCartaoSelects() {
   const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
-  const opts = '<option value="">Nenhum (Débito/Pix)</option>' + cartoes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+  const opts = '<option value="">Nenhum (Débito/Pix)</option>' + cartoes.map(c => `<option value="${c.id}">${escHtml(rotuloCartaoSelect(c))}</option>`).join('');
   
   ['lcCartao', 'fab-cartao'].forEach(id => {
     const el = $(id);
@@ -3343,10 +3601,20 @@ function toggleFabCartao() {
     const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
     const val = el.value;
     el.innerHTML = cartoes.length
-      ? cartoes.map(c => `<option value="${c.id}">${escHtml(c.nome)}</option>`).join('')
+      ? cartoes.map(c => `<option value="${c.id}">${escHtml(rotuloCartaoSelect(c))}</option>`).join('')
       : '<option value="">Nenhum cartão cadastrado</option>';
     if(val) el.value = val;
   }
+  atualizarVisualFaturaCartao();
+}
+function atualizarVisualFaturaCartao(){
+  const box = $('faturaCartaoVisual');
+  const sel = $('faturaCartao');
+  if(!box || !sel) return;
+  const f = state.fixas.find(x => String(x.id) === String(sel.value));
+  box.innerHTML = f
+    ? `<div class="cartao-identidade-linha">${miniCartaoHTML(f, 'md')}<div class="txt"><b>${escHtml(f.nome)}</b><br><span style="color:var(--text-muted);font-size:12.5px">${escHtml(resumoIdentidadeCartao(f))}</span></div></div>`
+    : '';
 }
 
 // FUNÇÃO RECORRENTE: Copia contas do mês anterior para o atual se não existirem
@@ -3671,7 +3939,7 @@ function abrirModalLancamento(){
         ],
         condicional: v => v.tipo === 'gasto' },
       { id: 'cartaoId', label: 'Passou em qual cartão?', tipo: 'select', valor: cartoes.length ? cartoes[0].id : '',
-        opcoes: cartoes.length ? cartoes.map(c => ({ valor: c.id, label: c.nome })) : [{ valor: '', label: 'Nenhum cartão cadastrado' }],
+        opcoes: cartoes.length ? cartoes.map(c => ({ valor: c.id, label: rotuloCartaoSelect(c) })) : [{ valor: '', label: 'Nenhum cartão cadastrado' }],
         condicional: v => v.tipo === 'gasto' && v.forma === 'Cartão de crédito' },
       { id: 'data', label: 'Data', tipo: 'dataAtalhos', valor: ymd(new Date()), obrigatorio: true },
       { id: 'parcelas', label: 'Parcelado?', tipo: 'parcelas', valor: 1, valorBaseId: 'valor',
@@ -3843,7 +4111,8 @@ function camposFixaModal(f, mes, m){
       condicional: v => v.tipo === 'Cartão' },
     { id: 'diaFechamento', label: 'Dia de fechamento da fatura (opcional)', tipo: 'numero',
       valor: (f && f.diaFechamento) || '', min: 1, max: 31,
-      condicional: v => v.tipo === 'Cartão' }
+      condicional: v => v.tipo === 'Cartão' },
+    ...camposIdentidadeCartao(f)
   ];
 }
 function proximaOcorrenciaFixa(f, mes, frequencia, mesReferencia, parcelasMeses){
@@ -3914,8 +4183,9 @@ function aplicarCamposFixa(f, v, mes, m, ehNova){
     if(limite > 0) f.limite = limite; else delete f.limite;
     const fech = parseInt(v.diaFechamento) || 0;
     if(fech >= 1 && fech <= 31) f.diaFechamento = fech; else delete f.diaFechamento;
+    f.cartaoVisual = identidadeDosValores(v, f.nome).cartaoVisual;
   } else {
-    delete f.limite; delete f.diaFechamento;
+    delete f.limite; delete f.diaFechamento; delete f.cartaoVisual;
   }
   return f;
 }
@@ -3945,6 +4215,7 @@ function abrirModalEditarFixa(id){
         txt += ` Ao salvar, registra o pagamento do restante (<strong>${fmt(restanteAntes)}</strong>) por <strong>${escHtml(v.quemPagou === 'Casal (Dividir)' ? 'vocês duas' : nomeExibido(v.quemPagou))}</strong>.`;
       if(v.status === 'pendente' && pagoAntes > 0 && restanteAntes <= 0.005)
         txt += ` <strong>Atenção:</strong> ao salvar como pendente, os pagamentos deste mês (${fmt(pagoAntes)}) são desfeitos.`;
+      if(v.tipo === 'Cartão') txt += '<div style="margin-top:10px">' + previaMiniCartaoHTML(v, v.nome || f.nome) + '</div>';
       return txt;
     },
     textoConfirmar: 'Salvar alterações',
@@ -3984,7 +4255,8 @@ function abrirModalNovaFixa(){
       const proxima = proximaOcorrenciaFixa({ startMonth: mes }, mes, v.frequencia, v.mesReferencia, parseInt(v.parcelasMeses) || 1);
       return `<strong>${escHtml(String(v.nome || 'Nova conta'))}</strong> de <strong>${fmt(valor)}</strong> (${fmt(valor / 2)} para cada uma), ` +
         `vencendo ${dataBR(v.vencimento)}` + (proxima ? `, próxima em ${mesPorExtenso(proxima)}.` : '.') +
-        (v.frequencia === 'anual' ? ` Provisão: <strong>${fmt(valor / 12)}/mês</strong>.` : '');
+        (v.frequencia === 'anual' ? ` Provisão: <strong>${fmt(valor / 12)}/mês</strong>.` : '') +
+        (v.tipo === 'Cartão' ? '<div style="margin-top:10px">' + previaMiniCartaoHTML(v, v.nome || 'Novo cartão') + '</div>' : '');
     },
     textoConfirmar: 'Adicionar',
     onConfirm: v => {
@@ -4092,7 +4364,7 @@ function abrirModalPgto(id, modo){
       : jaPago > 0 ? 'Já tem pagamento parcial registrado — este entra como complemento, total ou parcial.'
       : 'Quem pagou, quanto e quando. Pode pagar tudo de uma vez ou só uma parte agora.',
     icone: parcial ? 'ph-hand-coins' : 'ph-check-circle', largo: true,
-    infoHTML: `<div class="linha"><span>Valor da conta em ${mesPorExtenso(mes)}</span><strong>${fmt(previsto)}</strong></div>
+    infoHTML: `${f.tipo === 'Cartão' ? `<div class="cartao-identidade-linha" style="margin-bottom:10px">${miniCartaoHTML(f, 'md')}<div class="txt"><b>${escHtml(f.nome)}</b><br><span style="color:var(--text-muted);font-size:12.5px">${escHtml(resumoIdentidadeCartao(f))}</span></div></div>` : ''}<div class="linha"><span>Valor da conta em ${mesPorExtenso(mes)}</span><strong>${fmt(previsto)}</strong></div>
       <div class="linha"><span>Já pago${pagamentos.length ? ` (${pagamentos.length} pagamento(s))` : ''}</span><strong>${fmt(jaPago)}</strong></div>
       <div class="linha"><span>Falta pagar</span><strong>${fmt(restante)}</strong></div>
       ${jaPago > 0.005 ? `<div class="conta-progresso" style="max-width:none;margin-top:8px"><div style="width:${pctPago}%"></div></div>
@@ -4831,15 +5103,17 @@ function editarCartaoConfig(id){
   if(!f) return;
   abrirModal({
     titulo: f.nome,
-    subtitulo: 'Limite, fechamento e vencimento padrão deste cartão.',
+    subtitulo: 'Banco, bandeira, cor do mini cartão, limite, fechamento e vencimento padrão.',
     icone: 'ph-credit-card',
     campos: [
       { id: 'limite', label: 'Limite do cartão', tipo: 'valor', valor: f.limite || '', minimo: 0,
         ajuda: 'Alimenta a barra de uso na página Cartões. Em branco = não acompanhar.' },
       { id: 'diaFechamento', label: 'Dia de fechamento da fatura', tipo: 'numero', valor: f.diaFechamento || '', min: 1, max: 31 },
       { id: 'dia', label: 'Dia de vencimento padrão', tipo: 'numero', valor: f.dia || 10, min: 1, max: 31, obrigatorio: true,
-        ajuda: 'Vale para os meses sem vencimento ajustado manualmente.' }
+        ajuda: 'Vale para os meses sem vencimento ajustado manualmente.' },
+      ...camposIdentidadeCartao(f, () => true)
     ],
+    previaHTML: v => previaMiniCartaoHTML(v, f.nome),
     textoConfirmar: 'Salvar cartão',
     onConfirm: v => {
       const limite = parseValorInput(v.limite);
@@ -4847,6 +5121,7 @@ function editarCartaoConfig(id){
       const fech = parseInt(v.diaFechamento) || 0;
       if(fech >= 1 && fech <= 31) f.diaFechamento = fech; else delete f.diaFechamento;
       f.dia = Math.min(31, Math.max(1, parseInt(v.dia) || f.dia || 10));
+      f.cartaoVisual = identidadeDosValores(v, f.nome).cartaoVisual;
       save();
       toast(`"${f.nome}" atualizado.`, 'sucesso');
       return true;
@@ -5123,9 +5398,10 @@ function renderConfig(forcar){
   const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
   if($('cfgCartoesLista')) $('cfgCartoesLista').innerHTML = cartoes.length ? cartoes.map(f => `
     <div class="config-linha">
-      <div class="txt"><b>${escHtml(f.nome)}</b>
-        <span>${f.limite ? 'Limite ' + fmt(f.limite) : 'Sem limite cadastrado'}${f.diaFechamento ? ` · fecha dia ${f.diaFechamento}` : ''} · vence dia ${f.dia || '-'}</span></div>
-      <div class="controle"><button class="ghost sm" onclick="editarCartaoConfig('${f.id}')"><i class="ph ph-pencil-simple"></i> Editar</button></div>
+      <div class="cartao-identidade-linha" style="flex:1;min-width:240px">${miniCartaoHTML(f, 'md')}
+        <div class="txt"><b>${escHtml(f.nome)}</b>
+        <span>${escHtml(resumoIdentidadeCartao(f))}<br>${f.limite ? 'Limite ' + fmt(f.limite) : 'Sem limite cadastrado'}${f.diaFechamento ? ` · fecha dia ${f.diaFechamento}` : ''} · vence dia ${f.dia || '-'}</span></div></div>
+      <div class="controle"><button class="ghost sm" onclick="editarCartaoConfig('${f.id}')"><i class="ph ph-pencil-simple"></i> Editar cartão</button></div>
     </div>`).join('')
     : '<p class="empty">Nenhum cartão cadastrado. Adicione em Contas e Cartões.</p>';
   if($('cfgUltimaExportacao')) $('cfgUltimaExportacao').textContent = c.ultimaExportacao
@@ -5205,7 +5481,7 @@ function dadosChecklist(mes, hojeISO){
     const venc = vencimentoFixa(f, mes, m);
     const status = statusFixa(f, mes, m, hoje);
     return {
-      id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', venc, previsto, pago, restante,
+      id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', cartaoVisual: f.cartaoVisual, venc, previsto, pago, restante,
       status, pagamentos: getPagamentos(m, f.id),
       frequencia: labelFrequencia(f, mes),
       adiada: !!(m.adiadas && m.adiadas[f.id]),
@@ -5288,6 +5564,7 @@ function renderChecklist(mes){
         aria-label="${paga ? 'Desmarcar' : 'Marcar como paga'}: ${escHtml(i.nome)}"
         title="${paga ? 'Desmarcar pagamento' : parcial ? 'Pagar o restante ou mais um parcial' : 'Marcar como paga (total ou parcial)'}"
         onclick="alternarChecklist('${i.id}')">${paga ? '✓' : parcial ? '−' : ''}</button>
+      ${i.tipo === 'Cartão' ? miniCartaoHTML(i, 'sm') : ''}
       <div class="chk-main">
         <div class="chk-nome"><span>${escHtml(i.nome)}</span>
           <span class="badge ${i.tipo === 'Cartão' ? 'tipo-cartao' : 'tipo-conta'}">${escHtml(i.tipo)}</span>
@@ -5550,8 +5827,10 @@ async function desenharImagemChecklist(mes){
     else if(parcial){ ctx.moveTo(PAD + 48, ly + 38); ctx.lineTo(PAD + 68, ly + 38); }
     else { ctx.moveTo(PAD + 58, ly + 27); ctx.lineTo(PAD + 58, ly + 38); ctx.lineTo(PAD + 67, ly + 43); }
     ctx.stroke();
+    const xTextoChk = i.tipo === 'Cartão' ? PAD + 190 : PAD + 100;
+    if(i.tipo === 'Cartão') desenharMiniCartaoCanvas(ctx, i, PAD + 94, ly + 12, 82, 52, fonte, truncar);
     ctx.fillStyle = TEXTO; ctx.font = fonte(650, 30);
-    ctx.fillText(truncar(i.nome, 480), PAD + 100, ly + 36);
+    ctx.fillText(truncar(i.nome, i.tipo === 'Cartão' ? 390 : 480), xTextoChk, ly + 36);
     ctx.fillStyle = MUTED; ctx.font = fonte(500, 24);
     const quem = i.pagamentos.length === 1
       ? ` por ${i.pagamentos[0].quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(i.pagamentos[0].quem)}` : '';
@@ -5559,7 +5838,7 @@ async function desenharImagemChecklist(mes){
       ? `paga${quem}${i.pagamentos.length === 1 && i.pagamentos[0].data ? ' em ' + dataBR(i.pagamentos[0].data) : ''}`
       : parcial ? `parcial · pago ${fmt(i.pago)} de ${fmt(i.previsto)} · falta ${fmt(i.restante)}`
       : `${i.status === 'vencida' ? `vencida há ${i.diasAtraso} dia(s)` : 'pendente'} · vence ${dataBR(i.venc)}`;
-    ctx.fillText(truncar(sub, 640), PAD + 100, ly + 64);
+    ctx.fillText(truncar(sub, i.tipo === 'Cartão' ? 520 : 640), xTextoChk, ly + 64);
     ctx.textAlign = 'right'; ctx.font = fonte(750, 31); ctx.fillStyle = TEXTO;
     ctx.fillText(fmt(paga ? i.pago : i.restante), W - PAD - 150, ly + 48);
     ctx.font = fonte(700, 23); ctx.fillStyle = cor;
@@ -6477,14 +6756,16 @@ async function desenharImagemRelatorio(mes){
     else if(parcial){ ctx.moveTo(PAD + 48, ly + 32); ctx.lineTo(PAD + 68, ly + 32); }
     else { ctx.moveTo(PAD + 58, ly + 21); ctx.lineTo(PAD + 58, ly + 32); ctx.lineTo(PAD + 67, ly + 37); }
     ctx.stroke();
+    const xTextoRel = i.tipo === 'Cartão' ? PAD + 186 : PAD + 100;
+    if(i.tipo === 'Cartão') desenharMiniCartaoCanvas(ctx, i, PAD + 92, ly + 8, 80, 48, fonte, truncar);
     ctx.fillStyle = TEXTO; ctx.font = fonte(650, 30);
-    ctx.fillText(truncar(i.nome, 500), PAD + 100, ly + 30);
+    ctx.fillText(truncar(i.nome, i.tipo === 'Cartão' ? 400 : 500), xTextoRel, ly + 30);
     ctx.fillStyle = MUTED; ctx.font = fonte(500, 24);
     const sub = paga
       ? `paga${i.pagamentos.length === 1 && i.pagamentos[0].data ? ' em ' + dataBR(i.pagamentos[0].data) : ''}`
       : parcial ? `parcial · pago ${fmt(i.pago)} de ${fmt(i.previsto)} · falta ${fmt(i.restante)}`
       : `${i.status === 'vencida' ? 'vencida' : 'pendente'} · vence ${dataBR(i.venc)}`;
-    ctx.fillText(truncar(sub, 640), PAD + 100, ly + 58);
+    ctx.fillText(truncar(sub, i.tipo === 'Cartão' ? 520 : 640), xTextoRel, ly + 58);
     ctx.textAlign = 'right'; ctx.font = fonte(750, 31); ctx.fillStyle = TEXTO;
     ctx.fillText(fmt(paga ? i.pago : i.restante), W - PAD - 150, ly + 42);
     ctx.font = fonte(700, 23); ctx.fillStyle = cor;
@@ -6562,7 +6843,7 @@ function gerarRelatorio() {
       : pago > 0.005 ? ['parcial', 'Parcial'] : ['pendente', 'Pendente'];
     if(f.tipo === 'Cartão'){ totalCartoes += previsto; pagoCartoes += pago; }
     else { totalContas += previsto; pagoContas += pago; }
-    return { nome: f.nome, tipo: f.tipo, frequencia: labelFrequencia(f, mes),
+    return { nome: f.nome, tipo: f.tipo, cartaoVisual: f.cartaoVisual, frequencia: labelFrequencia(f, mes),
       venc, previsto, pago, restante, status };
   }).sort((a, b) => a.venc.localeCompare(b.venc) || a.nome.localeCompare(b.nome));
 
@@ -6627,7 +6908,7 @@ function gerarRelatorio() {
     || '<tr><td class="vazio" colspan="4">Nenhum pagamento registrado neste mês.</td></tr>';
 
   const linhasItens = itensMes.map(c => `<tr>
-      <td><strong>${escHtml(c.nome)}${c.frequencia ? ` (${escHtml(c.frequencia)})` : ''}</strong></td>
+      <td><span class="cartao-tabela-identidade">${c.tipo === 'Cartão' ? miniCartaoHTML(c, 'sm') : ''}<strong>${escHtml(c.nome)}${c.frequencia ? ` (${escHtml(c.frequencia)})` : ''}</strong></span></td>
       <td class="centro">${escHtml(c.tipo || 'Conta')}</td>
       <td class="centro">${dataBR(c.venc)}</td>
       <td class="centro"><span class="pdf-badge ${c.status[0]}">${c.status[1]}</span></td>
@@ -6889,19 +7170,20 @@ function renderCartoes(mes){
   const mCartoes = getMes(mes);
   const cartoesCadastrados = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
   if($('cartoesLimites')) $('cartoesLimites').innerHTML = cartoesCadastrados.length
-    ? cartoesCadastrados.map(f => {
+    ? '<div class="cartoes-grade">' + cartoesCadastrados.map(f => {
         const faturaMes = getValorFixa(f, mCartoes, mes);
         const pctUso = f.limite ? faturaMes / f.limite * 100 : null;
-        return `<div class="lista-item" style="align-items:flex-start">
-          <div class="conta-avatar cartao"><i class="ph-fill ph-credit-card"></i></div>
+        return `<div class="cartao-limite-card">
+          ${miniCartaoHTML(f, 'lg')}
           <div class="info"><b>${escHtml(nomeCartaoExibicao(f.nome))}</b>
+            <span>${escHtml(resumoIdentidadeCartao(f))}</span>
             <span>Fatura prevista ${fmt(faturaMes)} · vence dia ${f.dia || '-'}${f.diaFechamento ? ` · fecha dia ${f.diaFechamento}` : ''}${f.limite ? ` · limite ${fmt(f.limite)}` : ' · sem limite cadastrado'}</span>
             ${pctUso !== null ? `<div class="limite-barra"><div class="${pctUso >= 100 ? 'estourado' : pctUso >= 80 ? 'alto' : ''}" style="width:${Math.min(100, pctUso)}%"></div></div>
             <span>${Math.round(pctUso)}% do limite${pctUso >= 100 ? ' — fatura acima do limite!' : pctUso >= 80 ? ' — perto do limite' : ''} · livre: ${fmt(Math.max(0, f.limite - faturaMes))}</span>` : ''}
           </div>
-          <button class="icon-btn" title="Editar limite e fechamento" aria-label="Editar ${escHtml(f.nome)}" onclick="editarCartaoConfig('${f.id}')"><i class="ph ph-pencil-simple"></i></button>
+          <button class="icon-btn" title="Editar banco, bandeira, cor, limite e fechamento" aria-label="Editar ${escHtml(f.nome)}" onclick="editarCartaoConfig('${f.id}')"><i class="ph ph-pencil-simple"></i></button>
         </div>`;
-      }).join('')
+      }).join('') + '</div>'
     : '<p class="empty">Nenhum cartão cadastrado. Adicione em Contas e Cartões.</p>';
   if(!an.itens.length){
     const faturasPrevistas = cartoesCadastrados
@@ -6931,7 +7213,8 @@ function renderCartoes(mes){
   $('cartoesResumo').innerHTML = `
     <div class="pago-grid">
       <div class="pago-card"><span class="lbl">Total detalhado nos cartões</span><span class="val">${fmt(an.total)}</span></div>
-      ${cartoes.map(([nome, valor]) => `<div class="pago-card casa"><span class="lbl">${escHtml(nome)}</span><span class="val">${fmt(valor)}</span></div>`).join('')}
+      ${cartoes.map(([nome, valor]) => { const fc = cartoesCadastrados.find(x => nomeCartaoExibicao(x.nome) === nome);
+        return `<div class="pago-card casa"><span class="cartao-resumo-identidade">${fc ? miniCartaoHTML(fc, 'sm') : ''}<span class="lbl">${escHtml(nome)}</span></span><span class="val">${fmt(valor)}</span></div>`; }).join('')}
       ${an.parcelasFuturasTotal > 0 ? `<div class="pago-card"><span class="lbl">Parcelas futuras (previsão)</span><span class="val neg">${fmt(an.parcelasFuturasTotal)}</span><span class="sub">estimativa repetindo a parcela atual; a fatura real pode variar</span></div>` : ''}
     </div>
     <p style="font-size:13px;margin:0"><strong>Maiores gastos:</strong>
@@ -6951,7 +7234,7 @@ function renderCartoes(mes){
   $('cartoesItensBody').innerHTML = an.itens.map(i => `<tr>
       <td>${i.data ? i.data.split('-').reverse().join('/') : '-'}</td>
       <td>${escHtml(i.desc)}${i.origem === 'manual' ? ' <span class="badge cat">manual</span>' : ''}</td>
-      <td>${escHtml(i.cartao)}</td><td>${escHtml(i.categoria)}</td>
+      <td><span class="cartao-tabela-identidade">${(() => { const fc = state.fixas.find(x => String(x.id) === String(i.cartaoId)); return fc ? miniCartaoHTML(fc, 'sm') : ''; })()}<span>${escHtml(i.cartao)}</span></span></td><td>${escHtml(i.categoria)}</td>
       <td>${i.parcelaTotal ? i.parcelaAtual + '/' + i.parcelaTotal : '-'}</td>
       <td class="${i.valor < 0 ? 'pos' : 'neg'}">${fmt(i.valor)}</td></tr>`).join('');
   $('cartoesManuaisAviso').textContent = an.manuaisIgnorados.length
@@ -7180,7 +7463,7 @@ function dashboardResumo(mes, hojeISO){
   const despesasPrevistas = rel.previsto + gastoCasaOutros + gastoVanny + gastoTami;
   const hoje = hojeISO || ymd(new Date());
   const proximos = fixasDoMes(mes, m)
-    .map(f => ({ id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', vencimento: vencimentoFixa(f, mes, m),
+    .map(f => ({ id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', cartaoVisual: f.cartaoVisual, vencimento: vencimentoFixa(f, mes, m),
       restante: restanteFixa(f, mes, m), previsto: getValorFixa(f, m, mes), pago: totalPagoFixa(m, f.id) }))
     .filter(x => x.restante > 0.005)
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
@@ -7333,6 +7616,7 @@ function renderDashboard(mes){
   $('dashVencimentos').innerHTML = d.proximos.length ? d.proximos.slice(0, 6).map(x => `
     <div class="timeline-item ${x.vencido ? 'vencido' : ''}">
       <div class="timeline-data"><b>${x.vencimento.slice(8, 10)}</b><span>${MESES_NOME[Number(x.vencimento.slice(5, 7)) - 1].slice(0, 3)}</span></div>
+      ${x.tipo === 'Cartão' ? miniCartaoHTML(state.fixas.find(f => String(f.id) === String(x.id)) || x, 'sm') : ''}
       <div class="timeline-info"><b title="${escHtml(x.nome)}">${escHtml(x.nome)}</b>
         <span>${x.vencido ? `vencido há ${Math.abs(x.dias)} dia(s)` : x.dias === 0 ? 'vence hoje' : x.dias === 1 ? 'vence amanhã' : `vence em ${x.dias} dias`} · ${escHtml(x.tipo)}${x.pago > 0.005 ? ` · parcial: pago ${fmt(x.pago)} de ${fmt(x.previsto)} · falta ${fmt(x.restante)}` : ''}</span></div>
       <span class="timeline-valor">${fmt(x.restante)}</span>
@@ -7723,7 +8007,7 @@ function renderFixas(mes){
       ? pagamentos.map(pg => `${avatarHTML(pg.quem, 20)} ${escHtml(pg.quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(pg.quem))} ${fmt(pg.valor)}${pg.data ? ' · ' + dataBR(pg.data) : ''}`).join('<br>')
       : '';
     return `<div class="conta-row ${st === 'vencida' ? 'vencida' : ''} ${st === 'paga' ? 'paga' : ''}">
-      <div class="conta-avatar ${ehCartao ? 'cartao' : 'conta'}"><i class="ph-fill ${ehCartao ? 'ph-credit-card' : 'ph-receipt'}"></i></div>
+      ${ehCartao ? miniCartaoHTML(f, 'sm') : '<div class="conta-avatar conta"><i class="ph-fill ph-receipt"></i></div>'}
       <div class="conta-main">
         <div class="conta-nome">${escHtml(f.nome)}
           <span class="badge ${ehCartao ? 'tipo-cartao' : 'tipo-conta'}">${f.tipo || 'Conta'}</span>
@@ -7733,6 +8017,7 @@ function renderFixas(mes){
         <div class="conta-meta">
           <span>Vence <b>${dataBR(venc)}</b>${diffDias > 1 && st !== 'paga' ? ` (em ${diffDias} dias)` : ''}</span>
           ${editado ? '<span title="Valor ajustado só neste mês">valor ajustado neste mês</span>' : ''}
+          ${ehCartao ? `<span>${escHtml(resumoIdentidadeCartao(f))}</span>` : ''}
           ${ehCartao && f.limite ? `<span>Limite <b>${fmt(f.limite)}</b></span>` : ''}
         </div>
         ${pagoTotal > 0 ? `<div class="conta-progresso"><div style="width:${pctPago}%"></div></div>` : ''}

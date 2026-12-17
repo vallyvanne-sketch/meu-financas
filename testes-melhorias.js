@@ -109,7 +109,9 @@ function criarAmbiente() {
       aplicarRotaHash, irParaAba, compartilharTexto,
       planoImagemChecklist, desenharImagemChecklist, compartilharChecklistImagem, compartilharImagemCanvas,
       categoriasDetalhadas, analiseEconomia, renderEconomia, textoEconomia, desenharImagemEconomia,
-      compartilharEconomiaImagem, compartilharEconomiaTexto, copiarEconomiaTexto
+      compartilharEconomiaImagem, compartilharEconomiaTexto, copiarEconomiaTexto,
+      identidadeCartao, miniCartaoHTML, detectarBancoCartao, rotuloCartaoSelect, resumoIdentidadeCartao,
+      renderCartoes, atualizarVisualFaturaCartao, desenharMiniCartaoCanvas
     };`;
   vm.runInContext(script + hooks, sandbox, { filename: 'index-script.js' });
   return sandbox;
@@ -1567,6 +1569,132 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(t.modalAtual.valores.valor, 110, 'parcial: atalho total restante = 110');
   t.fecharModalSistema();
   ok(!html.includes('transfere'), 'parcial: nenhuma tela menciona transferencia entre elas (40)');
+
+
+  console.log('\n[41] Identidade visual do cartão: mini cartão desenhado por banco/bandeira');
+  const estadoCartoes = () => ({
+    cfg: { comprasCartaoNaFatura: false },
+    fixas: [
+      { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 1085.61, dia: 8, startMonth: '2026-11', limite: 3000,
+        cartaoVisual: { banco: 'neon', bandeira: 'mastercard', cor: 'automatica', ultimos4: '1234', titular: 'Vanny' } },
+      { id: 'santander', nome: 'Fatura Santander', tipo: 'Cartão', valor: 812.55, dia: 10, startMonth: '2026-11' },
+      { id: 'afinz', nome: 'Fatura Afinz', tipo: 'Cartão', valor: 772.40, dia: 11, startMonth: '2026-11' },
+      { id: 'digio', nome: 'Fatura Digio', tipo: 'Cartão', valor: 204.33, dia: 11, startMonth: '2026-11' },
+      { id: 'mpv', nome: 'Fatura Mercado Pago (Vanny)', tipo: 'Cartão', valor: 863.86, dia: 7, startMonth: '2026-11' },
+      { id: 'mpt', nome: 'Fatura Mercado Pago (Tami)', tipo: 'Cartão', valor: 639.73, dia: 15, startMonth: '2026-11' },
+      { id: 'energia', nome: 'Energia', tipo: 'Conta', valor: 472.14, dia: 20, startMonth: '2026-11' }
+    ],
+    dividas: [], metas: [], emprestimos: [], terceiros: [],
+    meses: { '2026-12': { salarios: { eu: 3000, esp: 4000 }, extras: [], ifood: [], outros: [], pessoais: [],
+      fixasPago: { neon: { pagamentos: [{ valor: 1085.61, data: '2026-12-08', quem: 'Vanny' }], valor: 1085.61 } },
+      adiadas: {}, puladas: {}, vencimentos: {}, ocultas: {}, valoresFixos: {},
+      faturas: { neon: { total: 1085.61, itens: [{ data: '2026-12-02', desc: 'Mercado Central', valor: 500 }] } } } }
+  });
+  // Detecção automática pelo nome, sem inventar bandeira/final
+  eq(t.detectarBancoCartao('Fatura NEON'), 'neon', 'cartao visual: NEON detectado pelo nome');
+  eq(t.detectarBancoCartao('Fatura Santander'), 'santander', 'cartao visual: Santander detectado pelo nome');
+  eq(t.detectarBancoCartao('Fatura Afinz'), 'afinz', 'cartao visual: Afinz detectado pelo nome');
+  eq(t.detectarBancoCartao('Fatura Digio'), 'digio', 'cartao visual: Digio detectado pelo nome');
+  eq(t.detectarBancoCartao('Fatura Mercado Pago (Tami)'), 'mercado-pago', 'cartao visual: Mercado Pago detectado pelo nome');
+  eq(t.detectarBancoCartao('Fatura Nubank'), 'nubank', 'cartao visual: Nubank detectado pelo nome');
+  eq(t.detectarBancoCartao('Fatura Shopee'), 'shopee', 'cartao visual: Shopee detectado pelo nome');
+  t.state = estadoCartoes(); el('mes').value = '2026-12'; t.render();
+  const idSantander = t.identidadeCartao(fixa('santander'));
+  eq(idSantander.bancoNome, 'Santander', 'cartao visual: banco exibido sem editar');
+  eq(idSantander.bandeira, '', 'cartao visual: bandeira nao inventada antes de escolher');
+  eq(idSantander.ultimos4, '', 'cartao visual: final nao inventado antes de informar');
+  eq(t.identidadeCartao(fixa('mpv')).titular, 'Vanny', 'cartao visual: titular Vanny pelo nome');
+  eq(t.identidadeCartao(fixa('mpt')).titular, 'Tami', 'cartao visual: titular Tami pelo nome');
+  const miniNeon = t.miniCartaoHTML(fixa('neon'), 'lg');
+  ok(miniNeon.includes('mini-cartao lg') && miniNeon.includes('Neon') && miniCartaoTemMastercard(miniNeon), 'cartao visual: mini grande com banco e circulos Mastercard');
+  function miniCartaoTemMastercard(htmlMini){ return htmlMini.includes('mc-mastercard') && (htmlMini.match(/<i><\/i>/g) || []).length === 2; }
+  ok(miniNeon.includes('•••• 1234') && miniNeon.includes('mc-chip'), 'cartao visual: chip e final 1234 no desenho');
+  ok(t.miniCartaoHTML({ nome: 'Fatura X', cartaoVisual: { banco: 'itau', bandeira: 'visa', cor: 'preto', ultimos4: '9876', titular: 'Tami' } }, 'md').includes('VISA'),
+     'cartao visual: bandeira Visa legivel');
+  ok(!miniNeon.includes('<img'), 'cartao visual: desenho sem foto/logo oficial copiado');
+  ok(t.rotuloCartaoSelect(fixa('neon')).includes('Mastercard') && t.rotuloCartaoSelect(fixa('neon')).includes('final 1234'),
+     'cartao visual: seletor mostra bandeira e final');
+  // Onde aparece
+  ok(el('fixasBody').innerHTML.includes('mini-cartao sm') && el('fixasBody').innerHTML.includes('Santander'),
+     'cartao visual: Contas e Cartoes com mini cartao');
+  t.renderChecklist('2026-12');
+  ok(el('checklistLista').innerHTML.includes('mini-cartao sm') && el('checklistLista').innerHTML.includes('Mercado Pago'),
+     'cartao visual: Checklist com mini cartao');
+  t.renderCartoes('2026-12');
+  ok(el('cartoesLimites').innerHTML.includes('mini-cartao lg') && el('cartoesLimites').innerHTML.includes('Afinz') && el('cartoesLimites').innerHTML.includes('Digio'),
+     'cartao visual: pagina Cartoes com mini cartoes grandes dos bancos dela');
+  ok(el('cartoesResumo').innerHTML.includes('mini-cartao sm'), 'cartao visual: resumo por cartao com mini');
+  ok(el('cartoesItensBody').innerHTML.includes('mini-cartao sm'), 'cartao visual: tabela de gastos com mini');
+  t.renderConfig(true);
+  ok(el('cfgCartoesLista').innerHTML.includes('mini-cartao md') && el('cfgCartoesLista').innerHTML.includes('Editar cartão'),
+     'cartao visual: Configuracoes com mini e editar');
+  t.abrirModalPgto('santander', 'total');
+  ok(el('modal-root').innerHTML.includes('mini-cartao md') && el('modal-root').innerHTML.includes('Santander'),
+     'cartao visual: modal pagar com mini cartao');
+  t.fecharModalSistema();
+  ok(el('faturaCartao').innerHTML.includes('Mastercard') || el('lcCartao').innerHTML.includes('Mastercard'),
+     'cartao visual: seletores de cartao/fatura com identidade no rotulo');
+  // Editar em Configurações: campos, prévia e persistência
+  t.editarCartaoConfig('santander');
+  const camposCfg = t.modalAtual.campos.map(c => c.id);
+  ok(['bancoCartao','bandeiraCartao','corCartao','ultimos4Cartao','titularCartao'].every(id => camposCfg.includes(id)),
+     'cartao visual: editar tem banco, bandeira, cor, ultimos 4 e titular');
+  const opcoesBanco = t.modalAtual.campos.find(c => c.id === 'bancoCartao').opcoes.map(o => o.label).join('|');
+  ok(['Mercado Pago','Santander','Neon','Afinz','Digio','Nubank','Itaú','Bradesco','Banco do Brasil','Caixa','Inter','C6 Bank','PicPay','Shopee'].every(b => opcoesBanco.includes(b)),
+     'cartao visual: select com bancos dela e comuns no Brasil');
+  const opcoesBandeira = t.modalAtual.campos.find(c => c.id === 'bandeiraCartao').opcoes.map(o => o.label).join('|');
+  ok(['Mastercard','Visa','Elo','American Express','Hipercard'].every(b => opcoesBandeira.includes(b)),
+     'cartao visual: select de bandeiras');
+  t.modalCampo('bandeiraCartao', 'visa');
+  t.modalCampo('corCartao', 'preto');
+  t.modalCampo('ultimos4Cartao', '4321', true);
+  t.modalEscolher('titularCartao', 'Tami');
+  ok(el('modal-root').innerHTML.includes('Prévia do mini cartão') && el('modal-root').innerHTML.includes('VISA') && el('modal-root').innerHTML.includes('•••• 4321'),
+     'cartao visual: previa ao vivo na edicao');
+  eq(t.confirmarModalAtual(), true, 'cartao visual: salvar edicao em Configuracoes');
+  eq(fixa('santander').cartaoVisual.bandeira, 'visa', 'cartao visual: bandeira persistida na fixa');
+  eq(fixa('santander').cartaoVisual.ultimos4, '4321', 'cartao visual: ultimos 4 persistidos');
+  eq(fixa('santander').cartaoVisual.titular, 'Tami', 'cartao visual: titular persistido');
+  ok(JSON.parse(sb.__storage.financas_local).fixas.find(f => f.id === 'santander').cartaoVisual.cor === 'preto',
+     'cartao visual: cor salva no estado local/sincronizavel');
+  // Segurança: número completo recusado
+  t.editarCartaoConfig('digio');
+  t.modalCampo('ultimos4Cartao', '1234567812345678', true);
+  eq(t.confirmarModalAtual(), false, 'cartao visual: numero completo recusado');
+  ok(el('modal-root').innerHTML.includes('nunca o número completo'), 'cartao visual: aviso para nunca digitar numero completo/CVV');
+  eq(fixa('digio').cartaoVisual, undefined, 'cartao visual: nada gravado com numero completo');
+  t.fecharModalSistema();
+  // Editar fatura/cartão pelo modal de conta também grava identidade
+  t.abrirModalEditarFixa('afinz');
+  ok(t.modalAtual.campos.some(c => c.id === 'bancoCartao'), 'cartao visual: editar conta/cartao tem identidade');
+  t.modalCampo('bandeiraCartao', 'elo');
+  t.modalCampo('ultimos4Cartao', '7777', true);
+  eq(t.confirmarModalAtual(), true, 'cartao visual: salvar pelo editar conta');
+  eq(fixa('afinz').cartaoVisual.bandeira, 'elo', 'cartao visual: Elo persistida pelo editar conta');
+  // Backup novo inclui; backup antigo sem identidade abre e detecta pelo nome
+  const backupNovo = t.exportarBackup();
+  ok(backupNovo.includes('cartaoVisual') && backupNovo.includes('4321'), 'cartao visual: backup inclui identidade');
+  t.state = estadoBase(); el('mes').value = '2026-12';
+  eq(t.importarBackupJSON(JSON.stringify(estadoBase())), true, 'cartao visual: backup antigo abre confirmacao');
+  eq(t.confirmarModalAtual(), true, 'cartao visual: backup antigo importa normal');
+  t.render();
+  ok(el('fixasBody').innerHTML.includes('mini-cartao sm') && el('fixasBody').innerHTML.includes('Neon'),
+     'cartao visual: backup antigo ganha mini pelo nome sem editar');
+  // Imagens compartilháveis desenham o mini cartão
+  t.state = estadoCartoes(); el('mes').value = '2026-12'; t.render();
+  sb.__textosCanvas.length = 0;
+  await t.desenharImagemChecklist('2026-12');
+  const canvasChkCartao = sb.__textosCanvas.join(' | ');
+  ok(canvasChkCartao.includes('Neon') && canvasChkCartao.includes('Mastercard') && canvasChkCartao.includes('•••• 1234'),
+     'cartao visual: imagem do checklist desenha mini cartao');
+  sb.__textosCanvas.length = 0;
+  await t.desenharImagemRelatorio('2026-12');
+  const canvasRelCartao = sb.__textosCanvas.join(' | ');
+  ok(canvasRelCartao.includes('Neon') && canvasRelCartao.includes('Mastercard'),
+     'cartao visual: imagem do relatorio desenha mini cartao');
+  const pdfCartao = t.gerarRelatorio();
+  ok(pdfCartao.includes('mini-cartao sm') && pdfCartao.includes('Neon'), 'cartao visual: PDF com mini cartao sem poluir');
+  ok(!html.includes('transfere'), 'cartao visual: nenhuma tela menciona transferencia entre elas (41)');
 
   // Totais conhecidos intactos depois de tudo
   t.state = estadoPrint();
