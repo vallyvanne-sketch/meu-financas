@@ -2255,6 +2255,37 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(fatCabJunto.itens.length, 5, 'cabecalho junto repetido nao triplica gasto');
   perto(fatCabJunto.somaItens, 300.10, 'cabecalho junto repetido nao infla a soma');
 
+
+  console.log('\n[47] Onde economizar enquadrado (colunas, sem órfão nem buraco)');
+  t.state = estadoPrintCartao();
+  t.state.meses['2026-12'].salarios = { eu: 1000, esp: 1000 };
+  el('mes').value = '2026-12'; t.render();
+  const eco47 = el('economiaConteudo').innerHTML;
+  ok(eco47.includes('eco-cols') && eco47.includes('eco-card-categorias') &&
+     eco47.includes('eco-card-cartoes') && eco47.includes('eco-card-comprometido') &&
+     eco47.includes('eco-card-recorrentes') && eco47.includes('eco-card-subiu'),
+     'economia grade: cards de analise em colunas independentes');
+  ok(!eco47.includes('eco-grid'), 'economia grade: grade auto-fit antiga (card orfao) removida');
+  ok(eco47.includes('eco-dicas-grid'), 'economia grade: dicas em grade, nao coluna unica largura total');
+  ok(html.includes('.eco-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))'),
+     'economia grade: 3 colunas independentes no desktop');
+  ok(html.includes('.eco-dicas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'),
+     'economia grade: dicas em 2 colunas no desktop');
+  ok(html.includes('.eco-card-categorias .categorias-cartao{grid-template-columns:minmax(0,1fr)'),
+     'economia grade: rosca empilhada sobre a legenda na coluna');
+  ok(html.includes('.eco-passo .eco-tag{display:inline-flex;flex:none}'),
+     'economia grade: selo simulacao na largura do texto, sem esticar');
+  ok(html.includes('.eco-sim{flex:1 1 178px'),
+     'economia grade: simulacoes preenchem a linha sem vazio desigual');
+  ok(eco47.includes('eco-meta-barra') && !eco47.includes('Math.max(2'),
+     'economia grade: meta em 0% sem preenchimento verde');
+  ok(html.includes('#panel-lancamentos table{white-space:normal}'),
+     'varredura: tabela de Lancamentos nao vaza do card no desktop');
+  const an47 = t.analiseEconomia('2026-12');
+  ok(an47.diagnostico.faltaCobrir > 0 && an47.planoFecharMes.length >= 2,
+     'economia grade: diagnostico e plano intactos apos o rearranjo');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (47)');
+
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error('ERRO NOS TESTES ASSÍNCRONOS', e); process.exit(1); });

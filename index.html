@@ -1439,6 +1439,118 @@ html,body{overflow-x:clip}
   .dash-card-venc .timeline-data{width:40px}
   .dash-card-venc .timeline-titulo .mini-cartao.sm{display:none}
 }
+
+/* ===== Onde economizar enquadrado (desktop e mobile) =====
+   Defeitos vistos no PC: rosca+legenda espremidas numa coluna de
+   ~320px (nome da categoria sumia), card órfão com ~630px vazios
+   ao lado, selo "simulação" esticado em barra, dicas em coluna
+   única de ~930px, simulações com vazios desiguais e subtítulo
+   quebrando na metade do card. Mesmo padrão do Dashboard:
+   colunas independentes, sem buraco, sem órfão, sem overflow. */
+#panel-economia .page-head p{max-width:880px}
+#panel-economia .card-sub{max-width:880px}
+.eco-hero p{max-width:880px}
+.eco-hero-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.eco-acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.eco-acoes button{min-height:44px;justify-content:center}
+/* Plano: selo na largura do texto (o span do passo é block e
+   esticava o selo), passos em 2 colunas no desktop largo. */
+.eco-passo b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.eco-passo .eco-tag{display:inline-flex;flex:none}
+@media(min-width:1181px){
+  .eco-plano{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  .eco-passo{padding:13px 0}
+}
+/* Feira: 4 itens iguais, rótulo numa linha e descrições alinhadas. */
+.eco-feira{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.eco-feira .item{display:flex;flex-direction:column}
+.eco-feira .lbl{min-height:26px;line-height:1.3}
+.eco-feira .sub{margin-top:auto;padding-top:6px}
+/* Dicas: grade de 2 colunas, selo colado no título. */
+.eco-dicas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-items:stretch}
+.eco-dicas-grid .eco-dica{margin-bottom:0;height:100%}
+@media(min-width:861px){.eco-dicas-grid .eco-dica:last-child:nth-child(odd){grid-column:1/-1}}
+.eco-dica-topo{flex-wrap:nowrap}
+.eco-dica-topo h3{flex:1;min-width:0}
+.eco-dica .eco-tags{flex:none;justify-content:flex-end}
+/* Cards de análise: 3 colunas independentes que empilham os
+   próprios cards (categorias | cartões+subiu | recorrentes+
+   comprometido), sem linha ditada pelo card mais alto. */
+.eco-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;margin-bottom:18px}
+.eco-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.eco-cols .card{margin-bottom:0;min-width:0;padding:20px 18px}
+.eco-cols .card h2{font-size:16px;line-height:1.3}
+.eco-cols .eco-linha{padding:8px 0;font-size:12.5px}
+.eco-cols .eco-linha .info span{font-size:11px}
+.eco-cols .eco-linha .valor{font-size:12.5px}
+/* Maiores categorias na coluna: rosca empilhada sobre a legenda,
+   nome/valor/percentual inteiros, texto central dentro do furo. */
+.eco-card-categorias .categorias-cartao{grid-template-columns:minmax(0,1fr);gap:15px;align-items:start}
+.eco-card-categorias .categoria-donut{width:146px;height:146px}
+.eco-card-categorias .categoria-donut-inner{width:118px;height:118px;padding:8px}
+.eco-card-categorias .categoria-donut-inner span{font-size:8.5px;letter-spacing:.04em;white-space:nowrap}
+.eco-card-categorias .categoria-donut-inner b{font-size:14.5px;line-height:1.16;overflow-wrap:break-word;max-width:100%}
+.eco-card-categorias .categoria-donut-inner small{white-space:nowrap;font-size:10.5px}
+.eco-card-categorias .categoria-linha{grid-template-columns:34px minmax(0,1fr) auto;gap:9px;padding:7px 10px}
+.eco-card-categorias .categoria-linha .gasto-icone{width:34px;height:34px}
+.eco-card-categorias .categoria-linha .nome{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+.eco-card-categorias .categoria-linha .valor{white-space:nowrap}
+/* Simulações: cards preenchem a linha inteira, sem vazio desigual;
+   meta em 0% fica com a trilha vazia (sem verde). */
+.eco-card-simulacoes{margin-top:0}
+.eco-simulacao{display:flex;flex-wrap:wrap}
+.eco-sim{flex:1 1 178px;display:flex;flex-direction:column}
+.eco-sim .lbl{min-height:30px}
+.eco-sim strong{margin-top:auto;padding-top:6px}
+.eco-meta-barra{height:10px}
+@media(max-width:1180px) and (min-width:861px){
+  .eco-cols{display:flex;flex-direction:column;gap:16px}
+  .eco-col{display:contents}
+  .eco-cols .card{width:100%}
+  .eco-card-categorias{order:1}.eco-card-cartoes{order:2}.eco-card-subiu{order:3}
+  .eco-card-recorrentes{order:4}.eco-card-comprometido{order:5}
+  .eco-card-categorias .categorias-cartao{grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:center}
+  .eco-card-categorias .categoria-donut{width:176px;height:176px}
+  .eco-card-categorias .categoria-donut-inner{width:124px;height:124px}
+  .eco-feira{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eco-feira .lbl{white-space:normal}
+}
+@media(max-width:860px){
+  .eco-hero-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eco-acoes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eco-acoes button:last-child{grid-column:1/-1}
+  .eco-dicas-grid{grid-template-columns:minmax(0,1fr)}
+  .eco-dica-topo{flex-wrap:wrap}
+  .eco-cols{display:flex;flex-direction:column;gap:14px;margin-bottom:18px}
+  .eco-col{display:contents}
+  .eco-cols .card{width:100%;margin-bottom:0}
+  .eco-card-categorias{order:1}.eco-card-cartoes{order:2}.eco-card-subiu{order:3}
+  .eco-card-recorrentes{order:4}.eco-card-comprometido{order:5}
+  .eco-feira{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eco-feira .lbl{white-space:normal}
+  .eco-sim{flex:1 1 150px}
+}
+@media(max-width:400px){
+  .eco-hero-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eco-hero-item{padding:10px 11px}
+  .eco-hero-item .lbl{font-size:9.5px}
+  .eco-hero-item strong{font-size:16px}
+  .eco-feira{grid-template-columns:minmax(0,1fr)}
+}
+/* Lançamentos desktop: a tabela vazava ~320px do card e escondia
+   as ações atrás de rolagem horizontal interna. Agora quebra o
+   texto das colunas e os botões ficam inteiros dentro do card. */
+@media(min-width:861px){
+  #panel-lancamentos table{white-space:normal}
+  #panel-lancamentos th,#panel-lancamentos td{padding:10px 8px;overflow-wrap:break-word;font-size:12.5px}
+  #panel-lancamentos td:nth-child(1){white-space:nowrap}
+  #panel-lancamentos td:nth-child(2){min-width:128px}
+  #panel-lancamentos td:nth-child(4){white-space:nowrap}
+  #panel-lancamentos td:nth-child(8),#panel-lancamentos th:nth-child(8){white-space:nowrap}
+  #panel-lancamentos .row-actions{flex-wrap:wrap;justify-content:flex-end;min-width:224px}
+  #panel-lancamentos .row-actions button{white-space:nowrap;padding:6px 8px;font-size:12px}
+}
+
 @media print {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { background: #fff !important; color: #17203a !important; margin: 0; padding: 0; }
@@ -7499,7 +7611,7 @@ function renderEconomia(mes){
       <div class="card-head"><div>
         <h2><i class="ph-fill ph-lightbulb"></i> Dicas para vocês, em ordem de impacto</h2>
         <p class="card-sub">Cada dica cita o número que a gerou. Impacto é estimativa mensal a partir do gasto real — simulação, não promessa.</p></div></div>
-      ${an.dicas.length ? an.dicas.map(d => `
+      ${an.dicas.length ? `<div class="eco-dicas-grid">${an.dicas.map(d => `
         <div class="eco-dica ${d.nivel}">
           <div class="eco-dica-topo"><h3>${escHtml(d.titulo)}</h3>
             <div class="eco-tags">
@@ -7508,16 +7620,19 @@ function renderEconomia(mes){
             </div></div>
           <p><b>${escHtml(d.porque)}</b></p>
           <p>${escHtml(d.acao)}</p>
-        </div>`).join('')
+        </div>`).join('')}</div>`
         : '<p class="empty">Sem dado suficiente para dica honesta neste mês. Lancem receitas, contas e o detalhe das faturas que a análise aparece aqui.</p>'}
     </div>
-    <div class="eco-grid">
-      <div class="card">
+    <div class="eco-cols">
+     <div class="eco-col">
+      <div class="card eco-card-categorias">
         <h2><i class="ph-fill ph-chart-pie-slice"></i> Maiores categorias</h2>
         ${categoriasHTML}
         ${an.cats.ordenadas.length >= 3 ? `<p class="card-sub" style="margin-top:10px">Concentração: as 3 maiores categorias somam ${Math.round(an.concentracao.top3CategoriasPct)}% do gasto detalhado.</p>` : ''}
       </div>
-      <div class="card">
+     </div>
+     <div class="eco-col">
+      <div class="card eco-card-cartoes">
         <h2><i class="ph-fill ph-credit-card"></i> Cartões e maiores contas</h2>
         ${an.cartoesPrevistos.length ? an.cartoesPrevistos.map(f =>
           linha(f.nome, f.limite ? `limite ${fmt(f.limite)} · ${Math.round(f.valor / f.limite * 100)}% do limite` : 'fatura prevista',
@@ -7527,7 +7642,23 @@ function renderEconomia(mes){
           linha(c.nome, `${c.tipo} · ${c.status === 'paga' ? 'paga' : 'falta ' + fmt(c.restante)}`,
             fmt(c.valor), Math.round(c.pct) + '% do previsto')).join('') : ''}
       </div>
-      <div class="card">
+      <div class="card eco-card-comprometido">
+        <h2><i class="ph-fill ph-lock"></i> Já comprometido</h2>
+        ${linha('Parcelas de cartão (previsão)', an.parcelas.qtdCartao ? `${an.parcelas.qtdCartao} compra(s) · ${fmt(an.parcelas.mensalCartao)}/mês` : 'nenhuma detectada', fmt(an.parcelas.futuroCartao), 'futuro estimado')}
+        ${linha('Contas parceladas', an.parcelas.fixas.length ? an.parcelas.fixas.map(f => `${f.nome} ${f.atual}/${f.total}`).join(' · ') : 'nenhuma', fmt(an.parcelas.futuroFixas), fmt(an.parcelas.mensalFixas) + '/mês')}
+        ${linha('Cartão de terceiros em aberto', an.parcelas.terceirosMes ? fmt(an.parcelas.terceirosMes) + ' a pagar neste mês' : 'nada neste mês', fmt(an.parcelas.terceirosAberto), an.parcelas.terceirosVencido ? fmt(an.parcelas.terceirosVencido) + ' vencido' : '')}
+        <p class="card-sub" style="margin-top:10px">Sai <strong>${fmt(an.parcelas.mensalComprometido)}/mês</strong> só de parcelamentos e terceiros neste mês.</p>
+      </div>
+     </div>
+     <div class="eco-col">
+      <div class="card eco-card-recorrentes">
+        <h2><i class="ph-fill ph-repeat"></i> Recorrentes e parcelamentos</h2>
+        ${an.recorrentes.length ? an.recorrentes.slice(0, 6).map(r =>
+            linha(r.nome || r.desc, `${r.tipo || r.categoria} · ${r.categoria}${r.qtd > 1 ? ` · ${r.qtd}x no mês` : ''}`, fmt(r.total),
+              r.qtd > 1 ? 'média ' + fmt(r.media) : '')).join('')
+          : '<p class="empty">Nenhum recorrente/assinatura detectado no detalhe deste mês.</p>'}
+      </div>
+      <div class="card eco-card-subiu">
         <h2><i class="ph-fill ph-trend-up"></i> O que subiu vs mês anterior</h2>
         ${!an.temAnterior ? '<p class="empty">Sem mês anterior lançado para comparar.</p>'
           : an.subiram.length ? an.subiram.slice(0, 6).map(v =>
@@ -7537,20 +7668,9 @@ function renderEconomia(mes){
           : '<p class="empty">Nenhuma conta subiu vs mês anterior. 🎉</p>'}
         ${an.desceram.length ? `<p class="card-sub" style="margin-top:8px">Desceram: ${an.desceram.slice(0, 4).map(v => `${escHtml(v.nome)} (${fmt(v.diferenca)})`).join(' · ')}.</p>` : ''}
       </div>
-      <div class="card">
-        <h2><i class="ph-fill ph-repeat"></i> Recorrentes e parcelamentos</h2>
-        ${an.recorrentes.length ? an.recorrentes.slice(0, 6).map(r =>
-            linha(r.nome || r.desc, `${r.tipo || r.categoria} · ${r.categoria}${r.qtd > 1 ? ` · ${r.qtd}x no mês` : ''}`, fmt(r.total),
-              r.qtd > 1 ? 'média ' + fmt(r.media) : '')).join('')
-          : '<p class="empty">Nenhum recorrente/assinatura detectado no detalhe deste mês.</p>'}
-        <h3 style="margin:16px 0 4px">Já comprometido</h3>
-        ${linha('Parcelas de cartão (previsão)', an.parcelas.qtdCartao ? `${an.parcelas.qtdCartao} compra(s) · ${fmt(an.parcelas.mensalCartao)}/mês` : 'nenhuma detectada', fmt(an.parcelas.futuroCartao), 'futuro estimado')}
-        ${linha('Contas parceladas', an.parcelas.fixas.length ? an.parcelas.fixas.map(f => `${f.nome} ${f.atual}/${f.total}`).join(' · ') : 'nenhuma', fmt(an.parcelas.futuroFixas), fmt(an.parcelas.mensalFixas) + '/mês')}
-        ${linha('Cartão de terceiros em aberto', an.parcelas.terceirosMes ? fmt(an.parcelas.terceirosMes) + ' a pagar neste mês' : 'nada neste mês', fmt(an.parcelas.terceirosAberto), an.parcelas.terceirosVencido ? fmt(an.parcelas.terceirosVencido) + ' vencido' : '')}
-        <p class="card-sub" style="margin-top:10px">Sai <strong>${fmt(an.parcelas.mensalComprometido)}/mês</strong> só de parcelamentos e terceiros neste mês.</p>
-      </div>
+     </div>
     </div>
-    <div class="card" style="margin-top:16px">
+    <div class="card eco-card-simulacoes">
       <div class="card-head"><div>
         <h2><i class="ph-fill ph-calculator"></i> Simulações com os números de vocês</h2>
         <p class="card-sub">Simulação é conta sobre o gasto real do mês — mostra o tamanho do prêmio, não garante o corte.</p></div></div>
@@ -7564,7 +7684,7 @@ function renderEconomia(mes){
         <p class="card-sub">${escHtml(an.metaEconomia.rotuloAlvo)}: <strong>${fmt(an.metaEconomia.alvoSugerido)}</strong>.
         Aportes em metas neste mês: <strong>${fmt(an.metaEconomia.aporteMes)}</strong> (${Math.round(an.metaEconomia.pct)}% da meta).
         Total guardado em metas: ${fmt(an.metaEconomia.totalGuardado)}${an.metaEconomia.totalAlvoMetas ? ' de ' + fmt(an.metaEconomia.totalAlvoMetas) : ''}.</p>
-        <div class="bar" style="margin-top:10px"><div style="width:${Math.max(2, an.metaEconomia.pct)}%;background:var(--success)"></div></div>`
+        <div class="bar eco-meta-barra" style="margin-top:10px"><div style="width:${Math.min(100, Math.max(0, an.metaEconomia.pct))}%;background:var(--success)"></div></div>`
         : '<p class="empty">Lance as receitas do mês para o sistema sugerir uma meta de economia com número real.</p>'}
     </div>`;
 }
