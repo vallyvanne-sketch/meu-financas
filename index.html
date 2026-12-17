@@ -1761,6 +1761,43 @@ details.sem-classificacao.rel-confirmar>summary::-webkit-details-marker{display:
   .rel-cat-barra,.rel-cat .rel-detalhe{margin-left:0}
   .eco-cols-2{display:flex;flex-direction:column;gap:14px}
 }
+
+/* Onde economizar com foco: onde errou -> plano -> meses seguintes */
+.eco-foco{padding:22px 24px}
+.eco-foco h2 .eco-passo-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;font-size:13px;font-weight:800;margin-right:8px;vertical-align:2px}
+.eco-erro-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px;margin-top:8px}
+.eco-erro{padding:12px 0;border-bottom:1px solid var(--border)}
+.eco-erro-topo{display:flex;align-items:baseline;gap:10px}
+.eco-erro-topo b{flex:1;min-width:0;font-size:14.5px}
+.eco-erro-valor{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--danger)}
+.eco-erro p{margin:4px 0 0;color:var(--text-muted);font-size:12.5px;line-height:1.55}
+.eco-erro p b{color:var(--text-main)}
+.eco-tetos{margin-top:6px}
+.eco-teto{display:flex;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.eco-teto .info{flex:1;min-width:0}
+.eco-teto .info b{display:block;font-size:14.5px}
+.eco-teto .info span{display:block;color:var(--text-muted);font-size:12.5px;line-height:1.5;margin-top:2px}
+.eco-teto .teto-valor{text-align:right;white-space:nowrap}
+.eco-teto .teto-valor b{font-size:15px;font-variant-numeric:tabular-nums}
+.eco-teto .teto-valor small{display:block;color:var(--success);font-weight:700;font-size:12px}
+.eco-plano-resumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.eco-plano-resumo .item{background:var(--surface-2);border-radius:12px;padding:14px}
+.eco-plano-resumo .lbl{display:block;color:var(--text-muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.eco-plano-resumo strong{display:block;font-size:21px;margin-top:4px;font-variant-numeric:tabular-nums}
+.eco-plano-resumo .sub{display:block;color:var(--text-muted);font-size:12px;line-height:1.5;margin-top:3px}
+.eco-plano-resumo .item.destaque{background:var(--success);color:#fff}
+.eco-plano-resumo .item.destaque .lbl,.eco-plano-resumo .item.destaque .sub{color:rgba(255,255,255,.85)}
+.eco-trajetoria{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+.eco-trajetoria th{text-align:left;color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:8px 6px;border-bottom:1px solid var(--border)}
+.eco-trajetoria td{padding:9px 6px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.eco-trajetoria td.num,.eco-trajetoria th.num{text-align:right;white-space:nowrap}
+@media(max-width:860px){
+  .eco-foco{padding:18px 16px}
+  .eco-erro-lista{grid-template-columns:1fr}
+  .eco-plano-resumo{grid-template-columns:1fr}
+  .eco-teto{align-items:flex-start}
+}
+
 @media(max-width:400px){
   .eco-hero-item strong{font-size:16.5px}
   .rel-cat-topo b{font-size:13px}
@@ -8191,11 +8228,141 @@ function analiseEconomia(mes){
   metaEconomia.pct = metaEconomia.alvoSugerido > 0
     ? Math.min(100, metaEconomia.aporteMes / metaEconomia.alvoSugerido * 100) : 0;
 
+
+  // ===== Foco pedido por Vanessa: onde deu errado este mês,
+  // plano pro mês que vem e meses seguintes, para as contas
+  // virem mais baixas. Só número real; corte é simulação rotulada.
+  const comprasOnlineExata = cats.porCategoriaExata['Compras online'] || 0;
+  const topEstab = nomeCat => topEstabelecimentoCategoria(nomeCat);
+  const nomeTop = nomeCat => { const e = topEstab(nomeCat); return e ? `${e.nome} (${fmt(e.total)} em ${e.qtd}x)` : ''; };
+  const ondeErrou = [];
+  const addErro = (chave, titulo, valor, detalhe, como) => {
+    if(!(valor > 0) || ondeErrou.some(e => e.chave === chave)) return;
+    ondeErrou.push({ chave, titulo, valor, detalhe, como });
+  };
+  if(juros > 0) addErro('juros', 'Juros e multas', juros,
+    `Dinheiro que não virou compra: ${fmt(juros)} de juros/encargos no detalhe.`,
+    'Pagar a fatura cheia até o vencimento: esse valor some inteiro no mês que vem.');
+  if(delivery > 0) addErro('delivery', 'Delivery', delivery,
+    `${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} pedido(s), média de ${fmt(delivery / qtdDelivery)}` : ''}${nomeTop('Delivery') ? '; maior: ' + nomeTop('Delivery') : ''}.`,
+    `Teto de ${fmt(delivery * 0.7)} no mês que vem (trocar 30% pela feira) libera ${fmt(delivery * 0.3)}.`);
+  if(feira > 0) addErro('feira', 'Alimentação (feira do mês)', feira,
+    `${fmt(feira)} em ${itensFeira.length} compra(s)${nomeTop('Alimentação (feira do mês)') ? ', puxado por ' + nomeTop('Alimentação (feira do mês)') : ''}; média de ${fmt(tetoSemanalFeira)}/semana.`,
+    `Lista fechada + teto de ${fmt(tetoSemanalFeira * 0.85)}/semana libera ${fmt(feira * 0.15)} sem cortar comida.`);
+  if(assinaturas > 0) addErro('assinaturas', 'Assinaturas e streaming', assinaturas,
+    `${fmt(assinaturas)} todo mês${assinaturasNomeadas.length ? ': ' + assinaturasNomeadas.slice(0, 4).map(a => `${a.nome} ${fmt(a.total)}`).join(', ') : ''}.`,
+    'Cancelar as que ninguém usa: metade cancelada libera ' + fmt(assinaturas * 0.5) + '/mês, todo mês.');
+  if(comprasOnlineExata > 0) addErro('online', 'Compras online', comprasOnlineExata,
+    `${fmt(comprasOnlineExata)} no detalhe${nomeTop('Compras online') ? ', maior: ' + nomeTop('Compras online') : ''}.`,
+    `Pausar não essencial e segurar 20% libera ${fmt(comprasOnlineExata * 0.2)} no mês que vem.`);
+  if(maiorCat && maiorCat.valor > 0 && !['Delivery','Alimentação (feira do mês)','Assinaturas e streaming','Compras online','Juros e multas'].includes(maiorCat.nome))
+    addErro('maior', `Maior categoria: ${maiorCat.nome}`, maiorCat.valor,
+      `${fmt(maiorCat.valor)} (${Math.round(maiorCat.pct)}% do detalhado)${nomeTop(maiorCat.nome) ? ', puxado por ' + nomeTop(maiorCat.nome) : ''}.`,
+      `Teto 20% menor no mês que vem (${fmt(maiorCat.valor * 0.8)}) libera ${fmt(maiorCat.valor * 0.2)}.`);
+  if(subiram.length) addErro('subiu', `O que subiu: ${subiram[0].nome}`, subiram[0].diferenca,
+    `${subiram[0].nome} foi de ${fmt(subiram[0].anterior)} para ${fmt(subiram[0].atual)} (+${fmt(subiram[0].diferenca)}${subiram[0].pct !== null ? ', +' + Math.round(subiram[0].pct) + '%' : ''}). No total ${subiram.length} conta(s) subiram ${fmt(totalSubida)}.`,
+    'Conferir reajuste/consumo/erro e renegociar: voltar ao valor anterior libera a diferença.');
+  if(parcelas.mensalComprometido > 0) addErro('parcelas', 'Parcelas já comprometidas', parcelas.mensalComprometido,
+    `${fmt(parcelas.mensalComprometido)}/mês já sai de parcelamentos e terceiros; futuro comprometido de ${fmt(parcelas.futuroComprometido)} (previsão).`,
+    'Não abrir parcela nova até as atuais caírem — quando caem, o valor volta sozinho (ver meses seguintes).');
+  const maiorContaSemCartao = maioresContas.find(c => c.tipo !== 'Cartão');
+  if(maiorContaSemCartao && maiorContaSemCartao.pct >= 15) addErro('maiorconta', `Maior conta: ${maiorContaSemCartao.nome}`, maiorContaSemCartao.valor,
+    `${fmt(maiorContaSemCartao.valor)} (${Math.round(maiorContaSemCartao.pct)}% do previsto do mês). Fatura de cartão não entra aqui para não contar duas vezes o que já está nas categorias.`,
+    'É a conta que mais pesa fora dos cartões: qualquer renegociação ou redução aqui aparece maior que corte pequeno.');
+  ondeErrou.sort((a, b) => b.valor - a.valor);
+
+  // Plano pro mês que vem: tetos concretos por categoria
+  const mesSeguinte = avancarMes(mes, 1);
+  const tetos = [];
+  const addTeto = (titulo, teto, economia, detalhe) => {
+    if(!(economia > 0)) return;
+    tetos.push({ titulo, teto, economia, detalhe });
+  };
+  if(juros > 0) addTeto('Juros e multas: zero', 0, juros,
+    'Pagar a fatura cheia até o vencimento, com alerta ligado.');
+  if(feira > 0) addTeto(`Feira: teto de ${fmt(tetoSemanalFeira * 0.85)}/semana`, feira * 0.85, feira * 0.15,
+    `Lista fechada antes do atacadista. No mês: sair de ${fmt(feira)} para até ${fmt(feira * 0.85)}.`);
+  if(delivery > 0) addTeto(`Delivery: teto de ${fmt(delivery * 0.7)} no mês`, delivery * 0.7, delivery * 0.3,
+    `Trocar 30% dos pedidos pela comida da feira${nomeTop('Delivery') ? '; maior hoje: ' + nomeTop('Delivery') : ''}.`);
+  if(assinaturas > 0) addTeto('Assinaturas: cancelar metade', assinaturas * 0.5, assinaturas * 0.5,
+    assinaturasNomeadas.length
+      ? 'Revisar uma a uma: ' + assinaturasNomeadas.slice(0, 5).map(a => `${a.nome} ${fmt(a.total)}`).join(', ') + '. Cancelar a que ninguém usa.'
+      : 'Revisar uma a uma e cancelar a que ninguém usa.');
+  if(comprasOnlineExata > 0) addTeto(`Compras online: teto de ${fmt(comprasOnlineExata * 0.8)}`, comprasOnlineExata * 0.8, comprasOnlineExata * 0.2,
+    'Pausa no não essencial: carrinho espera 48h antes de fechar.');
+  if(maiorCat && maiorCat.valor > 0 && !['Delivery','Alimentação (feira do mês)','Assinaturas e streaming','Compras online','Juros e multas'].includes(maiorCat.nome))
+    addTeto(`${maiorCat.nome}: teto de ${fmt(maiorCat.valor * 0.8)}`, maiorCat.valor * 0.8, maiorCat.valor * 0.2,
+      'É a maior categoria do mês: teto 20% menor, conferindo no meio do mês.');
+  tetos.sort((a, b) => b.economia - a.economia);
+  const economiaPrevista = tetos.reduce((acc, t) => acc + t.economia, 0);
+  // Contas já conhecidas do mês que vem (recorrentes, parcelas que
+  // continuam, anual que cai): valor conhecido, fatura real varia.
+  const mSeguinte = (state.meses && state.meses[mesSeguinte]) || { valoresFixos: {} };
+  const contasSeguinte = state.fixas
+    .filter(f => fixaAtivaNoMes(f, mesSeguinte))
+    .map(f => ({ nome: f.nome, tipo: f.tipo || 'Conta', frequencia: frequenciaFixa(f),
+      valor: getValorFixa(f, mSeguinte, mesSeguinte) }))
+    .filter(f => f.valor > 0.005)
+    .sort((a, b) => b.valor - a.valor);
+  const totalSeguinte = contasSeguinte.reduce((acc, f) => acc + f.valor, 0);
+  const totalSeguinteCartoes = contasSeguinte.filter(f => f.tipo === 'Cartão').reduce((acc, f) => acc + f.valor, 0);
+  const planoProximoMes = {
+    mes: mesSeguinte, mesNome: mesPorExtenso(mesSeguinte), tetos, economiaPrevista,
+    contas: contasSeguinte, totalContas: totalSeguinte, totalCartoes: totalSeguinteCartoes,
+    comPlano: Math.max(0, totalSeguinte - economiaPrevista),
+    faturasComPlano: Math.max(0, totalSeguinteCartoes - economiaPrevista)
+  };
+
+  // Meses seguintes: parcelas que caem, anuais e trajetória
+  const liberacoes = [];
+  itensParcelados.forEach(i => {
+    const atual = i.parcelaAtual || i.exibicao.parcelaAtual;
+    const totalP = i.parcelaTotal || i.exibicao.parcelaTotal;
+    const restantes = totalP - atual;
+    liberacoes.push({ nome: i.nomeLimpo || i.desc, valor: i.valorAnalise,
+      restantes, liberaEm: avancarMes(mes, restantes + 1), tipo: 'parcela de cartão' });
+  });
+  parceladasFixas.forEach(f => {
+    if(f.restantes > 0) liberacoes.push({ nome: f.nome, valor: f.valor,
+      restantes: f.restantes, liberaEm: avancarMes(mes, f.restantes + 1), tipo: 'conta parcelada' });
+  });
+  liberacoes.sort((a, b) => a.liberaEm.localeCompare(b.liberaEm) || b.valor - a.valor);
+  const anuais = state.fixas
+    .filter(f => !f.arquivada && frequenciaFixa(f) === 'anual')
+    .map(f => {
+      let prox = mesSeguinte;
+      while(!fixaAtivaNoMes(f, prox)) prox = avancarMes(prox, 1);
+      return { nome: f.nome, valor: f.valor || 0, caiEm: prox, caiEmNome: mesPorExtenso(prox),
+        provisionarPorMes: (f.valor || 0) / 12 };
+    }).sort((a, b) => a.caiEm.localeCompare(b.caiEm));
+  const parcelasSaindoEm = desloc => {
+    let total = 0;
+    itensParcelados.forEach(i => {
+      const restantes = (i.parcelaTotal || i.exibicao.parcelaTotal) - (i.parcelaAtual || i.exibicao.parcelaAtual);
+      if(restantes >= desloc) total += i.valorAnalise;
+    });
+    parceladasFixas.forEach(f => { if(f.restantes >= desloc) total += f.valor; });
+    return total;
+  };
+  const trajetoria = [];
+  for(let d = 1; d <= 6; d++){
+    const mm = avancarMes(mes, d);
+    const liberado = liberacoes.filter(l => l.liberaEm <= mm).reduce((acc, l) => acc + l.valor, 0);
+    trajetoria.push({ mes: mm, mesNome: mesPorExtenso(mm),
+      parcelasSaindo: parcelasSaindoEm(d), liberadoAcumulado: liberado,
+      economiaTetos: economiaPrevista,
+      alivioTotal: liberado + economiaPrevista });
+  }
+  const mesesSeguintes = { liberacoes, anuais, trajetoria,
+    assinaturasMensal: assinaturas, assinaturasNomeadas,
+    provisaoPorMes: prov.porMes, provisaoTotalAno: prov.totalAno };
+  const foco = { ondeErrou, planoProximoMes, mesesSeguintes };
+
   return { mes, mesNome: mesPorExtenso(mes), mesAnterior, temAnterior, dash, cats, catsAnterior,
     checklist, terceiros, metas, provisao: prov, maioresContas, cartoesPrevistos, totalFaturas,
     variacoes, subiram, desceram, totalSubida, parcelas, projecao, concentracao,
     simulacoes, dicas, metaEconomia, diagnostico, planoFecharMes, feiraInfo, assinaturasNomeadas, maiorParcela,
-    recorrentes: cats.cartoes.recorrentes, maioresGastos: cats.cartoes.maiores,
+    recorrentes: cats.cartoes.recorrentes, maioresGastos: cats.cartoes.maiores, foco,
     relatorioCartoes: cats.relatorioCartoes, semClassificacao: cats.semClassificacao };
 }
 function rotuloFacilidade(n){ return n === 1 ? 'fácil' : n === 2 ? 'médio' : 'exige esforço'; }
@@ -8275,29 +8442,35 @@ function renderEconomia(mes){
   if(!raiz) return;
   const an = analiseEconomia(mes);
   const p = an.projecao;
+  const foco = an.foco;
+  const plano = foco.planoProximoMes;
+  const seg = foco.mesesSeguintes;
   if($('economiaTituloMes')) $('economiaTituloMes').textContent = 'Onde economizar — ' + an.mesNome;
-  const cores = ['var(--primary)','var(--tami-color)','var(--casa-color)','var(--warning)','var(--success)','var(--danger)','#8b5cf6','#64748b'];
   const linha = (nome, sub, valor, detalhe) => `<div class="eco-linha">
       <div class="info"><b>${escHtml(nome)}</b>${sub ? `<span>${escHtml(sub)}</span>` : ''}</div>
       <div class="valor">${valor}${detalhe ? `<small>${escHtml(detalhe)}</small>` : ''}</div></div>`;
-  const categoriasHTML = an.cats.ordenadas.length
-    ? categoriasGastoHTML(an.cats.ordenadas.slice(0, 8), an.cats.total)
-      + `<p class="card-sub" style="margin-top:12px">Base: ${fmt(an.cats.total)} de gastos detalhados (${an.cats.qtdItens} compra(s)/lançamento(s)). Soma das categorias: ${fmt(an.cats.conferencia.somaCategorias)}${an.cats.conferencia.fecha ? ' ✓ fecha exato' : ''}. Conta fixa sem detalhe não entra aqui para não contar duas vezes.</p>`
-      + (an.cats.totalCreditos > 0 ? `<div class="creditos-fatura">Crédito/estorno abatendo, <strong>fora das categorias</strong>: <b>- ${fmt(an.cats.totalCreditos)}</b> · total líquido detalhado: <strong>${fmt(an.cats.totalLiquido)}</strong>.</div>` : '')
-      + (an.cats.semClassificacao.total > 0 ? `<p class="card-sub" style="margin-top:10px"><strong>Sem classificação:</strong> ${fmt(an.cats.semClassificacao.total)} (${Math.round(an.cats.semClassificacao.pct)}%) — nomes para corrigir no relatório exato abaixo, sem dica de corte sobre esse valor.</p>` : '')
-    : '<p class="empty">Sem gasto detalhado por categoria neste mês. Importe o PDF da fatura em Cartões ou lance as compras escolhendo o cartão.</p>';
   const avisoSemDetalhe = an.cats.totalSemDetalhe > 0
     ? `<div class="card"><p class="empty estado-vazio-explicado"><strong>Falta detalhe de ${fmt(an.cats.totalSemDetalhe)} em faturas.</strong><br>
        ${an.cats.faturasSemDetalhe.map(f => `${escHtml(f.nome)}: ${fmt(f.valor)}`).join(' · ')} — isso não quer dizer fatura zerada;
        quer dizer que as compras não foram detalhadas, então a categoria desse dinheiro ainda é invisível.
        Para preencher: <strong>importe o PDF da fatura</strong> em Cartões ou <strong>lance a compra em Lançamentos escolhendo o cartão</strong>.</p></div>`
     : '';
+  const dicaHTML = d => `
+        <div class="eco-dica ${d.nivel}">
+          <div class="eco-dica-topo"><h3>${escHtml(d.titulo)}</h3>
+            <div class="eco-tags">
+              ${d.impactoMes > 0 ? `<span class="eco-tag impacto">até ${fmt(d.impactoMes)}/mês</span>` : ''}
+              <span class="eco-tag facil">${rotuloFacilidade(d.facilidade)}</span>
+            </div></div>
+          <p>${escHtml(d.acao)}</p>
+          <details class="rel-detalhe"><summary>Por quê</summary><span>${escHtml(d.porque)}</span></details>
+        </div>`;
   raiz.innerHTML = `
     <div class="eco-hero">
       <h2><i class="ph-fill ph-piggy-bank"></i> Raio-x de ${escHtml(an.mesNome)}</h2>
       <p>${p.faltaCobrir > 0
-        ? `Faltam <strong>${fmt(p.faltaCobrir)}</strong> para fechar o mês. Onde cortar, direto ao ponto:`
-        : `Margem de <strong>${fmt(p.saldo)}</strong> no mês. Onde dá para liberar mais:`}</p>
+        ? `Faltam <strong>${fmt(p.faltaCobrir)}</strong> para fechar o mês. Abaixo: onde deu errado, o plano pro mês que vem e os meses seguintes.`
+        : `Margem de <strong>${fmt(p.saldo)}</strong> no mês. Abaixo: onde pesou, o plano pro mês que vem e os meses seguintes.`}</p>
       <div class="eco-hero-grid">
         <div class="eco-hero-item"><span class="lbl">Receitas do mês</span><strong>${fmt(p.receitas)}</strong>
           <span class="sub">${p.receitasPendentes > 0 ? fmt(p.receitasPendentes) + ' ainda vai cair' : 'tudo já entrou'}</span></div>
@@ -8317,32 +8490,19 @@ function renderEconomia(mes){
       </div>
     </div>
     ${avisoSemDetalhe}
-    <div class="card eco-relatorio-exato">
-      <div class="card-head"><div>
-        <h2><i class="ph-fill ph-receipt"></i> Em que gastaram — todos os cartões</h2>
-        <p class="card-sub">Exato <strong>${fmt(an.cats.totalExato || 0)}</strong> · provável <strong>${fmt(an.cats.totalProvavel || 0)}</strong>${an.cats.totalParcelamentos ? ` · parcelamento de dívida <strong>${fmt(an.cats.totalParcelamentos)}</strong> fora do consumo` : ''}. Detalhe por cartão dentro de cada categoria.</p></div></div>
-      ${relatorioCartoesExatoHTML(an.relatorioCartoes)}
-    </div>
 
-    <div class="card eco-diagnostico ${an.diagnostico.faltaCobrir > 0 ? '' : 'ok'}">
-      <h2><i class="ph-fill ph-stethoscope"></i> Diagnóstico: maior déficit e onde gastam mais</h2>
+    <div class="card eco-foco eco-diagnostico ${an.diagnostico.faltaCobrir > 0 ? '' : 'ok'}">
+      <h2><span class="eco-passo-num">1</span> Onde deu errado este mês</h2>
+      <p class="card-sub">Os maiores gastos de ${escHtml(an.mesNome)}, nomeados com valor — é aqui que a conta pesou.</p>
+      <h3 style="margin:14px 0 4px">Diagnóstico: maior déficit e onde gastam mais</h3>
       <p class="card-sub" style="font-size:13.5px;line-height:1.65">${escHtml(an.diagnostico.texto)}</p>
-      ${an.planoFecharMes.length ? `
-      <h3 style="margin:16px 0 4px">Plano para fechar o mês, passo a passo</h3>
-      <p class="card-sub">Passos ordenados pelo valor que liberam; somados, fecham os ${fmt(an.diagnostico.faltaCobrir)} que faltam. Passo marcado como simulação é conta sobre o gasto real, não promessa.</p>
-      <div class="eco-plano">${an.planoFecharMes.map((passo, idx) => `
-        <div class="eco-passo"><span class="num">${idx + 1}</span>
-          <div><b>${escHtml(passo.titulo)}${passo.simulacao ? ' <span class="eco-tag facil">simulação</span>' : ''}</b>
-          <span>${escHtml(passo.detalhe)}</span></div>
-          <div class="valor">${fmt(passo.valor)}<small>acumulado ${fmt(passo.acumulado)}</small></div>
-        </div>`).join('')}
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-        <button type="button" class="btn-primary sm" onclick="criarMetaDoPlano('Fechar o mês no zero', ${an.diagnostico.faltaCobrir.toFixed(2)}, 0)">
-          <i class="ph ph-target"></i> Criar meta de ${fmt(an.diagnostico.faltaCobrir)} para acompanhar</button>
-        ${an.provisao.qtd > 0 ? `<button type="button" class="ghost sm" onclick="criarMetaDoPlano('Reserva contas anuais', ${an.provisao.totalAno.toFixed(2)}, ${an.provisao.porMes.toFixed(2)})">
-          <i class="ph ph-calendar-check"></i> Criar reserva das anuais (${fmt(an.provisao.porMes)}/mês)</button>` : ''}
-      </div>` : ''}
+      ${foco.ondeErrou.length ? `<div class="eco-erro-lista">${foco.ondeErrou.slice(0, 6).map(e => `
+        <div class="eco-erro">
+          <div class="eco-erro-topo"><b>${escHtml(e.titulo)}</b><span class="eco-erro-valor">${fmt(e.valor)}</span></div>
+          <p>${escHtml(e.detalhe)}</p>
+          <p><b>Como baixar:</b> ${escHtml(e.como)}</p>
+        </div>`).join('')}</div>`
+        : '<p class="empty">Sem gasto detalhado para apontar onde pesou. Importe o PDF das faturas em Cartões ou lance as compras escolhendo o cartão.</p>'}
       ${an.feiraInfo.total > 0 ? `
       <h3 style="margin:18px 0 4px"><i class="ph-fill ph-shopping-cart"></i> Alimentação (feira do mês) em destaque</h3>
       <p class="card-sub">Assaí, atacadista, supermercado e hortifruti são a feira de vocês — separados do delivery, que é comida pronta fora de casa.</p>
@@ -8357,32 +8517,102 @@ function renderEconomia(mes){
           <span class="sub">trocar pedido por comida da feira é o corte que não mexe na alimentação do mês</span></div>
       </div>` : ''}
     </div>
+
+    <div class="card eco-foco">
+      <h2><span class="eco-passo-num">2</span> Plano pro mês que vem — ${escHtml(plano.mesNome)}</h2>
+      <p class="card-sub">Teto concreto por categoria, a partir do gasto real deste mês. Simulação rotulada, sem promessa: cumprindo os tetos, a conta vem mais baixa neste valor.</p>
+      ${plano.tetos.length ? `<div class="eco-tetos">${plano.tetos.map(t => `
+        <div class="eco-teto">
+          <div class="info"><b>${escHtml(t.titulo)}</b><span>${escHtml(t.detalhe)}</span></div>
+          <div class="teto-valor"><b>até ${fmt(t.teto)}</b><small>− ${fmt(t.economia)} no mês</small></div>
+        </div>`).join('')}</div>`
+        : '<p class="empty">Sem categoria detalhada para montar teto honesto. Importe a fatura ou lance compras com cartão.</p>'}
+      <div class="eco-plano-resumo">
+        <div class="item destaque"><span class="lbl">Economia prevista (simulação)</span>
+          <strong>${fmt(plano.economiaPrevista)}/mês</strong>
+          <span class="sub">${fmt(plano.economiaPrevista * 12)}/ano se mantiver os tetos</span></div>
+        <div class="item"><span class="lbl">Contas já conhecidas de ${escHtml(plano.mesNome)}</span>
+          <strong>${fmt(plano.totalContas)}</strong>
+          <span class="sub">${plano.contas.length} conta(s)/cartão(ões) recorrentes, parcelas que continuam e anual que cai — valor conhecido, fatura real pode variar</span></div>
+        <div class="item"><span class="lbl">Com o plano, viria</span>
+          <strong>${fmt(plano.comPlano)}</strong>
+          <span class="sub">${fmt(plano.economiaPrevista)} mais baixo que o conhecido${plano.totalCartoes > 0 ? ` · faturas de ${fmt(plano.totalCartoes)} para ${fmt(plano.faturasComPlano)}` : ''} (simulação)</span></div>
+      </div>
+      ${plano.contas.length ? `<details class="rel-detalhe" style="margin-top:14px"><summary>Contas já conhecidas de ${escHtml(plano.mesNome)} — detalhe</summary>
+        ${plano.contas.slice(0, 10).map(c => linha(c.nome, `${c.tipo}${c.frequencia !== 'mensal' ? ' · ' + c.frequencia : ''}`, fmt(c.valor), '')).join('')}
+        ${plano.contas.length > 10 ? `<p class="card-sub">E mais ${plano.contas.length - 10} conta(s) menor(es).</p>` : ''}
+      </details>` : ''}
+      ${an.planoFecharMes.length ? `
+      <details class="rel-detalhe" style="margin-top:14px"><summary>Plano para fechar o mês atual, passo a passo (soma = ${fmt(an.diagnostico.faltaCobrir)})</summary>
+      <div class="eco-plano">${an.planoFecharMes.map((passo, idx) => `
+        <div class="eco-passo"><span class="num">${idx + 1}</span>
+          <div><b>${escHtml(passo.titulo)}${passo.simulacao ? ' <span class="eco-tag facil">simulação</span>' : ''}</b>
+          <span>${escHtml(passo.detalhe)}</span></div>
+          <div class="valor">${fmt(passo.valor)}<small>acumulado ${fmt(passo.acumulado)}</small></div>
+        </div>`).join('')}
+      </div></details>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        <button type="button" class="btn-primary sm" onclick="criarMetaDoPlano('Fechar o mês no zero', ${an.diagnostico.faltaCobrir.toFixed(2)}, 0)">
+          <i class="ph ph-target"></i> Criar meta de ${fmt(an.diagnostico.faltaCobrir)} para acompanhar</button>
+        ${an.provisao.qtd > 0 ? `<button type="button" class="ghost sm" onclick="criarMetaDoPlano('Reserva contas anuais', ${an.provisao.totalAno.toFixed(2)}, ${an.provisao.porMes.toFixed(2)})">
+          <i class="ph ph-calendar-check"></i> Criar reserva das anuais (${fmt(an.provisao.porMes)}/mês)</button>` : ''}
+      </div>` : ''}
+      <h3 style="margin:18px 0 6px">Meta de economia do mês</h3>
+      ${an.metaEconomia.alvoSugerido > 0 ? `
+        <p class="card-sub">${escHtml(an.metaEconomia.rotuloAlvo)}: <strong>${fmt(an.metaEconomia.alvoSugerido)}</strong>.
+        Aportes em metas neste mês: <strong>${fmt(an.metaEconomia.aporteMes)}</strong> (${Math.round(an.metaEconomia.pct)}% da meta).
+        Total guardado em metas: ${fmt(an.metaEconomia.totalGuardado)}${an.metaEconomia.totalAlvoMetas ? ' de ' + fmt(an.metaEconomia.totalAlvoMetas) : ''}.</p>
+        <div class="bar eco-meta-barra" style="margin-top:10px"><div style="width:${Math.min(100, Math.max(0, an.metaEconomia.pct))}%;background:var(--success)"></div></div>`
+        : '<p class="empty">Lance as receitas do mês para o sistema sugerir uma meta de economia com número real.</p>'}
+    </div>
+
+    <div class="card eco-foco">
+      <h2><span class="eco-passo-num">3</span> Meses seguintes</h2>
+      <p class="card-sub">O que cai sozinho, o que precisa provisionar e a trajetória se os tetos forem mantidos.</p>
+      <h3 style="margin:14px 0 4px">Parcelas que caem e liberam valor</h3>
+      ${seg.liberacoes.length ? seg.liberacoes.slice(0, 8).map(l =>
+        linha(l.nome, `${l.tipo} · faltam ${l.restantes} parcela(s) · libera em ${mesPorExtenso(l.liberaEm)}`,
+          fmt(l.valor) + '/mês', 'libera')).join('')
+        : '<p class="empty">Nenhuma parcela detectada caindo nos próximos meses.</p>'}
+      <h3 style="margin:16px 0 4px">Contas anuais para provisionar</h3>
+      ${seg.anuais.length ? seg.anuais.map(a =>
+        linha(a.nome, `cai em ${a.caiEmNome} · provisionar ${fmt(a.provisionarPorMes)}/mês`, fmt(a.valor), 'por ano')).join('')
+        + `<p class="card-sub" style="margin-top:8px">Guardando <strong>${fmt(seg.provisaoPorMes)}/mês</strong> (${fmt(seg.provisaoPorMes / 2)} para cada uma), o anual deixa de ser susto.</p>`
+        : '<p class="empty">Nenhuma conta anual cadastrada. Cadastre com frequência anual para provisionar por mês.</p>'}
+      ${seg.assinaturasMensal > 0 ? `<h3 style="margin:16px 0 4px">Assinaturas recorrentes</h3>
+        ${linha('Assinaturas e streaming', seg.assinaturasNomeadas.length ? seg.assinaturasNomeadas.slice(0, 5).map(a => `${a.nome} ${fmt(a.total)}`).join(', ') : 'detalhe no relatório exato abaixo', fmt(seg.assinaturasMensal) + '/mês', 'todo mês')}` : ''}
+      <h3 style="margin:16px 0 4px">Trajetória dos próximos 6 meses (simulação)</h3>
+      <div style="overflow-x:auto"><table class="eco-trajetoria">
+        <thead><tr><th>Mês</th><th class="num">Parcelas ainda saindo</th><th class="num">Liberado acumulado</th><th class="num">Alívio com tetos</th></tr></thead>
+        <tbody>${seg.trajetoria.map(t => `<tr>
+          <td>${escHtml(t.mesNome)}</td>
+          <td class="num">${fmt(t.parcelasSaindo)}/mês</td>
+          <td class="num">${t.liberadoAcumulado > 0 ? fmt(t.liberadoAcumulado) + '/mês' : '—'}</td>
+          <td class="num"><strong>${fmt(t.alivioTotal)}/mês</strong></td></tr>`).join('')}
+        </tbody></table></div>
+      <p class="card-sub" style="margin-top:8px">Alívio = parcela que caiu + economia dos tetos mantida. Previsão repetindo a parcela atual; a fatura real pode variar.</p>
+    </div>
+
     <div class="card">
       <div class="card-head"><div>
-        <h2><i class="ph-fill ph-lightbulb"></i> Dicas para vocês, em ordem de impacto</h2>
-        <p class="card-sub">Só o que rende, com o número. “Por quê” abre o detalhe.</p></div></div>
-      ${an.dicas.length ? `<div class="eco-dicas-grid">${an.dicas.slice(0, 4).map(d => `
-        <div class="eco-dica ${d.nivel}">
-          <div class="eco-dica-topo"><h3>${escHtml(d.titulo)}</h3>
-            <div class="eco-tags">
-              ${d.impactoMes > 0 ? `<span class="eco-tag impacto">até ${fmt(d.impactoMes)}/mês</span>` : ''}
-              <span class="eco-tag facil">${rotuloFacilidade(d.facilidade)}</span>
-            </div></div>
-          <p>${escHtml(d.acao)}</p>
-          <details class="rel-detalhe"><summary>Por quê</summary><span>${escHtml(d.porque)}</span></details>
-        </div>`).join('')}</div>
+        <h2><span class="eco-passo-num">4</span> Dicas para vocês, ligadas a cada maior gasto</h2>
+        <p class="card-sub">Só o que rende, com o número e o como fazer. “Por quê” abre o detalhe.</p></div></div>
+      ${an.dicas.length ? `<div class="eco-dicas-grid">${an.dicas.slice(0, 4).map(dicaHTML).join('')}</div>
         ${an.dicas.length > 4 ? `<details class="rel-detalhe eco-mais-dicas"><summary>Ver mais ${an.dicas.length - 4} dica(s)</summary>
-          <div class="eco-dicas-grid" style="margin-top:10px">${an.dicas.slice(4).map(d => `
-          <div class="eco-dica ${d.nivel}">
-            <div class="eco-dica-topo"><h3>${escHtml(d.titulo)}</h3>
-              <div class="eco-tags">${d.impactoMes > 0 ? `<span class="eco-tag impacto">até ${fmt(d.impactoMes)}/mês</span>` : ''}
-              <span class="eco-tag facil">${rotuloFacilidade(d.facilidade)}</span></div></div>
-            <p>${escHtml(d.acao)}</p>
-            <details class="rel-detalhe"><summary>Por quê</summary><span>${escHtml(d.porque)}</span></details>
-          </div>`).join('')}</div></details>` : ''}`
+          <div class="eco-dicas-grid" style="margin-top:10px">${an.dicas.slice(4).map(dicaHTML).join('')}</div></details>` : ''}`
         : '<p class="empty">Sem dado suficiente para dica honesta neste mês. Lancem receitas, contas e o detalhe das faturas que a análise aparece aqui.</p>'}
     </div>
-    <div class="eco-cols eco-cols-2">
+
+    <div class="card eco-relatorio-exato">
+      <div class="card-head"><div>
+        <h2><i class="ph-fill ph-receipt"></i> Em que gastaram — todos os cartões</h2>
+        <p class="card-sub">Relatório exato acessível sem poluir a leitura acima. Exato <strong>${fmt(an.cats.totalExato || 0)}</strong> · provável <strong>${fmt(an.cats.totalProvavel || 0)}</strong>${an.cats.totalParcelamentos ? ` · parcelamento de dívida <strong>${fmt(an.cats.totalParcelamentos)}</strong> fora do consumo` : ''}. Detalhe por cartão dentro de cada categoria.</p></div></div>
+      ${relatorioCartoesExatoHTML(an.relatorioCartoes)}
+    </div>
+
+    <details class="card eco-detalhe-completo">
+      <summary style="cursor:pointer;font-weight:750;font-size:15px">Detalhe completo — cartões, comprometido, recorrentes, o que subiu e simulações</summary>
+    <div class="eco-cols eco-cols-2" style="margin-top:14px">
      <div class="eco-col">
       <div class="card eco-card-cartoes">
         <h2><i class="ph-fill ph-credit-card"></i> Cartões e maiores contas</h2>
@@ -8431,14 +8661,8 @@ function renderEconomia(mes){
           <strong>${fmt(s.mes)}/mês</strong>
           <span>${fmt(s.ano)}/ano se mantiver. ${escHtml(s.detalhe)}</span></div>`).join('')}</div>`
         : '<p class="empty">Sem categoria detalhada para simular corte. Importe a fatura ou lance compras com cartão.</p>'}
-      <h3 style="margin:18px 0 6px">Meta de economia do mês</h3>
-      ${an.metaEconomia.alvoSugerido > 0 ? `
-        <p class="card-sub">${escHtml(an.metaEconomia.rotuloAlvo)}: <strong>${fmt(an.metaEconomia.alvoSugerido)}</strong>.
-        Aportes em metas neste mês: <strong>${fmt(an.metaEconomia.aporteMes)}</strong> (${Math.round(an.metaEconomia.pct)}% da meta).
-        Total guardado em metas: ${fmt(an.metaEconomia.totalGuardado)}${an.metaEconomia.totalAlvoMetas ? ' de ' + fmt(an.metaEconomia.totalAlvoMetas) : ''}.</p>
-        <div class="bar eco-meta-barra" style="margin-top:10px"><div style="width:${Math.min(100, Math.max(0, an.metaEconomia.pct))}%;background:var(--success)"></div></div>`
-        : '<p class="empty">Lance as receitas do mês para o sistema sugerir uma meta de economia com número real.</p>'}
-    </div>`;
+    </div>
+    </details>`;
 }
 function criarMetaDoPlano(nome, alvo, aporteMensal){
   const existente = (state.metas || []).find(m => !m.arquivada && m.nome === nome);
@@ -8468,6 +8692,29 @@ function textoEconomia(mes){
       : `✅ Margem de *${fmt(p.saldo)}* no mês.`,
     `• Falta pagar de contas: *${fmt(p.faltaPagarContas)}* (${an.checklist.pagas} de ${an.checklist.total} pagas)`
   ];
+  const focoTxt = an.foco;
+  if(focoTxt && focoTxt.ondeErrou.length){
+    partes.push(SEP, `🔴 *1. ONDE DEU ERRADO ESTE MÊS*`);
+    focoTxt.ondeErrou.slice(0, 6).forEach(e => {
+      partes.push(`• *${e.titulo}: ${fmt(e.valor)}* — ${e.detalhe}`);
+      partes.push(`   Como baixar: ${e.como}`);
+    });
+  }
+  if(focoTxt && focoTxt.planoProximoMes.tetos.length){
+    const pl = focoTxt.planoProximoMes;
+    partes.push(SEP, `🧭 *2. PLANO PRO MÊS QUE VEM — ${pl.mesNome.toUpperCase()}* (simulação, sem promessa)`);
+    pl.tetos.forEach(t => partes.push(`• ${t.titulo} — até *${fmt(t.teto)}* (− ${fmt(t.economia)})`));
+    partes.push(`💚 Economia prevista: *${fmt(pl.economiaPrevista)}/mês* (${fmt(pl.economiaPrevista * 12)}/ano se mantiver)`);
+    partes.push(`• Contas já conhecidas de ${pl.mesNome}: *${fmt(pl.totalContas)}* → com o plano viria *${fmt(pl.comPlano)}* (${fmt(pl.economiaPrevista)} mais baixo)`);
+  }
+  if(focoTxt && (focoTxt.mesesSeguintes.liberacoes.length || focoTxt.mesesSeguintes.anuais.length)){
+    const sg = focoTxt.mesesSeguintes;
+    partes.push(SEP, `📅 *3. MESES SEGUINTES*`);
+    sg.liberacoes.slice(0, 6).forEach(l => partes.push(`• ${l.nome}: libera *${fmt(l.valor)}/mês* em ${mesPorExtenso(l.liberaEm)} (faltam ${l.restantes} parcela(s))`));
+    sg.anuais.forEach(a => partes.push(`• Anual ${a.nome}: *${fmt(a.valor)}* cai em ${a.caiEmNome} — provisionar *${fmt(a.provisionarPorMes)}/mês*`));
+    const ult = sg.trajetoria[sg.trajetoria.length - 1];
+    if(ult) partes.push(`• Em ${ult.mesNome}, alívio acumulado com tetos + parcelas que caíram: *${fmt(ult.alivioTotal)}/mês* (simulação)`);
+  }
   const relExato = an.relatorioCartoes;
   if(relExato && (relExato.totalGastos > 0 || relExato.totalCreditos > 0)){
     partes.push(SEP, `🧾 *RELATÓRIO EXATO — TODOS OS CARTÕES*`,
