@@ -59,6 +59,7 @@ function criarAmbiente() {
     },
     document: {
       getElementById: id => (elementos[id] = elementos[id] || new El(id)),
+      querySelector: sel => (sel.includes('faturaMotivo') && sandbox.__motivoDivergencia) ? { value: sandbox.__motivoDivergencia } : null,
       querySelectorAll: sel => sel === '.tab'
         ? ['dash','lancamentos','fixas','relatorio','checklist','cartoes','economia','terceiros','receitas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
         : [],
@@ -111,7 +112,14 @@ function criarAmbiente() {
       categoriasDetalhadas, analiseEconomia, renderEconomia, textoEconomia, desenharImagemEconomia,
       compartilharEconomiaImagem, compartilharEconomiaTexto, copiarEconomiaTexto,
       identidadeCartao, miniCartaoHTML, detectarBancoCartao, rotuloCartaoSelect, resumoIdentidadeCartao,
-      renderCartoes, atualizarVisualFaturaCartao, desenharMiniCartaoCanvas
+      renderCartoes, atualizarVisualFaturaCartao, desenharMiniCartaoCanvas,
+      limparDescricaoFatura, ehAssinaturaConhecida, agruparRecorrentesCartao, metaCategoriaGasto,
+      setFiltroComprasCartao, confirmarFatura, renderFaturaPreview, atualizarItemPreviaFatura, save,
+      divergenciaFatura, normalizarCategoriaExibicao, criarMetaDoPlano,
+      extrairLimiteFatura, apagarFaturaImportada, apagarTodasFaturasImportadas,
+      faturasImportadasDoMes, detectarFaturaDuplicada, usoLimiteCartao, coletarAlertas,
+      get salvandoFatura(){ return salvandoFatura; },
+      set faturaPreview(v){ faturaPreview = v; }
     };`;
   vm.runInContext(script + hooks, sandbox, { filename: 'index-script.js' });
   return sandbox;
@@ -456,9 +464,9 @@ ok(parc2 && parc2.parcelaAtual === 2 && parc2.parcelaTotal === 2, '"Parcela 2 de
 ok(fatCol.avisos.some(a => a.includes('não bate')), 'diferença de R$ 6,00 gera aviso na prévia');
 
 console.log('\n[15] Análise de gastos nos cartões');
-eq(t.categorizarGasto('IFOOD *RESTAURANTE'), 'Delivery e alimentação', 'categoria delivery');
+eq(t.categorizarGasto('IFOOD *RESTAURANTE'), 'Delivery', 'categoria delivery separado da feira');
 eq(t.categorizarGasto('NETFLIX.COM'), 'Assinaturas e streaming', 'categoria assinatura');
-eq(t.categorizarGasto('SUPERMERCADO BOM PRECO'), 'Mercado', 'categoria mercado');
+eq(t.categorizarGasto('SUPERMERCADO BOM PRECO'), 'Alimentação (feira do mês)', 'categoria supermercado e feira do mes');
 eq(t.categorizarGasto('JUROS DE MORA'), 'Juros e multas', 'categoria juros');
 t.state = estadoBase();
 t.state.meses['2026-12'].faturas = { fatura: { total: 992, vencimento: '2027-01-10', itens: fat.itens } };
@@ -469,13 +477,14 @@ el('mes').value = '2026-12'; t.render();
 const an = t.analiseCartoes('2026-12');
 perto(an.total, 992.00, 'total detalhado = soma dos itens da fatura');
 eq(an.manuaisIgnorados.length, 1, 'lançamento manual do mesmo cartão/fatura não soma duas vezes');
-perto(an.porCategoria['Mercado'], 450, 'categoria Mercado = 450');
+perto(an.porCategoria['Alimentação (feira do mês)'], 450, 'categoria feira do mes = 450');
 perto(an.parcelasFuturasTotal, 199.90 * 8, 'parcelas futuras comprometidas = 8x 199,90');
 ok(an.sugestoes.some(sg => sg.ttl.includes('Maior gasto')), 'sugestão aponta a maior categoria');
 ok(an.sugestoes.some(sg => sg.ttl.includes('Juros')), 'sugestão alerta juros');
 ok(an.sugestoes.some(sg => sg.ttl.includes('Parcelas')), 'sugestão alerta parcelas futuras');
-ok(el('cartoesItensBody').innerHTML.includes('SUPERMERCADO'), 'página Cartões lista cada gasto');
-ok(el('cartoesCategorias').innerHTML.includes('Mercado'), 'página Cartões mostra gasto por categoria');
+ok(el('cartoesItensBody').innerHTML.includes('Supermercado') && el('cartoesItensBody').innerHTML.includes('gasto-linha'),
+   'página Cartões lista cada gasto com nome limpo');
+ok(el('cartoesCategorias').innerHTML.includes('Alimentação (feira do mês)'), 'página Cartões mostra gasto por categoria');
 
 console.log('\n[16] Cartão de terceiros: parcelas, datas, status e totais');
 eq(t.addMesesData('2026-12-31', 1), '2027-01-31', 'parcela mensal avança o mês');
@@ -1423,8 +1432,8 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   t.state = estadoEconomia(); el('mes').value = '2026-12'; t.render();
   const anEco = t.analiseEconomia('2026-12');
   perto(anEco.cats.total, 1150, 'economia: base detalhada = cartao 950 + manual 200');
-  eq(anEco.cats.ordenadas[0].nome, 'Mercado', 'economia: maior categoria e Mercado');
-  perto(anEco.cats.ordenadas[0].valor, 600, 'economia: Mercado soma fatura + lancamento manual');
+  eq(anEco.cats.ordenadas[0].nome, 'Alimentação (feira do mês)', 'economia: maior categoria e feira do mes');
+  perto(anEco.cats.ordenadas[0].valor, 600, 'economia: feira soma fatura + lancamento manual Mercado');
   perto(anEco.cats.totalSemDetalhe, 812.55, 'economia: Santander sem detalhe identificado pelo valor real');
   eq(anEco.cartoesPrevistos[0].nome, 'Fatura NEON', 'economia: maior cartao e o NEON');
   perto(anEco.totalSubida, 72.14 + 185.61 + 112.55, 'economia: total que subiu vs novembro');
@@ -1441,14 +1450,14 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(anEco.dicas.some(d => d.titulo.includes('assinaturas') && Math.abs(d.impactoMes - 35) < 0.01), 'economia: assinaturas 70, metade = 35');
   ok(anEco.dicas.some(d => d.titulo.includes('delivery') && Math.abs(d.impactoMes - 60) < 0.01), 'economia: delivery 200, 30% = 60');
   ok(anEco.simulacoes.every(s => s.rotulo.startsWith('Simulação:')), 'economia: simulacao sempre rotulada');
-  const simMercado = anEco.simulacoes.find(s => s.rotulo.includes('20% de Mercado'));
-  ok(simMercado && Math.abs(simMercado.mes - 120) < 0.01 && Math.abs(simMercado.ano - 1440) < 0.01, 'economia: cortar 20% de Mercado = 120/mes, 1440/ano');
+  const simMercado = anEco.simulacoes.find(s => s.rotulo.includes('20% de Alimentação (feira do mês)'));
+  ok(simMercado && Math.abs(simMercado.mes - 120) < 0.01 && Math.abs(simMercado.ano - 1440) < 0.01, 'economia: cortar 20% da feira = 120/mes, 1440/ano');
   perto(anEco.metaEconomia.aporteMes, 200, 'economia: aporte em metas no mes');
   perto(anEco.metaEconomia.alvoSugerido, 350, 'economia: meta sugerida 5% das receitas (simulacao)');
   const ecoHTML = el('economiaConteudo').innerHTML;
   ok(ecoHTML.includes('Raio-x de dezembro de 2026') && ecoHTML.includes('Dicas para vocês'), 'economia: pagina renderiza raio-x e dicas');
   ok(ecoHTML.includes('Falta detalhe de') && ecoHTML.includes('importe o PDF da fatura'), 'economia: sem detalhe orienta importar fatura');
-  ok(ecoHTML.includes('Simulação: cortar 20% de Mercado') && ecoHTML.includes('Meta de economia do mês'), 'economia: simulacoes e meta na tela');
+  ok(ecoHTML.includes('Simulação: cortar 20% de Alimentação (feira do mês)') && ecoHTML.includes('Meta de economia do mês'), 'economia: simulacoes e meta na tela');
   ok(ecoHTML.includes('Compartilhar imagem') && ecoHTML.includes('Compartilhar texto'), 'economia: compartilhar imagem e texto');
   const textoEco = t.textoEconomia('2026-12');
   ok(textoEco.includes('*Onde economizar — dezembro de 2026*') && textoEco.includes('*MAIORES CATEGORIAS*'), 'economia texto: titulo e categorias');
@@ -1459,7 +1468,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   const canvasEco = await t.desenharImagemEconomia('2026-12');
   eq(canvasEco.width, 1080, 'economia imagem em retrato 1080');
   const desenhadoEco = sb.__textosCanvas.join(' | ');
-  ok(desenhadoEco.includes('Onde economizar') && desenhadoEco.includes('Maiores categorias') && desenhadoEco.includes('Mercado'), 'economia imagem: cabecalho e categorias');
+  ok(desenhadoEco.includes('Onde economizar') && desenhadoEco.includes('Maiores categorias') && desenhadoEco.includes('Alimentação'), 'economia imagem: cabecalho e categorias');
   ok(desenhadoEco.includes('Dicas em ordem de impacto') && desenhadoEco.includes('/mês'), 'economia imagem: dicas com impacto mensal');
   delete sb.navigator.share; delete sb.navigator.canShare;
   eq(await t.compartilharEconomiaImagem(), 'baixado', 'economia imagem: sem Web Share baixa PNG');
@@ -1606,7 +1615,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(t.identidadeCartao(fixa('mpv')).titular, 'Vanny', 'cartao visual: titular Vanny pelo nome');
   eq(t.identidadeCartao(fixa('mpt')).titular, 'Tami', 'cartao visual: titular Tami pelo nome');
   const miniNeon = t.miniCartaoHTML(fixa('neon'), 'lg');
-  ok(miniNeon.includes('mini-cartao lg') && miniNeon.includes('Neon') && miniCartaoTemMastercard(miniNeon), 'cartao visual: mini grande com banco e circulos Mastercard');
+  ok(miniNeon.includes('mini-cartao lg') && miniNeon.includes('>neon<') && miniCartaoTemMastercard(miniNeon), 'cartao visual: mini grande neon minusculo e circulos Mastercard salvos');
   function miniCartaoTemMastercard(htmlMini){ return htmlMini.includes('mc-mastercard') && (htmlMini.match(/<i><\/i>/g) || []).length === 2; }
   ok(miniNeon.includes('•••• 1234') && miniNeon.includes('mc-chip'), 'cartao visual: chip e final 1234 no desenho');
   ok(t.miniCartaoHTML({ nome: 'Fatura X', cartaoVisual: { banco: 'itau', bandeira: 'visa', cor: 'preto', ultimos4: '9876', titular: 'Tami' } }, 'md').includes('VISA'),
@@ -1623,8 +1632,8 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   t.renderCartoes('2026-12');
   ok(el('cartoesLimites').innerHTML.includes('mini-cartao lg') && el('cartoesLimites').innerHTML.includes('Afinz') && el('cartoesLimites').innerHTML.includes('Digio'),
      'cartao visual: pagina Cartoes com mini cartoes grandes dos bancos dela');
-  ok(el('cartoesResumo').innerHTML.includes('mini-cartao sm'), 'cartao visual: resumo por cartao com mini');
-  ok(el('cartoesItensBody').innerHTML.includes('mini-cartao sm'), 'cartao visual: tabela de gastos com mini');
+  ok(el('cartoesResumo').innerHTML.includes('mini-cartao lg') && el('cartoesResumo').innerHTML.includes('cartao-detalhe-hero'), 'cartao visual: cabecalho do detalhe com mini grande');
+  ok(el('cartoesItensBody').innerHTML.includes('gasto-linha') && el('cartoesItensBody').innerHTML.includes('Mercado Central'), 'cartao visual: lista de gastos limpa sem tabela crua');
   t.renderConfig(true);
   ok(el('cfgCartoesLista').innerHTML.includes('mini-cartao md') && el('cfgCartoesLista').innerHTML.includes('Editar cartão'),
      'cartao visual: Configuracoes com mini e editar');
@@ -1678,23 +1687,434 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(t.importarBackupJSON(JSON.stringify(estadoBase())), true, 'cartao visual: backup antigo abre confirmacao');
   eq(t.confirmarModalAtual(), true, 'cartao visual: backup antigo importa normal');
   t.render();
-  ok(el('fixasBody').innerHTML.includes('mini-cartao sm') && el('fixasBody').innerHTML.includes('Neon'),
+  ok(el('fixasBody').innerHTML.includes('mini-cartao sm') && el('fixasBody').innerHTML.includes('>neon<'),
      'cartao visual: backup antigo ganha mini pelo nome sem editar');
   // Imagens compartilháveis desenham o mini cartão
   t.state = estadoCartoes(); el('mes').value = '2026-12'; t.render();
   sb.__textosCanvas.length = 0;
   await t.desenharImagemChecklist('2026-12');
   const canvasChkCartao = sb.__textosCanvas.join(' | ');
-  ok(canvasChkCartao.includes('Neon') && canvasChkCartao.includes('Mastercard') && canvasChkCartao.includes('•••• 1234'),
+  ok(canvasChkCartao.includes('neon') && canvasChkCartao.includes('Mastercard') && canvasChkCartao.includes('•••• 1234'),
      'cartao visual: imagem do checklist desenha mini cartao');
   sb.__textosCanvas.length = 0;
   await t.desenharImagemRelatorio('2026-12');
   const canvasRelCartao = sb.__textosCanvas.join(' | ');
-  ok(canvasRelCartao.includes('Neon') && canvasRelCartao.includes('Mastercard'),
+  ok(canvasRelCartao.includes('neon') && canvasRelCartao.includes('Mastercard'),
      'cartao visual: imagem do relatorio desenha mini cartao');
   const pdfCartao = t.gerarRelatorio();
-  ok(pdfCartao.includes('mini-cartao sm') && pdfCartao.includes('Neon'), 'cartao visual: PDF com mini cartao sem poluir');
+  ok(pdfCartao.includes('mini-cartao sm') && pdfCartao.includes('>neon<'), 'cartao visual: PDF com mini cartao sem poluir');
   ok(!html.includes('transfere'), 'cartao visual: nenhuma tela menciona transferencia entre elas (41)');
+
+
+  console.log('\n[42] Cartões bonito: nome limpo, ranking, categorias, bancos fiéis, modal e confirmar rápido');
+  // Limpeza das descrições reais do print dela
+  const limpaML = t.limparDescricaoFatura('MERCADO * MERCADOLIVRE OSASCO BR - Virtual - 5697 -');
+  eq(limpaML.nome, 'Mercado Livre', 'limpeza: Mercado Livre sem cidade/BR');
+  eq(limpaML.canal, 'Virtual', 'limpeza: virtual vira selo');
+  eq(limpaML.finalCartao, '5697', 'limpeza: final do cartao vira selo, fora do nome');
+  const limpaAssai = t.limparDescricaoFatura('ASSAI ATACADISTA PETROLINA BR 2/2 02/02 Físico - 9623 -');
+  eq(limpaAssai.nome, 'Assaí Atacadista', 'limpeza: Assai Atacadista legivel');
+  eq(limpaAssai.parcelaAtual, 2, 'limpeza: parcela atual 2');
+  eq(limpaAssai.parcelaTotal, 2, 'limpeza: parcela total 2 sem duplicar 02/02');
+  eq(limpaAssai.canal, 'Físico', 'limpeza: fisico vira selo');
+  eq(t.limparDescricaoFatura('WVMONTAGEM LAGOA GRANDE BR 1/2 01/02 Virtual - 5697 -').nome, 'WV Montagem', 'limpeza: WV Montagem');
+  eq(t.limparDescricaoFatura('MEGA TOP 20 1 PETROLINA BR 2/2 02/02 Virtual - 5697 -').nome, 'Mega Top', 'limpeza: Mega Top sem cidade');
+  eq(t.limparDescricaoFatura('PAGUE MENOS @ 7 PE BR 2/2 02/02 Virtual - 5697 -').nome, 'Pague Menos', 'limpeza: Pague Menos');
+  eq(t.limparDescricaoFatura('MP * CALCADAOHORTI PETROLINA BR - Virtual - 5697 -').nome, 'Calçadão Horti', 'limpeza: Calcadao Horti');
+  eq(t.limparDescricaoFatura('2496 PETROLINA II PETROLINA BR - Virtual - 5697 -').nome, '2496 Petrolina II', 'limpeza: 2496 Petrolina II sem repetir cidade');
+  eq(t.limparDescricaoFatura('ImarketMini PETROLINA BR - Virtual - 5697 -').nome, 'iMarket Mini', 'limpeza: iMarket Mini');
+  eq(limpaAssai.original, 'ASSAI ATACADISTA PETROLINA BR 2/2 02/02 Físico - 9623 -', 'limpeza: descricao original preservada');
+
+  // Classificação: online antes de mercado, dicionário brasileiro
+  eq(t.categorizarGasto('MERCADO * MERCADOLIVRE OSASCO BR'), 'Compras online', 'categoria: Mercado Livre e compras online, nao mercado');
+  eq(t.categorizarGasto('ASSAI ATACADISTA PETROLINA BR'), 'Alimentação (feira do mês)', 'categoria: Assai e feira do mes');
+  eq(t.categorizarGasto('MP * CALCADAOHORTI PETROLINA BR'), 'Alimentação (feira do mês)', 'categoria: horti e feira do mes');
+  eq(t.categorizarGasto('ImarketMini PETROLINA BR'), 'Alimentação (feira do mês)', 'categoria: iMarket e feira do mes');
+  eq(t.categorizarGasto('PAGUE MENOS @ 7 PE BR'), 'Saúde e farmácia', 'categoria: Pague Menos e saude');
+  eq(t.categorizarGasto('WVMONTAGEM LAGOA GRANDE BR'), 'Contas e serviços', 'categoria: montagem e servico');
+  eq(t.categorizarGasto('NETFLIX.COM'), 'Assinaturas e streaming', 'categoria: Netflix assinatura');
+  eq(t.categorizarGasto('POSTO SHELL PETROLINA BR'), 'Transporte e combustível', 'categoria: posto e transporte');
+  eq(t.ehAssinaturaConhecida('NETFLIX.COM'), true, 'assinatura conhecida: Netflix');
+  eq(t.ehAssinaturaConhecida('ASSAI ATACADISTA'), false, 'compra repetida nao e assinatura');
+
+  // Estado no padrão do print: total intacto, Outros cai, manual vale
+  const estadoPrintCartao = () => ({
+    cfg: { comprasCartaoNaFatura: false },
+    fixas: [
+      { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 1085.61, dia: 8, startMonth: '2026-11', limite: 3000 },
+      { id: 'santander', nome: 'Fatura Santander', tipo: 'Cartão', valor: 812.55, dia: 10, startMonth: '2026-11' },
+      { id: 'afinz', nome: 'Fatura Afinz', tipo: 'Cartão', valor: 772.40, dia: 11, startMonth: '2026-11' },
+      { id: 'digio', nome: 'Fatura Digio', tipo: 'Cartão', valor: 204.33, dia: 11, startMonth: '2026-11' },
+      { id: 'mpv', nome: 'Fatura Mercado Pago (Vanny)', tipo: 'Cartão', valor: 863.86, dia: 7, startMonth: '2026-11' }
+    ],
+    dividas: [], metas: [], emprestimos: [], terceiros: [],
+    meses: { '2026-12': { salarios: { eu: 3000, esp: 4000 }, extras: [], ifood: [], outros: [],
+      pessoais: [{ id: 99, data: '2026-12-05', desc: 'Loja da esquina', pessoa: 'Vanny', valor: 40, categoria: 'Lazer', cartaoId: 'santander' }],
+      fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {}, valoresFixos: {},
+      faturas: { neon: { total: 1085.61, itens: [
+        { data: '2026-12-02', desc: 'MERCADO * MERCADOLIVRE OSASCO BR - Virtual - 5697 -', valor: 226.90 },
+        { data: '2026-12-03', desc: 'ASSAI ATACADISTA PETROLINA BR 2/2 02/02 Físico - 9623 -', valor: 143.50, parcelaAtual: 2, parcelaTotal: 2 },
+        { data: '2026-12-04', desc: 'ASSAI ATACADISTA PETROLINA BR - Virtual - 5697 -', valor: 65.89 },
+        { data: '2026-12-05', desc: 'WVMONTAGEM LAGOA GRANDE BR 1/2 01/02 Virtual - 5697 -', valor: 100, parcelaAtual: 1, parcelaTotal: 2 },
+        { data: '2026-12-06', desc: 'MEGA TOP 20 1 PETROLINA BR 2/2 02/02 Virtual - 5697 -', valor: 88, parcelaAtual: 2, parcelaTotal: 2 },
+        { data: '2026-12-07', desc: 'PAGUE MENOS @ 7 PE BR 2/2 02/02 Virtual - 5697 -', valor: 64.42, parcelaAtual: 2, parcelaTotal: 2 },
+        { data: '2026-12-08', desc: 'MP * CALCADAOHORTI PETROLINA BR - Virtual - 5697 -', valor: 57 },
+        { data: '2026-12-09', desc: 'MP * CALCADAOHORTI PETROLINA BR - Virtual - 5697 -', valor: 57 },
+        { data: '2026-12-10', desc: '2496 PETROLINA II PETROLINA BR - Virtual - 5697 -', valor: 55.96 },
+        { data: '2026-12-11', desc: 'ImarketMini PETROLINA BR - Virtual - 5697 -', valor: 51.58 },
+        { data: '2026-12-12', desc: 'NETFLIX.COM', valor: 39.90 }
+      ] } } } }
+  });
+  t.state = estadoPrintCartao(); el('mes').value = '2026-12';
+  t.setFiltroComprasCartao('cartaoId', ''); t.setFiltroComprasCartao('busca', '');
+  t.setFiltroComprasCartao('categoria', ''); t.setFiltroComprasCartao('ordem', 'valor');
+  t.render();
+  const anPrint = t.analiseCartoes('2026-12');
+  perto(anPrint.total, 990.15, 'cartoes bonito: total detalhado intacto (fatura + manual de outro cartao)');
+  eq(anPrint.maiores[0].nomeLimpo, 'Mercado Livre', 'cartoes bonito: maior gasto com nome limpo');
+  perto(anPrint.porCategoria['Alimentação (feira do mês)'], 374.97, 'cartoes bonito: feira soma Assai + horti + iMarket');
+  perto(anPrint.porCategoria['Compras online'], 226.90, 'cartoes bonito: Mercado Livre em compras online');
+  perto(anPrint.porCategoria['Lazer'], 40, 'cartoes bonito: categoria manual escolhida vale');
+  ok((anPrint.porCategoria['Outros'] || 0) < anPrint.total * 0.2, 'cartoes bonito: Outros cai abaixo de 20%');
+  const recAssai = anPrint.recorrentes.find(r => r.nome === 'Assaí Atacadista');
+  ok(recAssai && recAssai.qtd === 2 && recAssai.tipo === 'Comprado mais de uma vez',
+     'cartoes bonito: Assai repetido agrupado sem chamar de assinatura');
+  const recNetflix = anPrint.recorrentes.find(r => r.nome === 'Netflix');
+  ok(recNetflix && recNetflix.assinatura && recNetflix.tipo === 'Assinatura conhecida',
+     'cartoes bonito: Netflix e assinatura conhecida');
+  const resumoCartao = el('cartoesResumo').innerHTML;
+  ok(resumoCartao.includes('gasto-ranking') && resumoCartao.includes('Mercado Livre') &&
+     resumoCartao.includes('parcela 2/2') && resumoCartao.includes('Virtual'),
+     'cartoes bonito: ranking com selos de parcela e canal');
+  ok(resumoCartao.includes('ver descrição original da fatura') && resumoCartao.includes('ASSAI ATACADISTA PETROLINA'),
+     'cartoes bonito: descricao original acessivel ao expandir');
+  ok(!resumoCartao.includes('<strong>Maiores gastos:</strong>'), 'cartoes bonito: parede de texto removida');
+  ok(resumoCartao.includes('Ticket médio') && resumoCartao.includes('Maior gasto') && resumoCartao.includes('cartao-seletor'),
+     'cartoes bonito: cabecalho com estatisticas e seletor de cartao');
+  ok(el('cartoesCategorias').innerHTML.includes('categoria-donut') && el('cartoesCategorias').innerHTML.includes('conic-gradient'),
+     'cartoes bonito: categorias com donut');
+  // Busca/filtro/ordenação da lista completa
+  t.setFiltroComprasCartao('busca', 'assai');
+  ok(el('cartoesItensBody').innerHTML.includes('Assaí Atacadista') && !el('cartoesItensBody').innerHTML.includes('Mercado Livre'),
+     'cartoes bonito: busca filtra a lista');
+  t.setFiltroComprasCartao('busca', '');
+  t.setFiltroComprasCartao('categoria', 'Alimentação (feira do mês)');
+  ok(el('cartoesItensBody').innerHTML.includes('Calçadão Horti') && !el('cartoesItensBody').innerHTML.includes('Netflix'),
+     'cartoes bonito: filtro por categoria');
+  t.setFiltroComprasCartao('categoria', '');
+  t.setFiltroComprasCartao('ordem', 'categoria');
+  ok(el('cartoesItensBody').innerHTML.includes('compras-grupo-titulo'), 'cartoes bonito: agrupar por categoria');
+  t.setFiltroComprasCartao('ordem', 'valor');
+  t.setFiltroComprasCartao('cartaoId', 'neon');
+  ok(el('cartoesResumo').innerHTML.includes('Fatura NEON') && !el('cartoesItensBody').innerHTML.includes('Loja da esquina'),
+     'cartoes bonito: seletor mostra so o cartao escolhido');
+  t.setFiltroComprasCartao('cartaoId', '');
+
+  // Bancos fiéis ao cartão real (desenhado, bandeira sugerida editável)
+  const idNeon = t.identidadeCartao({ nome: 'Fatura NEON' });
+  eq(idNeon.bancoNome, 'neon', 'banco fiel: neon minusculo');
+  eq(idNeon.bandeira, 'visa', 'banco fiel: Neon sugere Visa');
+  eq(idNeon.bandeiraSugerida, true, 'banco fiel: bandeira marcada como sugerida');
+  ok(idNeon.cores[0] === '#00c6fb' && idNeon.cores[1] === '#00a98f', 'banco fiel: Neon azul claro para teal');
+  const idAfinz = t.identidadeCartao({ nome: 'Fatura Afinz' });
+  ok(idAfinz.cores[0] !== '#7c3aed' && idAfinz.textoEscuro === true, 'banco fiel: Afinz turquesa, nao roxo, texto escuro');
+  eq(idAfinz.bandeira, 'visa', 'banco fiel: Afinz sugere Visa');
+  ok(t.miniCartaoHTML({ nome: 'Fatura Afinz' }, 'lg').includes('banco-afinz'), 'banco fiel: Afinz com faixas amarelas via classe');
+  eq(t.identidadeCartao({ nome: 'Fatura Digio' }).bandeira, 'visa', 'banco fiel: Digio sugere Visa');
+  const idMP = t.identidadeCartao({ nome: 'Fatura Mercado Pago (Vanny)' });
+  ok(idMP.cores[1] === '#05070a' && idMP.bandeira === 'visa', 'banco fiel: Mercado Pago credito preto/grafite com Visa');
+  const idNu = t.identidadeCartao({ nome: 'Fatura Nubank' });
+  ok(idNu.cores[0] === '#8a05be' && idNu.bandeira === 'mastercard', 'banco fiel: Nubank roxinho Mastercard');
+  const idSant = t.identidadeCartao({ nome: 'Fatura Santander' });
+  ok(idSant.cores[0] === '#f00000' && idSant.bandeira === '', 'banco fiel: Santander vermelho vivo, bandeira varia e nao sugere');
+  eq(t.identidadeCartao({ nome: 'Fatura NEON', cartaoVisual: { banco: 'neon', bandeira: '' } }).bandeira, '',
+     'banco fiel: bandeira vazia salva e respeitada');
+  eq(idNeon.ultimos4, '', 'banco fiel: final nunca inventado');
+
+  // Modal acima da barra inferior, rodapé fixo, dvh e respiro global
+  ok(html.includes('.modal-overlay{z-index:5000}'), 'modal mobile: acima da barra inferior (5000 > 3000)');
+  ok(html.includes('.folha-mais{z-index:4500}'), 'modal mobile: folha Mais abaixo do modal');
+  ok(html.includes('.modal-foot{flex:none;position:sticky;bottom:0'), 'modal mobile: rodape de acoes fixo na folha');
+  ok(html.includes('max-height:94dvh'), 'modal mobile: altura em dvh');
+  ok(html.includes('env(safe-area-inset-bottom)'), 'modal mobile: safe-area do iPhone');
+  ok(html.includes('padding-bottom:calc(118px + env(safe-area-inset-bottom))'), 'modal mobile: respiro inferior global das paginas');
+
+  // Prévia de importar fatura compacta + confirmar rápido com feedback
+  t.state = estadoPrintCartao(); el('mes').value = '2026-12'; t.render();
+  t.faturaPreview = { cartaoId: 'neon', mes: '2026-12', total: 1085.61, vencimento: '2026-12-08',
+    avisos: [], itens: [
+      { data: '2026-12-02', desc: 'MERCADO * MERCADOLIVRE OSASCO BR - Virtual - 5697 -', valor: 226.90 },
+      { data: '2026-12-03', desc: 'ASSAI ATACADISTA PETROLINA BR 2/2 02/02 Físico - 9623 -', valor: 143.50, parcelaAtual: 2, parcelaTotal: 2 }
+    ] };
+  t.renderFaturaPreview();
+  const previaHTML = el('faturaPreview').innerHTML;
+  ok(previaHTML.includes('fatura-previa-item') && previaHTML.includes('Mercado Livre') && previaHTML.includes('parcela 2/2'),
+     'previa fatura: linhas compactas com nome limpo e selos');
+  ok(previaHTML.includes('fatura-previa-acoes') && previaHTML.includes('faturaConfirmarBtn'),
+     'previa fatura: botoes fixos visiveis');
+  ok(previaHTML.includes('faturaItemValor0'), 'previa fatura: valor do item editavel compacto');
+  t.atualizarItemPreviaFatura(0, '230,00');
+  perto(t.faturaPreview.itens[0].valor, 230, 'previa fatura: editar valor do item atualiza a previa');
+  el('faturaTotalInput').value = '1085.61';
+  el('faturaVencInput').value = '2026-12-08';
+  sb.__motivoDivergencia = 'conferir-depois';
+  const promessaConfirmar = t.confirmarFatura();
+  ok(el('faturaConfirmarBtn').disabled === true && el('faturaConfirmarBtn').innerHTML.includes('Salvando'),
+     'confirmar fatura: feedback imediato Salvando e botao desabilitado');
+  eq(await promessaConfirmar, true, 'confirmar fatura: confirma com sucesso');
+  eq(t.faturaPreview, null, 'confirmar fatura: previa fecha no sucesso');
+  perto(t.state.meses['2026-12'].valoresFixos.neon, 1085.61, 'confirmar fatura: total gravado');
+  ok(html.includes('save({ renderizar: false, debounceFirebase: true })'),
+     'confirmar fatura: caminho otimizado sem renderizar as 11 paginas');
+  // Erro ao salvar: prévia continua, botão reabilita
+  t.faturaPreview = { cartaoId: 'neon', mes: '2026-12', total: 500, vencimento: '2026-12-08', avisos: [],
+    itens: [{ data: '2026-12-02', desc: 'NETFLIX.COM', valor: 39.90 }] };
+  t.renderFaturaPreview();
+  el('faturaTotalInput').value = '500';
+  el('faturaVencInput').value = '2026-12-08';
+  sb.__motivoDivergencia = 'conferir-depois';
+  const setItemOriginal = sb.localStorage.setItem;
+  sb.localStorage.setItem = () => { throw new Error('falha simulada'); };
+  eq(await t.confirmarFatura(), false, 'confirmar fatura: erro retorna falso');
+  sb.localStorage.setItem = setItemOriginal;
+  ok(t.faturaPreview !== null, 'confirmar fatura: erro mantem a previa na tela');
+  ok(el('faturaConfirmarBtn').disabled === false, 'confirmar fatura: erro reabilita o botao');
+  t.faturaPreview = null; t.renderFaturaPreview();
+
+
+  console.log('\n[43] Vencimentos sem esmagar, divergência perguntada, feira e economia inteligente');
+  // 1) Próximos vencimentos: nome com largura mínima, ações embaixo
+  t.state = estadoPrintCartao(); el('mes').value = '2026-12'; t.render();
+  const vencHTML = el('dashVencimentos').innerHTML;
+  ok(vencHTML.includes('Fatura Afinz') && vencHTML.includes('timeline-acoes') &&
+     vencHTML.includes('Pagar total') && vencHTML.includes('Pagar parcial'),
+     'vencimentos: nome inteiro e botoes Pagar total/parcial presentes');
+  ok(html.includes('grid-template-columns:46px auto minmax(150px,1fr) auto'),
+     'vencimentos: grade com nome minimo de 150px no desktop');
+  ok(html.includes('minmax(120px,1fr)') && html.includes('.timeline-acoes button{flex:1'),
+     'vencimentos: mobile com nome minimo e botoes inteiros');
+  ok(!/\.timeline-info b\{[^}]*overflow-wrap:anywhere/.test(html),
+     'vencimentos: nome nao quebra letra a letra (sem overflow-wrap anywhere)');
+  ok(html.includes('.conta-main,.chk-main{min-width:160px}') &&
+     html.includes('.cartao-tabela-identidade{min-width:190px}'),
+     'varredura mini cartao: Contas/Checklist/tabela com largura minima do nome');
+
+  // 2) Categoria feira retroativa sem apagar manual escolhida
+  eq(t.normalizarCategoriaExibicao('Mercado'), 'Alimentação (feira do mês)',
+     'feira: categoria antiga Mercado aparece como feira do mes');
+  eq(t.normalizarCategoriaExibicao('Lazer'), 'Lazer', 'feira: categoria manual diferente preservada');
+  t.state = estadoPrintCartao();
+  t.state.meses['2026-12'].faturas.neon.itens.push(
+    { data: '2026-12-13', desc: 'ASSAI ATACADISTA PETROLINA BR', valor: 10, categoria: 'Lazer' });
+  const anManual = t.analiseCartoes('2026-12');
+  perto(anManual.porCategoria['Lazer'], 50, 'feira: Assai com categoria manual Lazer continua Lazer (40+10)');
+  perto(anManual.porCategoria['Alimentação (feira do mês)'], 374.97,
+     'feira: Assai/horti/iMarket sem manual somam na feira');
+
+  // 3) Divergência: pergunta, bloqueia sem motivo, reconcilia sem duplicar
+  t.state = estadoPrintCartao(); el('mes').value = '2026-12'; t.render();
+  sb.__motivoDivergencia = '';
+  t.faturaPreview = { cartaoId: 'afinz', mes: '2026-12', total: 800, vencimento: '2026-12-11',
+    avisos: [], itens: [
+      { data: '2026-12-02', desc: 'ASSAI ATACADISTA PETROLINA BR', valor: 600 },
+      { data: '2026-12-03', desc: 'NETFLIX.COM', valor: 400 } ] };
+  t.renderFaturaPreview();
+  const divHTML = el('faturaPreview').innerHTML;
+  ok(divHTML.includes('Por que o valor não está batendo?') &&
+     divHTML.includes('Já foi pago algum valor antes') &&
+     divHTML.includes('crédito ou estorno') && divHTML.includes('Juros ou encargos') &&
+     divHTML.includes('Outro motivo'),
+     'divergencia: previa pergunta o motivo com opcoes');
+  const divF = t.divergenciaFatura(t.faturaPreview, 800);
+  ok(divF.tem && Math.abs(divF.diferencaItens + 200) < 0.01,
+     'divergencia: detecta total 800 vs soma 1000');
+  el('faturaTotalInput').value = '800'; el('faturaVencInput').value = '2026-12-11';
+  eq(await t.confirmarFatura(), false, 'divergencia: sem motivo escolhido nao confirma no chute');
+  ok(t.faturaPreview !== null && !t.state.meses['2026-12'].faturas.afinz,
+     'divergencia: cancelar/sem motivo nao altera nada');
+  sb.__motivoDivergencia = 'ja-pago';
+  el('faturaPagoValor').value = '200'; el('faturaPagoQuem').value = 'Vanny';
+  el('faturaPagoData').value = '2026-12-05';
+  eq(await t.confirmarFatura(), true, 'divergencia: ja-pago confirma');
+  perto(t.totalPagoFixa(t.getMes('2026-12'), 'afinz'), 200,
+     'divergencia: pagamento anterior registrado (parcial)');
+  perto(t.state.meses['2026-12'].valoresFixos.afinz, 800,
+     'divergencia: previsto vira total da fatura');
+  eq(t.state.meses['2026-12'].faturas.afinz.divergencia.motivo, 'ja-pago',
+     'divergencia: motivo fica anotado na fatura');
+  // Reimportar igual informando o mesmo pagamento: não duplica
+  t.faturaPreview = { cartaoId: 'afinz', mes: '2026-12', total: 800, vencimento: '2026-12-11',
+    avisos: [], itens: [
+      { data: '2026-12-02', desc: 'ASSAI ATACADISTA PETROLINA BR', valor: 600 },
+      { data: '2026-12-03', desc: 'NETFLIX.COM', valor: 400 } ] };
+  t.renderFaturaPreview();
+  el('faturaTotalInput').value = '800'; el('faturaVencInput').value = '2026-12-11';
+  el('faturaPagoValor').value = '200'; el('faturaPagoQuem').value = 'Vanny';
+  el('faturaPagoData').value = '2026-12-05';
+  eq(await t.confirmarFatura(), true, 'divergencia: reimportar confirma');
+  perto(t.totalPagoFixa(t.getMes('2026-12'), 'afinz'), 200,
+     'divergencia: pagamento identico nao duplica');
+  // Crédito/estorno: ajuste fecha a soma com o total
+  sb.__motivoDivergencia = 'credito-estorno';
+  el('faturaDivergenciaObs').value = 'estorno da compra devolvida';
+  t.faturaPreview = { cartaoId: 'digio', mes: '2026-12', total: 800, vencimento: '2026-12-11',
+    avisos: [], itens: [{ data: '2026-12-02', desc: 'LOJA X', valor: 1000 }] };
+  t.renderFaturaPreview();
+  el('faturaTotalInput').value = '800'; el('faturaVencInput').value = '2026-12-11';
+  eq(await t.confirmarFatura(), true, 'divergencia: credito/estorno confirma');
+  const itensDigio = t.state.meses['2026-12'].faturas.digio.itens;
+  perto(itensDigio.reduce((s, i) => s + i.valor, 0), 800,
+     'divergencia: ajuste de credito fecha soma = total');
+  ok(itensDigio.some(i => i.categoria === 'Crédito e estorno' && i.valor === -200),
+     'divergencia: item de ajuste de credito registrado');
+  // Juros: diferença a mais vira item de juros
+  sb.__motivoDivergencia = 'juros-encargos';
+  el('faturaDivergenciaObs').value = '';
+  t.faturaPreview = { cartaoId: 'mpv', mes: '2026-12', total: 1100, vencimento: '2026-12-07',
+    avisos: [], itens: [{ data: '2026-12-02', desc: 'LOJA Y', valor: 1000 }] };
+  t.renderFaturaPreview();
+  el('faturaTotalInput').value = '1100'; el('faturaVencInput').value = '2026-12-07';
+  eq(await t.confirmarFatura(), true, 'divergencia: juros confirma');
+  ok(t.state.meses['2026-12'].faturas.mpv.itens.some(i => i.categoria === 'Juros e multas' && i.valor === 100),
+     'divergencia: diferenca a mais vira juros na analise');
+  sb.__motivoDivergencia = '';
+
+  // 4) Onde economizar inteligente: diagnóstico, plano somando o buraco, feira
+  t.state = estadoPrintCartao();
+  t.state.meses['2026-12'].salarios = { eu: 1000, esp: 1000 };
+  el('mes').value = '2026-12'; t.render();
+  const anInt = t.analiseEconomia('2026-12');
+  ok(anInt.diagnostico.faltaCobrir > 0 && anInt.diagnostico.texto.includes('maior déficit'),
+     'economia inteligente: diagnostico aponta maior deficit com valor');
+  ok(anInt.diagnostico.texto.includes('Fatura NEON') || anInt.diagnostico.texto.includes('NEON'),
+     'economia inteligente: diagnostico nomeia cartao/conta que mais pesa');
+  perto(anInt.feiraInfo.total, 374.97, 'economia inteligente: feira em destaque com total real');
+  ok(anInt.feiraInfo.tetoSemanal > 0 && anInt.feiraInfo.tetoSemanalSugerido < anInt.feiraInfo.tetoSemanal,
+     'economia inteligente: teto semanal da feira a partir do gasto real');
+  ok(anInt.planoFecharMes.length >= 2, 'economia inteligente: plano em passos ordenados');
+  perto(anInt.planoFecharMes.reduce((s, p) => s + p.valor, 0), anInt.diagnostico.faltaCobrir,
+     'economia inteligente: soma dos passos fecha o buraco exato');
+  ok(anInt.planoFecharMes.every(p => typeof p.simulacao === 'boolean'),
+     'economia inteligente: passo simulado rotulado como simulacao');
+  ok(anInt.dicas.some(d => d.titulo.includes('Feira do mês com teto semanal')),
+     'economia inteligente: dica de feira com lista e teto');
+  const ecoIntHTML = el('economiaConteudo').innerHTML;
+  ok(ecoIntHTML.includes('Diagnóstico: maior déficit') &&
+     ecoIntHTML.includes('Plano para fechar o mês') &&
+     ecoIntHTML.includes('Alimentação (feira do mês) em destaque') &&
+     ecoIntHTML.includes('Teto semanal sugerido'),
+     'economia inteligente: pagina mostra diagnostico, plano e feira');
+  const textoInt = t.textoEconomia('2026-12');
+  ok(textoInt.includes('*PLANO PARA FECHAR O MÊS*') && textoInt.includes('Feira do mês'),
+     'economia inteligente: texto compartilhado leva plano e feira');
+  eq(t.criarMetaDoPlano('Fechar o mês no zero', 500, 0), true,
+     'economia inteligente: cria meta acompanhavel do plano');
+  eq(t.criarMetaDoPlano('Fechar o mês no zero', 500, 0), false,
+     'economia inteligente: meta do plano nao duplica');
+
+
+  console.log('\n[44] Apagar/zerar faturas, duplicada e limite com alerta');
+  // Parser de limite: total e disponível, sem confundir com total a pagar
+  const textoLimite = [
+    'Fatura do cartão', 'Total a pagar R$ 1.085,61', 'Vencimento 08/12/2026',
+    'Limite total R$ 5.000,00', 'Limite disponível R$ 3.914,39',
+    'Limite de saque R$ 500,00',
+    '02/12 ASSAI ATACADISTA PETROLINA BR 600,00',
+    '03/12 NETFLIX.COM 485,61'
+  ].join('\n');
+  const parseLim = t.parseFaturaTexto(textoLimite, '2026-12');
+  perto(parseLim.total, 1085.61, 'limite: total a pagar nao confunde com limite');
+  perto(parseLim.limiteTotal, 5000, 'limite: limite total lido da fatura');
+  perto(parseLim.limiteDisponivel, 3914.39, 'limite: limite disponivel lido da fatura');
+  const parseSemLim = t.parseFaturaTexto('Total a pagar R$ 100,00\nVencimento 08/12/2026\n02/12 LOJA X 100,00', '2026-12');
+  eq(parseSemLim.limiteTotal, null, 'limite: fatura sem limite nao inventa');
+  const parseSoDisp = t.parseFaturaTexto('Total a pagar R$ 100,00\nLimite disponível R$ 900,00\n02/12 LOJA X 100,00', '2026-12');
+  perto(parseSoDisp.limiteDisponivel, 900, 'limite: so disponivel lido');
+  eq(parseSoDisp.limiteTotal, null, 'limite: disponivel nao vira total no parser');
+
+  // Prévia mostra limite e confirmar grava no cartão
+  t.state = estadoPrintCartao(); el('mes').value = '2026-12'; t.render();
+  sb.__motivoDivergencia = 'conferir-depois';
+  t.faturaPreview = { cartaoId: 'neon', mes: '2026-12', total: 1085.61, vencimento: '2026-12-08',
+    avisos: [], limiteTotal: 5000, limiteDisponivel: 3914.39,
+    itens: [{ data: '2026-12-02', desc: 'ASSAI ATACADISTA', valor: 1085.61 }] };
+  t.renderFaturaPreview();
+  ok(el('faturaPreview').innerHTML.includes('faturaLimiteInput') &&
+     el('faturaPreview').innerHTML.includes('limite lido na fatura'),
+     'limite: previa mostra limite lido para conferir/editar');
+  el('faturaTotalInput').value = '1085.61'; el('faturaVencInput').value = '2026-12-08';
+  el('faturaLimiteInput').value = '5000';
+  eq(await t.confirmarFatura(), true, 'limite: confirmar com limite');
+  perto(t.state.fixas.find(f => f.id === 'neon').limite, 5000, 'limite: gravado no cartao');
+  sb.__motivoDivergencia = '';
+
+  // Faixas de uso + alerta no sino
+  const cartaoLim = { id: 'x', nome: 'Fatura X', tipo: 'Cartão', valor: 900, limite: 1000, dia: 10, startMonth: '2026-11' };
+  t.state = estadoPrintCartao();
+  t.state.fixas.push(cartaoLim);
+  t.state.meses['2026-12'].valoresFixos = { x: 900 };
+  eq(t.usoLimiteCartao(cartaoLim, '2026-12').faixa, 'perto', 'limite: 90% e perto de estourar');
+  t.state.meses['2026-12'].valoresFixos.x = 750;
+  eq(t.usoLimiteCartao(cartaoLim, '2026-12').faixa, 'atencao', 'limite: 75% e atencao');
+  t.state.meses['2026-12'].valoresFixos.x = 1100;
+  eq(t.usoLimiteCartao(cartaoLim, '2026-12').faixa, 'estourado', 'limite: 110% estourado');
+  t.state.meses['2026-12'].valoresFixos.x = 500;
+  eq(t.usoLimiteCartao(cartaoLim, '2026-12').faixa, 'ok', 'limite: 50% ok');
+  t.state.meses['2026-12'].valoresFixos.x = 900;
+  el('mes').value = '2026-12'; t.render();
+  ok(t.coletarAlertas().some(a => a.tipo === 'limite' && a.texto.includes('90%')),
+     'limite: alerta no sino quando perto de estourar');
+  ok(el('cartoesLimites').innerHTML.includes('limite-selo perto') &&
+     el('cartoesLimites').innerHTML.includes('perto de estourar'),
+     'limite: pagina Cartoes mostra faixa perto de estourar');
+  ok(el('alertasVencimento').innerHTML.includes('Perto de estourar o limite'),
+     'limite: dashboard avisa perto de estourar');
+
+  // Apagar detalhe: mantém pagamento por padrão, volta valor se escolher
+  t.state = estadoPrintCartao();
+  t.state.meses['2026-12'].valoresFixos = { neon: 1085.61, afinz: 772.40 };
+  t.state.meses['2026-12'].faturas.afinz = { total: 772.40, itens: [{ data: '2026-12-03', desc: 'LOJA', valor: 772.40 }] };
+  t.state.meses['2026-12'].fixasPago = { neon: { pagamentos: [{ valor: 500, data: '2026-12-08', quem: 'Vanny' }], valor: 500 } };
+  el('mes').value = '2026-12'; t.render();
+  ok(el('faturasImportadasAcoes').innerHTML.includes('Apagar detalhe') &&
+     el('faturasImportadasAcoes').innerHTML.includes('Apagar todas as faturas importadas do mês'),
+     'apagar fatura: opcoes por cartao e zerar o mes visiveis');
+  eq(t.faturasImportadasDoMes('2026-12').length, 2, 'apagar fatura: lista importadas do mes');
+  eq(t.apagarFaturaImportada('neon', '2026-12', { valorPrevisto: 'manter' }), true,
+     'apagar fatura: apaga detalhe de um cartao');
+  ok(!t.state.meses['2026-12'].faturas.neon, 'apagar fatura: detalhe removido sem residuo');
+  perto(t.totalPagoFixa(t.getMes('2026-12'), 'neon'), 500,
+     'apagar fatura: pagamento mantido por padrao');
+  perto(t.state.meses['2026-12'].valoresFixos.neon, 1085.61,
+     'apagar fatura: valor previsto mantido quando escolhido');
+  eq(t.apagarTodasFaturasImportadas('2026-12', { valorPrevisto: 'voltar', apagarPagamentos: true }), 1,
+     'apagar fatura: zerar todas do mes');
+  eq(Object.keys(t.state.meses['2026-12'].faturas).length, 0,
+     'apagar fatura: mes zerado de detalhe importado');
+  ok(!('afinz' in t.state.meses['2026-12'].valoresFixos),
+     'apagar fatura: voltar remove valor importado, volta ao anterior');
+  const anZerado = t.analiseCartoes('2026-12');
+  ok(anZerado.total < 100, 'apagar fatura: categorias/totais recalculam sem residuo do importado');
+
+  // Duplicada: mesmo total/itens e repetido interno 3x
+  t.state = estadoPrintCartao(); el('mes').value = '2026-12'; t.render();
+  const previaDup = { cartaoId: 'neon', mes: '2026-12', total: 1085.61,
+    itens: t.state.meses['2026-12'].faturas.neon.itens.slice() };
+  const dup = t.detectarFaturaDuplicada(previaDup);
+  ok(dup && dup.igualAnterior, 'duplicada: mesma fatura de novo detectada');
+  t.faturaPreview = { ...previaDup, vencimento: '2026-12-08', avisos: [] };
+  t.renderFaturaPreview();
+  ok(el('faturaPreview').innerHTML.includes('Parece importação duplicada') &&
+     el('faturaPreview').innerHTML.includes('Substituir fatura importada'),
+     'duplicada: previa avisa e oferece substituir, nao somar');
+  const previaRep = { cartaoId: 'afinz', mes: '2026-12', total: 2565.30, itens: [
+    { data: '2026-12-03', desc: 'COMPRA X', valor: 855.10 },
+    { data: '2026-12-03', desc: 'COMPRA X', valor: 855.10 },
+    { data: '2026-12-03', desc: 'COMPRA X', valor: 855.10 } ] };
+  const dupRep = t.detectarFaturaDuplicada(previaRep);
+  ok(dupRep && dupRep.repetidosInternos.length === 1 && dupRep.repetidosInternos[0].qtd === 3,
+     'duplicada: gasto repetido 3x dentro da previa detectado');
+  t.faturaPreview = null; t.renderFaturaPreview();
 
   // Totais conhecidos intactos depois de tudo
   t.state = estadoPrint();

@@ -577,6 +577,91 @@ input.invalido,select.invalido{border-color:var(--danger);box-shadow:0 0 0 3px c
   .mini-cartao.lg{width:168px;height:106px}
   .mini-cartao.lg .mc-banco{font-size:14px}.mini-cartao.lg .mc-numero{font-size:12.5px}.mini-cartao.lg .mc-bandeira{font-size:13px}.mini-cartao.lg .mc-titular{font-size:9px}
 }
+/* ===== Página Cartões: detalhe da fatura sem parede de texto ===== */
+.mini-cartao .mc-contactless{position:absolute;right:8%;top:9%;z-index:2;font-size:15px;opacity:.92;transform:rotate(90deg)}
+.mini-cartao.sm .mc-contactless{font-size:10px}.mini-cartao.lg .mc-contactless{font-size:19px}
+.mini-cartao.banco-afinz{color:#10201d}
+.mini-cartao.banco-afinz::before{content:"";position:absolute;left:0;right:0;top:52%;height:9%;background:#ffd21f;box-shadow:0 13px 0 #ffd21f;opacity:.95}
+.mini-cartao.banco-afinz .mc-bandeira{color:#10201d;text-shadow:none}
+.mini-cartao.banco-mercado-pago::before{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#009ee3}
+.mini-cartao.banco-santander .mc-banco::after{content:" ♨";font-size:.82em}
+.cartao-detalhe-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--surface-2),var(--surface));border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
+.cartao-detalhe-hero .hero-info{flex:1 1 220px;min-width:0}
+.cartao-detalhe-hero .hero-info h3{margin:0 0 3px;font-size:17px;letter-spacing:-.02em}
+.cartao-detalhe-hero .hero-info p{margin:0;color:var(--text-muted);font-size:12.5px;line-height:1.5}
+.cartao-detalhe-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;flex:2 1 420px}
+.cartao-stat{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:11px 12px;min-width:0}
+.cartao-stat .lbl{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartao-stat .val{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartao-stat .sub{display:block;font-size:11px;color:var(--text-muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartao-seletor{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.cartao-seletor button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-strong);background:var(--surface);border-radius:99px;padding:6px 12px 6px 7px;font-weight:700;font-size:12.5px;color:var(--text-main)}
+.cartao-seletor button.ativo{background:var(--primary);border-color:var(--primary);color:#fff}
+.cartao-seletor .mini-cartao.sm{width:42px;height:27px;border-radius:6px}
+.cartao-seletor .mini-cartao.sm .mc-banco{font-size:6px}.cartao-seletor .mini-cartao.sm .mc-numero{display:none}
+.cartao-seletor .mini-cartao.sm .mc-bandeira{font-size:6px}.cartao-seletor .mini-cartao.sm .mc-contactless{display:none}
+.gastos-secao-titulo{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 10px}
+.gastos-secao-titulo h3{margin:0;font-size:14.5px;display:flex;gap:8px;align-items:center}
+.gastos-secao-titulo h3 i{color:var(--primary);font-size:18px}
+.gastos-secao-titulo span{font-size:12px;color:var(--text-muted);text-align:right}
+.gasto-ranking{display:flex;flex-direction:column;gap:8px}
+.gasto-linha{position:relative;display:flex;gap:12px;align-items:center;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:12px 13px;overflow:hidden;min-width:0}
+.gasto-linha::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--forca,0%);background:color-mix(in srgb,var(--cat-cor,var(--primary)) 8%,transparent);pointer-events:none}
+.gasto-posicao{position:relative;z-index:1;width:25px;height:25px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface-2);border:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text-muted)}
+.gasto-linha:first-child .gasto-posicao{background:#f6c453;border-color:#e3a008;color:#5c3d00}
+.gasto-icone{position:relative;z-index:1;width:42px;height:42px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:21px;color:var(--cat-cor,var(--primary));background:color-mix(in srgb,var(--cat-cor,var(--primary)) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--cat-cor,var(--primary)) 28%,transparent)}
+.gasto-main{position:relative;z-index:1;flex:1;min-width:0}
+.gasto-nome{font-weight:750;font-size:14px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.gasto-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center}
+.selo-fatura{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-muted);font-size:10.5px;font-weight:700;line-height:1.35;white-space:nowrap}
+.selo-fatura.categoria{color:var(--cat-cor,var(--primary));border-color:color-mix(in srgb,var(--cat-cor,var(--primary)) 35%,transparent);background:color-mix(in srgb,var(--cat-cor,var(--primary)) 10%,var(--surface))}
+.selo-fatura.parcela{background:var(--warning-light);border-color:color-mix(in srgb,var(--warning) 35%,transparent);color:var(--warning)}
+.selo-fatura.recorrente{background:var(--success-light);border-color:color-mix(in srgb,var(--success) 35%,transparent);color:var(--success)}
+.gasto-valor{position:relative;z-index:1;text-align:right;flex:none}
+.gasto-valor b{display:block;font-size:15.5px;font-weight:820;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.gasto-valor span{display:block;font-size:11px;color:var(--text-muted);margin-top:1px}
+.gasto-barra{position:relative;z-index:1;height:5px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border);border-radius:99px;margin-top:9px;overflow:hidden}
+.gasto-barra>div{height:100%;border-radius:99px;background:var(--cat-cor,var(--primary))}
+.gasto-original{position:relative;z-index:1;margin-top:6px;font-size:11.5px;color:var(--text-muted)}
+.gasto-original summary{cursor:pointer;font-weight:700;color:var(--primary);width:max-content;max-width:100%}
+.gasto-original div{margin-top:4px;overflow-wrap:anywhere;line-height:1.45}
+.recorrentes-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px}
+.recorrente-card{border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:13px;min-width:0}
+.recorrente-card .topo{display:flex;gap:10px;align-items:center}
+.recorrente-card .gasto-icone{width:38px;height:38px;font-size:19px}
+.recorrente-card .nome{font-weight:760;overflow-wrap:anywhere}
+.recorrente-card .sub{font-size:11.5px;color:var(--text-muted);margin-top:1px}
+.recorrente-card .numeros{display:flex;justify-content:space-between;gap:10px;margin-top:11px;font-size:12px;color:var(--text-muted)}
+.recorrente-card .numeros b{display:block;color:var(--text-main);font-size:15px;font-variant-numeric:tabular-nums}
+.categorias-cartao{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;align-items:center}
+.categoria-donut{width:176px;height:176px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:inset 0 0 0 1px var(--border)}
+.categoria-donut-inner{width:124px;height:124px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;box-shadow:0 2px 10px rgba(16,24,40,.08)}
+.categoria-donut-inner span{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.categoria-donut-inner b{font-size:18px;letter-spacing:-.02em;margin-top:2px}
+.categoria-donut-inner small{font-size:11px;color:var(--text-muted)}
+.categoria-lista{display:flex;flex-direction:column;gap:7px;min-width:0}
+.categoria-linha{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--border);border-radius:11px;padding:9px 11px;background:var(--surface)}
+.categoria-linha .gasto-icone{width:36px;height:36px;font-size:18px;border-radius:10px}
+.categoria-linha .nome{font-weight:730;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.categoria-linha .barra{height:6px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border);border-radius:99px;overflow:hidden;margin-top:6px}
+.categoria-linha .barra>div{height:100%;background:var(--cat-cor,var(--primary));border-radius:99px}
+.categoria-linha .valor{text-align:right;font-variant-numeric:tabular-nums}
+.categoria-linha .valor b{display:block;font-size:13.5px}.categoria-linha .valor span{font-size:11px;color:var(--text-muted)}
+.compras-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,.55fr) minmax(150px,.55fr);gap:10px;margin-bottom:12px}
+.compras-toolbar .busca{position:relative}.compras-toolbar .busca i{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none}
+.compras-toolbar .busca input{padding-left:36px}
+.compras-grupo{margin-top:14px}.compras-grupo:first-child{margin-top:0}
+.compras-grupo-titulo{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);margin:0 2px 8px}
+.compras-grupo-titulo::after{content:"";flex:1;height:1px;background:var(--border)}
+.compras-grupo-titulo b{color:var(--text-main);letter-spacing:0;text-transform:none;font-size:12px}
+@media(max-width:700px){
+  .cartao-detalhe-hero{gap:12px;padding:14px}.cartao-detalhe-stats{grid-template-columns:1fr 1fr;flex-basis:100%}
+  .categorias-cartao{grid-template-columns:1fr;gap:16px}.categoria-donut{width:158px;height:158px}.categoria-donut-inner{width:112px;height:112px}
+  .compras-toolbar{grid-template-columns:1fr 1fr}.compras-toolbar .busca{grid-column:1/-1}
+  .gasto-linha{gap:8px;padding:11px;align-items:flex-start}.gasto-icone{width:34px;height:34px;font-size:17px;border-radius:10px}.gasto-posicao{width:20px;height:20px;font-size:11px;margin-top:7px}.selo-fatura{padding:2px 6px;font-size:10px}
+  .gasto-valor b{font-size:14.5px}.recorrentes-grade{grid-template-columns:1fr}
+}
+@media(max-width:380px){.gasto-posicao{display:none}.cartao-stat .val{font-size:15.5px}.categoria-linha{grid-template-columns:32px minmax(0,1fr) auto;padding:8px}.categoria-linha .gasto-icone{width:32px;height:32px}}
 .conta-nome{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:720;font-size:14.5px;letter-spacing:-.01em}
 .conta-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--text-muted);margin-top:3px}
 .conta-meta b{color:var(--text-main);font-weight:650}
@@ -846,8 +931,8 @@ main.wrap{padding-bottom:56px}
 .fab.recolhido:hover,.fab.recolhido:focus-visible{width:auto;padding:0 16px}
 .fab.recolhido:hover .fab-rotulo,.fab.recolhido:focus-visible .fab-rotulo{display:inline}
 #toast-root{bottom:18px}
-.timeline-info b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
-.timeline-info span{display:block;white-space:nowrap}
+.timeline-info b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;word-break:normal;line-height:1.35}
+.timeline-info span{display:block;white-space:normal;line-height:1.45}
 .dash-progresso-linha{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:650;margin-bottom:7px}
 .dash-progresso-linha span:first-child{min-width:0}
 .filter-bar{grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(118px,1fr));gap:9px;padding:12px}
@@ -1097,6 +1182,162 @@ html,body{overflow-x:hidden}
   }
 }
 
+/* ===== Correção mobile: modal SEMPRE acima da barra inferior =====
+   A barra inferior e o modal tinham o mesmo z-index e a barra vem
+   depois no DOM, então ela cobria o botão Confirmar. Agora a ordem
+   é: barra (3000) < folha Mais (4500) < modal (5000) < toast (6000). */
+.modal-overlay{z-index:5000}
+.folha-mais{z-index:4500}
+#toast-root{z-index:6000}
+.modal-card{display:flex;flex-direction:column;max-height:min(92dvh,920px)}
+.modal-head{flex:none}
+.modal-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0}
+.modal-foot{flex:none;position:sticky;bottom:0;z-index:2;background:var(--surface);
+  border-top:1px solid var(--border);box-shadow:0 -8px 20px rgba(16,24,40,.07);
+  padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.modal-foot button{min-height:48px}
+@media(max-width:860px){
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal-card{width:100%;max-width:none;max-height:94dvh;border-radius:22px 22px 0 0}
+  .modal-head{padding:18px 18px 0}
+  .modal-body{padding:16px 18px 6px}
+  .modal-foot{padding:14px 18px calc(16px + env(safe-area-inset-bottom))}
+  .modal-foot button{min-height:52px;font-size:15px}
+  .folha-mais-card{max-height:88dvh}
+  main.wrap{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+}
+
+/* ===== Listas com mini cartão: nome nunca esmagado =====
+   Causa do defeito: overflow-wrap:anywhere + botões na mesma
+   linha espremiam o nome em coluna de letras. Agora o nome tem
+   largura mínima, quebra só entre palavras e as ações descem
+   para a linha de baixo, inteiras, em qualquer largura. */
+.timeline-item{display:grid;grid-template-columns:46px auto minmax(150px,1fr) auto;
+  grid-template-areas:"data mini info valor" "data mini acoes acoes";
+  align-items:center;column-gap:12px;row-gap:8px}
+.timeline-item:not(:has(.mini-cartao)){grid-template-columns:46px minmax(150px,1fr) auto;
+  grid-template-areas:"data info valor" "data acoes acoes"}
+.timeline-data{grid-area:data}
+.timeline-item .mini-cartao{grid-area:mini}
+.timeline-info{grid-area:info;min-width:150px}
+.timeline-info b{white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:break-word;word-break:normal;line-height:1.35}
+.timeline-info span{display:block;white-space:normal;line-height:1.45}
+.timeline-valor{grid-area:valor;white-space:nowrap;text-align:right}
+.timeline-acoes{grid-area:acoes;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.timeline-acoes button{white-space:nowrap;min-height:40px}
+.conta-main,.chk-main{min-width:160px}
+.conta-nome,.chk-nome{overflow-wrap:break-word;word-break:normal}
+.cartao-identidade-linha .txt{min-width:160px;overflow-wrap:break-word}
+.cartao-tabela-identidade{min-width:190px}
+.cartao-tabela-identidade strong{overflow-wrap:break-word;word-break:normal}
+.config-linha{flex-wrap:wrap}
+@media(max-width:700px){
+  .timeline-item{grid-template-columns:42px auto minmax(120px,1fr) auto;column-gap:9px}
+  .timeline-item:not(:has(.mini-cartao)){grid-template-columns:42px minmax(120px,1fr) auto}
+  .timeline-info{min-width:120px}
+  .timeline-item .mini-cartao.sm{width:52px;height:34px}
+  .timeline-acoes{justify-content:stretch}
+  .timeline-acoes button{flex:1;min-height:44px}
+  .conta-main,.chk-main{min-width:140px}
+  .conta-row,.chk-row{flex-wrap:wrap}
+}
+/* ===== Divergência da fatura: pergunta antes de confirmar ===== */
+.fatura-divergencia{margin:12px 16px 0;border:1px solid color-mix(in srgb,var(--warning) 45%,transparent);
+  background:var(--warning-light);border-radius:12px;padding:14px}
+.fatura-divergencia h4{margin:0 0 6px;font-size:14.5px;display:flex;gap:8px;align-items:center}
+.fatura-divergencia p{margin:0 0 8px;font-size:13px;line-height:1.55}
+.fatura-divergencia .contas{font-size:12.5px;line-height:1.6;margin-bottom:10px}
+.fatura-motivos{display:flex;flex-direction:column;gap:8px}
+.fatura-motivo{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);
+  background:var(--surface);border-radius:11px;padding:11px 12px;cursor:pointer;font-size:13.5px;line-height:1.45}
+.fatura-motivo input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--primary)}
+.fatura-motivo b{display:block}
+.fatura-motivo span{color:var(--text-muted);font-size:12.5px}
+.fatura-motivo:has(input:checked){border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-light)}
+.fatura-divergencia-campos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+.fatura-divergencia-campos label{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--text-muted);margin-bottom:5px}
+.fatura-divergencia-campos input,.fatura-divergencia-campos select{min-height:48px;width:100%}
+.fatura-divergencia .obs{margin-top:10px}
+.fatura-divergencia .obs textarea{width:100%;min-height:64px}
+@media(max-width:700px){.fatura-divergencia-campos{grid-template-columns:1fr 1fr}
+  .fatura-divergencia-campos .campo-data{grid-column:1/-1}}
+/* ===== Onde economizar inteligente: diagnóstico e plano ===== */
+.eco-diagnostico{border-left:4px solid var(--danger)}
+.eco-diagnostico.ok{border-left-color:var(--success)}
+.eco-plano{display:flex;flex-direction:column;gap:0;margin-top:8px}
+.eco-passo{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;
+  padding:12px 0;border-bottom:1px solid var(--border)}
+.eco-passo:last-child{border-bottom:0}
+.eco-passo .num{width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.eco-passo b{display:block;font-size:14px;overflow-wrap:break-word}
+.eco-passo span{color:var(--text-muted);font-size:12.5px;line-height:1.5;display:block;margin-top:2px}
+.eco-passo .valor{text-align:right;font-weight:800;white-space:nowrap}
+.eco-passo .valor small{display:block;color:var(--text-muted);font-weight:600;font-size:11px}
+.eco-feira{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+.eco-feira .item{background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:12px;min-width:0}
+.eco-feira .lbl{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
+.eco-feira strong{display:block;font-size:19px;margin-top:3px}
+.eco-feira .sub{font-size:12px;color:var(--text-muted);line-height:1.45;display:block;margin-top:2px}
+
+
+.seg-escolha{display:flex;flex-wrap:wrap}
+.seg-escolha button{flex:1 1 140px;white-space:normal;line-height:1.35;min-height:48px}
+/* ===== Limite do cartão: faixas e apagar fatura importada ===== */
+.limite-barra>div.atencao{background:#e5a100}
+.limite-barra>div.perto{background:#e85d04}
+.limite-selo{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;
+  font-size:11px;font-weight:800;border:1px solid var(--border);background:var(--surface-2);color:var(--text-muted)}
+.limite-selo.atencao{background:var(--warning-light);color:var(--warning);border-color:color-mix(in srgb,var(--warning) 40%,transparent)}
+.limite-selo.perto{background:#fde8d7;color:#9a3d00;border-color:#f0b27a}
+.limite-selo.estourado{background:var(--danger-light);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,transparent)}
+.faturas-importadas{margin-top:16px;border-top:1px dashed var(--border);padding-top:14px}
+.faturas-importadas h3{margin:0 0 4px;font-size:14.5px;display:flex;gap:8px;align-items:center}
+.fatura-importada-linha{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:9px;background:var(--surface-2)}
+.fatura-importada-linha .txt{flex:1;min-width:170px}
+.fatura-importada-linha .txt b{display:block;overflow-wrap:break-word}
+.fatura-importada-linha .txt span{color:var(--text-muted);font-size:12.5px;line-height:1.5}
+.btn-apagar-fatura{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent);white-space:nowrap;min-height:44px}
+.fatura-duplicada{margin:12px 16px 0;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);
+  background:var(--danger-light);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6}
+.fatura-duplicada h4{margin:0 0 5px;font-size:14.5px;display:flex;gap:8px;align-items:center}
+
+/* ===== Prévia de importar fatura: compacta, ações sempre visíveis ===== */
+.fatura-previa{border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.fatura-previa-topo{padding:16px;background:linear-gradient(135deg,var(--surface-2),var(--surface));border-bottom:1px solid var(--border);border-radius:14px 14px 0 0}
+.fatura-previa-topo h3{margin:0;font-size:16px;letter-spacing:-.02em}
+.fatura-previa-topo p{margin:3px 0 0;color:var(--text-muted);font-size:12.5px;line-height:1.5}
+.fatura-previa-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.fatura-previa-campos label{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px}
+.fatura-previa-campos input{min-height:50px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.fatura-previa-resumo{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.fatura-previa-avisos{margin:12px 16px 0}
+.fatura-previa-lista{max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+.fatura-previa-item{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:11px;padding:9px 11px;background:var(--surface);min-width:0}
+.fatura-previa-item .gasto-icone{width:36px;height:36px;font-size:18px;border-radius:10px}
+.fatura-previa-item .gasto-main{min-width:0}
+.fatura-previa-item .gasto-nome{font-size:13.5px}
+.fatura-previa-valor{flex:none;width:104px;text-align:right}
+.fatura-previa-valor label{display:block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px}
+.fatura-previa-valor input{min-height:42px;padding:7px 8px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.fatura-previa-acoes{position:sticky;bottom:12px;z-index:30;display:flex;gap:9px;padding:12px 14px;
+  background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(10px);
+  border-top:1px solid var(--border);box-shadow:0 -10px 24px rgba(16,24,40,.10);border-radius:0 0 14px 14px}
+.fatura-previa-acoes button{flex:1;min-height:52px;font-size:14.5px}
+.fatura-previa-acoes button:disabled{opacity:.75;cursor:wait}
+.spinner{width:18px;height:18px;flex:none;border-radius:50%;border:3px solid rgba(255,255,255,.35);
+  border-top-color:#fff;animation:girar .7s linear infinite;display:inline-block}
+@keyframes girar{to{transform:rotate(360deg)}}
+@media(max-width:860px){
+  .fatura-previa-acoes{bottom:calc(86px + env(safe-area-inset-bottom));padding-bottom:12px}
+  .fatura-previa-lista{max-height:42dvh;padding:10px}
+  .fatura-previa-topo{padding:14px}.fatura-previa-campos{grid-template-columns:1fr 1fr;gap:8px}
+  .fatura-previa-valor{width:92px}
+}
+@media(max-width:380px){.fatura-previa-campos{grid-template-columns:1fr}.fatura-previa-valor{width:84px}}
 @media print {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { background: #fff !important; color: #17203a !important; margin: 0; padding: 0; }
@@ -1768,6 +2009,7 @@ html,body{overflow-x:hidden}
           </label>
         </div>
         <div id="faturaPreview" style="margin-top:16px"></div>
+        <div id="faturasImportadasAcoes"></div>
       </div>
 
       <div class="card">
@@ -1777,11 +2019,15 @@ html,body{overflow-x:hidden}
         <div id="cartoesLimites"></div>
       </div>
       <div class="card">
-        <h2><i class="ph-fill ph-credit-card"></i> Onde vocês estão gastando nos cartões</h2>
+        <div class="card-head"><div>
+          <h2><i class="ph-fill ph-credit-card"></i> Onde vocês estão gastando nos cartões</h2>
+          <p class="card-sub">Nome da loja limpo, com parcela e forma de compra em selos. A descrição original da fatura continua guardada e aparece ao tocar em “ver descrição original”.</p></div></div>
         <div id="cartoesResumo"></div>
       </div>
       <div class="card">
-        <h2><i class="ph-fill ph-chart-pie-slice"></i> Gasto por categoria</h2>
+        <div class="card-head"><div>
+          <h2><i class="ph-fill ph-chart-pie-slice"></i> Gasto por categoria</h2>
+          <p class="card-sub">Classificação automática por estabelecimento conhecido. Compra lançada manualmente com categoria mantém a categoria escolhida por vocês.</p></div></div>
         <div id="cartoesCategorias"></div>
       </div>
       <div class="card">
@@ -1792,11 +2038,23 @@ html,body{overflow-x:hidden}
         <div id="cartoesSugestoes" class="insights"></div>
       </div>
       <div class="card">
-        <h2><i class="ph-fill ph-list-bullets"></i> Cada gasto do mês</h2>
-        <div class="table-responsive"><table>
-          <thead><tr><th>Data</th><th>Descrição</th><th>Cartão</th><th>Categoria</th><th>Parcela</th><th>Valor</th></tr></thead>
-          <tbody id="cartoesItensBody"></tbody>
-        </table></div>
+        <div class="card-head"><div>
+          <h2><i class="ph-fill ph-list-bullets"></i> Cada gasto do mês</h2>
+          <p class="card-sub">Todas as compras detalhadas, com busca, filtro por categoria e ordenação.</p></div></div>
+        <div class="compras-toolbar">
+          <div class="busca"><i class="ph ph-magnifying-glass"></i>
+            <input type="search" id="cartoesBusca" placeholder="Buscar loja, categoria ou cartão" aria-label="Buscar compra da fatura"
+              oninput="setFiltroComprasCartao('busca', this.value)"></div>
+          <select id="cartoesFiltroCategoria" aria-label="Filtrar por categoria"
+            onchange="setFiltroComprasCartao('categoria', this.value)"></select>
+          <select id="cartoesOrdem" aria-label="Ordenar compras"
+            onchange="setFiltroComprasCartao('ordem', this.value)">
+            <option value="valor">Maior valor primeiro</option>
+            <option value="data">Data mais recente</option>
+            <option value="categoria">Agrupar por categoria</option>
+          </select>
+        </div>
+        <div id="cartoesItensBody"></div>
         <div id="cartoesManuaisAviso" style="font-size:12px;color:var(--text-muted);margin-top:12px"></div>
       </div>
     </section>
@@ -2020,6 +2278,10 @@ html,body{overflow-x:hidden}
               <div class="controle"><span class="config-switch"><button type="button" class="toggle" id="notifProximas" role="switch" aria-checked="true" aria-label="Notificar contas próximas de vencer" onclick="setNotificacaoTipo('proximas', !(cfgAtual().notificacoes||{}).proximas)"></button> Avisar</span></div>
             </div>
             <div class="config-linha">
+              <div class="txt"><b>Limite do cartão perto de estourar</b><span>Avisa quando a fatura prevista passa de 85% do limite do cartão (e quando estoura).</span></div>
+              <div class="controle"><span class="config-switch"><button type="button" class="toggle" id="notifLimite" role="switch" aria-checked="true" aria-label="Notificar limite do cartão" onclick="setNotificacaoTipo('limite', !(cfgAtual().notificacoes||{}).limite)"></button> Avisar</span></div>
+            </div>
+            <div class="config-linha">
               <div class="txt"><b>Cartão de terceiros</b><span>Avisa das parcelas que vocês devem pagar ao dono do cartão.</span></div>
               <div class="controle"><span class="config-switch"><button type="button" class="toggle" id="notifTerceiros" role="switch" aria-checked="true" aria-label="Notificar parcelas de terceiros" onclick="setNotificacaoTipo('terceiros', !(cfgAtual().notificacoes||{}).terceiros)"></button> Avisar</span></div>
             </div>
@@ -2168,7 +2430,7 @@ function cfgAtual(){
   if(c.alertaVencimentoDias === undefined) c.alertaVencimentoDias = 3;
   if(c.provisaoAnualAtiva === undefined) c.provisaoAnualAtiva = true;
   c.notificacoes = c.notificacoes || {};
-  ['vencidas','proximas','terceiros'].forEach(t => { if(c.notificacoes[t] === undefined) c.notificacoes[t] = true; });
+  ['vencidas','proximas','terceiros','limite'].forEach(t => { if(c.notificacoes[t] === undefined) c.notificacoes[t] = true; });
   if(!Array.isArray(c.categoriasPersonalizadas)) c.categoriasPersonalizadas = [];
   if(!Array.isArray(c.categoriasReceitaPersonalizadas)) c.categoriasReceitaPersonalizadas = [];
   return c;
@@ -3006,6 +3268,42 @@ function normalizarTexto(txt){
 }
 // Parser genérico de fatura brasileira a partir do texto extraído do PDF.
 // Não grava nada: devolve {total, vencimento, itens, avisos} ou {erro}.
+
+// Limite na fatura: total e/ou disponível, sem confundir com o
+// total a pagar nem com limite de saque. Valor pode vir na mesma
+// linha do rótulo ou isolado nas linhas seguintes (colunas).
+function extrairLimiteFatura(linhas){
+  const dinheiro = txt => {
+    const ms = String(txt).match(/-?\d{1,3}(?:\.\d{3})*,\d{2}/g);
+    return ms && ms.length ? parseValorBR(ms[ms.length - 1]) : null;
+  };
+  const buscar = rotulos => {
+    for(let i = 0; i < linhas.length; i++){
+      const norm = normalizarTexto(linhas[i]);
+      if(norm.includes('saque')) continue;
+      for(const rotulo of rotulos){
+        const pos = norm.indexOf(rotulo);
+        if(pos < 0) continue;
+        // Valor logo depois do rótulo na mesma linha
+        const depois = linhas[i].slice(pos + rotulo.length);
+        const v = dinheiro(depois);
+        if(v !== null && v > 0) return v;
+        for(let j = i + 1; j < Math.min(i + 4, linhas.length); j++){
+          const isolado = linhas[j].match(/^(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i);
+          if(isolado) return parseValorBR(isolado[1]);
+          if(/limite|total|vencimento/.test(normalizarTexto(linhas[j]))) break;
+        }
+      }
+    }
+    return null;
+  };
+  const limiteDisponivel = buscar(['limite disponivel', 'disponivel para compras', 'limite livre', 'disponivel']);
+  let limiteTotal = buscar(['limite total', 'limite do cartao', 'limite de credito', 'limite aprovado', 'limite']);
+  if(limiteTotal !== null && limiteDisponivel !== null && limiteTotal === limiteDisponivel)
+    limiteTotal = null; // "limite" genérico pegou o disponível
+  return { limiteTotal, limiteDisponivel };
+}
+
 function parseFaturaTexto(texto, mesRef){
   const bruto = String(texto||'');
   if(bruto.replace(/\s/g,'').length < 40)
@@ -3096,7 +3394,8 @@ function parseFaturaTexto(texto, mesRef){
     avisos.push(`A soma dos gastos lidos (${fmt(somaItens)}) não bate com o total da fatura (${fmt(total)}). Pode faltar gasto de outra página ou ter pagamento/estorno no meio. Confira a prévia.`);
   if(!vencimento) avisos.push('Não achei a data de vencimento no PDF. Informe na prévia, se quiser atualizar.');
   if(!itens.length) avisos.push('Li o total, mas não consegui detalhar os gastos desta fatura. A página Cartões vai mostrar só o que já estiver lançado manualmente.');
-  return { total, vencimento, itens, somaItens, avisos };
+  const { limiteTotal, limiteDisponivel } = extrairLimiteFatura(linhas);
+  return { total, vencimento, itens, somaItens, avisos, limiteTotal, limiteDisponivel };
 }
 async function extrairTextoPdf(arquivo, senha){
   if(typeof pdfjsLib === 'undefined') throw new Error('A biblioteca de leitura de PDF não carregou (sem internet?). Tente de novo ou lance manualmente.');
@@ -3220,56 +3519,568 @@ async function lerPdfFatura(input){
     box.innerHTML = `<div class="aviso-box">${escHtml(e.message || 'Erro ao ler o PDF. Nada foi alterado.')}</div>`;
   }
 }
+
+// ===== Apagar/zerar fatura importada + duplicada + limite =====
+function faturasImportadasDoMes(mes){
+  const m = getMes(mes);
+  return Object.entries(m.faturas || {}).map(([cartaoId, fatura]) => {
+    const f = state.fixas.find(x => String(x.id) === String(cartaoId));
+    return { cartaoId, fatura, cartao: f || null,
+      nome: f ? nomeCartaoExibicao(f.nome) : 'Cartão removido',
+      total: fatura.total || 0, qtdItens: (fatura.itens || []).length,
+      pago: totalPagoFixa(m, cartaoId) };
+  }).sort((a, b) => b.total - a.total);
+}
+// Apaga só o detalhe importado. Valor previsto e pagamentos só
+// mudam se ela escolher explicitamente no modal.
+function apagarFaturaImportada(cartaoId, mes, opcoes){
+  const o = opcoes || {};
+  const m = getMes(mes);
+  if(!m.faturas || !m.faturas[cartaoId]) return false;
+  delete m.faturas[cartaoId];
+  if(o.valorPrevisto === 'voltar' && m.valoresFixos) delete m.valoresFixos[cartaoId];
+  if(o.apagarPagamentos && m.fixasPago) delete m.fixasPago[cartaoId];
+  return true;
+}
+function apagarTodasFaturasImportadas(mes, opcoes){
+  const ids = faturasImportadasDoMes(mes).map(x => x.cartaoId);
+  ids.forEach(id => apagarFaturaImportada(id, mes, opcoes));
+  return ids.length;
+}
+function abrirModalApagarFatura(cartaoId){
+  const mes = $('mes').value;
+  const importadas = faturasImportadasDoMes(mes);
+  const alvo = cartaoId ? importadas.filter(x => String(x.cartaoId) === String(cartaoId)) : importadas;
+  if(!alvo.length){ toast('Nenhuma fatura importada neste mês para apagar.', 'aviso'); return; }
+  const pagoTotal = alvo.reduce((acc, x) => acc + x.pago, 0);
+  abrirModal({
+    titulo: cartaoId ? `Apagar fatura importada — ${alvo[0].nome}` : 'Apagar todas as faturas importadas do mês',
+    subtitulo: 'Isso zera o detalhe compra a compra importado do PDF. Categorias, maiores gastos e parcelas futuras recalculam sem resíduo. Cancelar não altera nada.',
+    icone: 'ph-trash', perigo: true, largo: true,
+    infoHTML: alvo.map(x => `<div class="linha"><span>${escHtml(x.nome)} · ${x.qtdItens} gasto(s) importado(s)</span><strong>${fmt(x.total)}</strong></div>`).join('')
+      + (pagoTotal > 0.005 ? `<div class="linha"><span>Pagamentos já registrados nessas faturas</span><strong>${fmt(pagoTotal)}</strong></div>` : ''),
+    campos: [
+      { id: 'valorPrevisto', label: 'E o valor previsto da fatura em Contas e Cartões?', tipo: 'segmentado',
+        valor: 'manter',
+        opcoes: [
+          { valor: 'manter', label: 'Manter valor lançado' },
+          { valor: 'voltar', label: 'Voltar ao valor anterior (sem detalhe)' }
+        ] },
+      { id: 'apagarPagamentos', tipo: 'toggle', valor: false,
+        label: 'Apagar também os pagamentos registrados',
+        desc: pagoTotal > 0.005
+          ? `Desligado (padrão): os ${fmt(pagoTotal)} pagos continuam registrados. Ligado: apaga esses pagamentos também.`
+          : 'Não há pagamento registrado nessas faturas; tanto faz.' }
+    ],
+    previaHTML: v => `Ao confirmar: o detalhe importado de <strong>${alvo.length} fatura(s)</strong> some; ` +
+      (v.valorPrevisto === 'voltar'
+        ? 'o valor previsto volta ao valor anterior cadastrado do cartão (sem o total importado); '
+        : 'o valor previsto lançado continua como está; ') +
+      (v.apagarPagamentos === true || v.apagarPagamentos === 'true'
+        ? '<strong>os pagamentos registrados também são apagados.</strong>'
+        : 'os pagamentos registrados <strong>continuam</strong> guardados.'),
+    textoConfirmar: cartaoId ? 'Apagar fatura importada' : 'Apagar todas e zerar o mês',
+    onConfirm: v => {
+      const opcoes = { valorPrevisto: v.valorPrevisto,
+        apagarPagamentos: v.apagarPagamentos === true || v.apagarPagamentos === 'true' };
+      const qtd = cartaoId
+        ? (apagarFaturaImportada(cartaoId, mes, opcoes) ? 1 : 0)
+        : apagarTodasFaturasImportadas(mes, opcoes);
+      save();
+      toast(qtd ? `Detalhe importado apagado (${qtd} fatura(s)). Totais e categorias recalculados sem resíduo.` : 'Nada para apagar.', 'sucesso');
+      return true;
+    }
+  });
+}
+function renderFaturasImportadasAcoes(mes){
+  const box = $('faturasImportadasAcoes');
+  if(!box) return;
+  const importadas = faturasImportadasDoMes(mes);
+  if(!importadas.length){ box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="faturas-importadas">
+    <h3><i class="ph-fill ph-trash"></i> Faturas importadas neste mês</h3>
+    <p class="card-sub">Importou errado ou duplicado? Apague o detalhe de um cartão ou zere todas do mês. Pagamento registrado só apaga se você escolher no modal.</p>
+    ${importadas.map(x => `<div class="fatura-importada-linha">
+      ${x.cartao ? miniCartaoHTML(x.cartao, 'sm') : ''}
+      <div class="txt"><b>${escHtml(x.nome)}</b>
+      <span>Total importado ${fmt(x.total)} · ${x.qtdItens} gasto(s)${x.pago > 0.005 ? ` · pago ${fmt(x.pago)}` : ''}${x.fatura.importadoEm ? ' · importada em ' + dataBR(x.fatura.importadoEm) : ''}</span></div>
+      <button type="button" class="ghost sm btn-apagar-fatura" onclick="abrirModalApagarFatura('${x.cartaoId}')">
+        <i class="ph ph-trash"></i> Apagar detalhe</button>
+    </div>`).join('')}
+    ${importadas.length > 1 ? `<button type="button" class="ghost btn-apagar-fatura" style="margin-top:12px;width:100%"
+      onclick="abrirModalApagarFatura('')"><i class="ph ph-trash"></i> Apagar todas as faturas importadas do mês (zerar detalhe)</button>` : ''}
+  </div>`;
+}
+// Duplicada: mesmo cartão/mês, total igual e itens repetidos.
+function chaveItemFatura(i){
+  return `${i.data || ''}|${normalizarTexto(i.desc)}|${Math.round((i.valor || 0) * 100)}`;
+}
+function detectarFaturaDuplicada(previa){
+  if(!previa) return null;
+  const m = getMes(previa.mes);
+  const existente = m.faturas && m.faturas[previa.cartaoId];
+  // Repetidos dentro da própria prévia (ex.: mesmo gasto 3x)
+  const contagem = {};
+  (previa.itens || []).forEach(i => { const k = chaveItemFatura(i); contagem[k] = (contagem[k] || 0) + 1; });
+  const repetidosInternos = Object.entries(contagem).filter(([, q]) => q > 1)
+    .map(([k, q]) => ({ chave: k, qtd: q }));
+  let igualAnterior = false, pctRepetidos = 0;
+  if(existente && Math.abs((existente.total || 0) - (previa.total || 0)) <= 0.05){
+    const chavesExistentes = new Set((existente.itens || []).map(chaveItemFatura));
+    const repetidos = (previa.itens || []).filter(i => chavesExistentes.has(chaveItemFatura(i))).length;
+    pctRepetidos = previa.itens && previa.itens.length ? repetidos / previa.itens.length : 0;
+    igualAnterior = pctRepetidos >= 0.8;
+  }
+  if(!igualAnterior && !repetidosInternos.length) return null;
+  return { igualAnterior, pctRepetidos, repetidosInternos,
+    totalAnterior: existente ? existente.total : null };
+}
+// Uso do limite com faixas: ok <70 · atenção 70 · perto 85 · estourado 100+
+function usoLimiteCartao(f, mes, m){
+  const faturaMes = getValorFixa(f, m || getMes(mes), mes);
+  if(!f.limite) return { faturaMes, limite: 0, pct: null, faixa: 'sem-limite', livre: null };
+  const pct = faturaMes / f.limite * 100;
+  const faixa = pct >= 100 ? 'estourado' : pct >= 85 ? 'perto' : pct >= 70 ? 'atencao' : 'ok';
+  return { faturaMes, limite: f.limite, pct, faixa, livre: f.limite - faturaMes };
+}
+function rotuloFaixaLimite(faixa){
+  return { ok: 'dentro do limite', atencao: 'atenção: passou de 70% do limite',
+    perto: 'perto de estourar o limite', estourado: 'limite estourado' }[faixa] || '';
+}
+
+let salvandoFatura = false;
+function atualizarItemPreviaFatura(idx, valor){
+  if(!faturaPreview || !faturaPreview.itens[idx]) return;
+  const v = parseValorInput(valor);
+  if(v !== null && !isNaN(v)) faturaPreview.itens[idx].valor = v;
+  const soma = faturaPreview.itens.reduce((somaItens, i) => somaItens + (i.valor || 0), 0);
+  const el = $('faturaSomaItens');
+  if(el) el.textContent = 'Soma dos gastos: ' + fmt(soma);
+}
+
+// ===== Divergência da fatura: o sistema PERGUNTA o porquê =====
+// Total da fatura ≠ soma dos itens, ou ≠ valor já lançado/pago:
+// nada é reconciliado no chute. Ela escolhe o motivo; pagamento
+// anterior vira pagamento registrado (sem duplicar o que já
+// existe), crédito/estorno/juros viram item de ajuste para a
+// soma fechar com o total, e cancelar não altera nada.
+function divergenciaFatura(previa, total){
+  const m = getMes(previa.mes);
+  const cartao = state.fixas.find(f => String(f.id) === String(previa.cartaoId));
+  const soma = (previa.itens || []).reduce((acc, i) => acc + (i.valor || 0), 0);
+  const valorLancado = cartao ? getValorFixa(cartao, m, previa.mes) : 0;
+  const pago = totalPagoFixa(m, previa.cartaoId);
+  const diferencaItens = total - soma;
+  const diferencaLancado = total - valorLancado;
+  const tem = Math.abs(diferencaItens) > 0.05 || Math.abs(diferencaLancado) > 0.05 || pago > 0.005;
+  return { tem, soma, total, valorLancado, pago, diferencaItens, diferencaLancado,
+    faltaApos: Math.max(0, total - pago) };
+}
+function motivoDivergenciaSelecionado(){
+  const el = document.querySelector ? document.querySelector('input[name="faturaMotivo"]:checked') : null;
+  return el ? el.value : '';
+}
+function atualizarDivergenciaFatura(){
+  const motivo = motivoDivergenciaSelecionado();
+  const campos = $('faturaDivergenciaCampos');
+  if(campos) campos.style.display = motivo === 'ja-pago' ? '' : 'none';
+  const obs = $('faturaDivergenciaObsWrap');
+  if(obs) obs.style.display = (motivo && motivo !== 'ja-pago') ? '' : 'none';
+}
+function atualizarTotalPreviaFatura(valor){
+  if(!faturaPreview) return;
+  const v = parseValorInput(valor);
+  if(v > 0) faturaPreview.total = v;
+  renderFaturaPreview();
+}
+function divergenciaFaturaHTML(previa, total){
+  const d = divergenciaFatura(previa, total);
+  if(!d.tem) return '';
+  const linhas = [];
+  linhas.push(`Total da fatura: <b>${fmt(d.total)}</b> · soma dos gastos lidos: <b>${fmt(d.soma)}</b>` +
+    (Math.abs(d.diferencaItens) > 0.05
+      ? ` · diferença de <b>${fmt(Math.abs(d.diferencaItens))}</b> ${d.diferencaItens > 0 ? 'a mais no total (pode ser juros/encargo ou gasto que não foi lido)' : 'a menos no total (pode ser crédito/estorno ou pagamento já feito)'}.`
+      : ' · soma bate com o total.'));
+  if(Math.abs(d.diferencaLancado) > 0.05)
+    linhas.push(`Valor já lançado no sistema para este cartão/mês: <b>${fmt(d.valorLancado)}</b> — ao confirmar, o previsto passa a ser o total da fatura (${fmt(d.total)}).`);
+  if(d.pago > 0.005)
+    linhas.push(`Já existe pagamento registrado de <b>${fmt(d.pago)}</b> nesta fatura — ele <b>não</b> será apagado nem duplicado; falta ${fmt(d.faltaApos)} depois de confirmar.`);
+  const sugestaoPago = d.pago <= 0.005 && d.diferencaItens < -0.05 ? Math.abs(d.diferencaItens) : '';
+  const motivo = (valor, titulo, desc) => `
+    <label class="fatura-motivo"><input type="radio" name="faturaMotivo" value="${valor}"
+      onchange="atualizarDivergenciaFatura()"><span><b>${titulo}</b><span>${desc}</span></span></label>`;
+  return `<div class="fatura-divergencia" id="faturaDivergencia">
+    <h4><i class="ph-fill ph-question"></i> Por que o valor não está batendo?</h4>
+    <p>Antes de confirmar, me conta o motivo para eu reconciliar certo — sem duplicar pagamento e sem apagar o que já existe.</p>
+    <div class="contas">${linhas.join('<br>')}</div>
+    <div class="fatura-motivos" role="radiogroup" aria-label="Motivo da divergência">
+      ${motivo('ja-pago', 'Já foi pago algum valor antes', 'Informo quanto, quem pagou e quando; registro como pagamento (parcial ou total) e a falta cai na hora.')}
+      ${motivo('credito-estorno', 'Tem crédito ou estorno na fatura', 'Registro um item de ajuste para a soma dos gastos fechar com o total.')}
+      ${motivo('fatura-anterior', 'Pagamento da fatura anterior incluído', 'O total já desconta/inclui pagamento anterior; registro o ajuste e deixo anotado.')}
+      ${motivo('juros-encargos', 'Juros ou encargos', 'A diferença é juros/multa/encargo; entra como item de juros na análise.')}
+      ${motivo('outro', 'Outro motivo', 'Escrevo a observação e o ajuste fica registrado com ela.')}
+      ${motivo('conferir-depois', 'Não sei ainda — confirmar e conferir depois', 'Confirma pelo total da fatura, sem ajuste, e a divergência fica anotada para revisar.')}
+    </div>
+    <div class="fatura-divergencia-campos" id="faturaDivergenciaCampos" style="display:none">
+      <div><label for="faturaPagoValor">Valor já pago</label>
+        <input type="number" id="faturaPagoValor" step="0.01" inputmode="decimal" min="0"
+          value="${sugestaoPago}" placeholder="0,00"></div>
+      <div><label for="faturaPagoQuem">Quem pagou</label>
+        <select id="faturaPagoQuem">
+          <option value="Vanny">${escHtml(nomeExibido('Vanny'))}</option>
+          <option value="Tami">${escHtml(nomeExibido('Tami'))}</option>
+          <option value="Casal (Dividir)">Casal (dividir)</option>
+        </select></div>
+      <div class="campo-data"><label for="faturaPagoData">Data do pagamento</label>
+        <input type="date" id="faturaPagoData" value="${ymd(new Date())}"></div>
+    </div>
+    <div class="obs" id="faturaDivergenciaObsWrap" style="display:none">
+      <label for="faturaDivergenciaObs" style="display:block;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px">Observação (opcional)</label>
+      <textarea id="faturaDivergenciaObs" placeholder="Ex.: estorno da compra devolvida, crédito do banco…"></textarea>
+    </div>
+  </div>`;
+}
+
 function renderFaturaPreview(){
   const box = $('faturaPreview');
   if(!box) return;
   if(!faturaPreview){ box.innerHTML = ''; return; }
-  const cartao = state.fixas.find(f => f.id === faturaPreview.cartaoId);
-  const linhas = faturaPreview.itens.map(i => `<tr><td>${i.data.split('-').reverse().join('/')}</td><td>${escHtml(i.desc)}</td><td>${i.parcelaTotal ? i.parcelaAtual + '/' + i.parcelaTotal : '-'}</td><td>${fmt(i.valor)}</td></tr>`).join('');
-  box.innerHTML = `
-    <div class="aviso-box">
-      ${cartao ? `<div class="cartao-identidade-linha" style="margin-bottom:10px">${miniCartaoHTML(cartao, 'md')}<div class="txt"><b>${escHtml(cartao.nome)}</b><br><span style="color:var(--text-muted);font-size:12.5px">${escHtml(resumoIdentidadeCartao(cartao))}</span></div></div>` : ''}
-      <strong>Prévia da fatura${cartao ? ' — ' + escHtml(cartao.nome) : ''} (${faturaPreview.mes.split('-').reverse().join('/')})</strong><br>
-      Confira e ajuste se precisar. Só entra no sistema quando você confirmar.
-      ${faturaPreview.avisos.map(a => `<br>${escHtml(a)}`).join('')}
-    </div>
-    <div class="row" style="margin-bottom:12px">
-      <div><label class="lbl-form">Valor total da fatura (R$)</label><input type="number" id="faturaTotalInput" step="0.01" value="${faturaPreview.total}"></div>
-      <div><label class="lbl-form">Vencimento</label><input type="date" id="faturaVencInput" value="${faturaPreview.vencimento || ''}"></div>
-    </div>
-    ${faturaPreview.itens.length ? `<div class="table-responsive" style="max-height:300px;overflow-y:auto"><table>
-      <thead><tr><th>Data</th><th>Gasto</th><th>Parcela</th><th>Valor</th></tr></thead><tbody>${linhas}</tbody></table></div>` : ''}
-    <div class="row" style="margin-top:12px">
-      <button class="btn-primary" onclick="confirmarFatura()">Confirmar: usar este valor e guardar os gastos</button>
-      <button class="ghost" onclick="cancelarFatura()">Cancelar (não altera nada)</button>
+  const cartao = state.fixas.find(f => String(f.id) === String(faturaPreview.cartaoId));
+  const itens = faturaPreview.itens || [];
+  const soma = itens.reduce((somaItens, i) => somaItens + (i.valor || 0), 0);
+  const duplicada = detectarFaturaDuplicada(faturaPreview);
+  const limiteLido = faturaPreview.limiteTotal
+    || (faturaPreview.limiteDisponivel ? faturaPreview.limiteDisponivel + faturaPreview.total : null);
+  const limitePrevia = limiteLido || (cartao && cartao.limite) || '';
+  const fonteLimite = faturaPreview.limiteTotal ? 'limite lido na fatura'
+    : faturaPreview.limiteDisponivel ? `calculado: disponível ${fmt(faturaPreview.limiteDisponivel)} + total da fatura`
+    : cartao && cartao.limite ? 'limite já cadastrado (a fatura não trouxe)' : 'a fatura não trouxe limite — informe se quiser acompanhar';
+  const linhas = itens.map((i, idx) => {
+    const categoria = i.categoria || categorizarGasto(i.desc);
+    const item = { ...i, categoria, exibicao: limparDescricaoFatura(i.desc, i) };
+    const meta = metaCategoriaGasto(categoria);
+    return `<div class="fatura-previa-item" style="--cat-cor:${meta.cor}">
+      ${iconeCategoriaHTML(categoria)}
+      <div class="gasto-main">
+        <div class="gasto-nome">${escHtml(item.exibicao.nome)}</div>
+        <div class="gasto-meta">${selosGastoHTML(item)}</div>
+        ${originalGastoHTML(item)}
+      </div>
+      <div class="fatura-previa-valor">
+        <label for="faturaItemValor${idx}">Valor</label>
+        <input id="faturaItemValor${idx}" type="number" step="0.01" inputmode="decimal"
+          value="${Number(i.valor || 0).toFixed(2)}" aria-label="Valor de ${escHtml(item.exibicao.nome)}"
+          onchange="atualizarItemPreviaFatura(${idx}, this.value)">
+      </div>
     </div>`;
+  }).join('');
+  box.innerHTML = `
+  <div class="fatura-previa">
+    <div class="fatura-previa-topo">
+      ${cartao ? `<div class="cartao-identidade-linha" style="margin-bottom:12px">${miniCartaoHTML(cartao, 'md')}
+        <div class="txt"><b>${escHtml(nomeCartaoExibicao(cartao.nome))}</b><br>
+        <span style="color:var(--text-muted);font-size:12.5px">${escHtml(resumoIdentidadeCartao(cartao))}</span></div></div>` : ''}
+      <h3>Prévia da fatura — ${escHtml(mesPorExtenso(faturaPreview.mes))}</h3>
+      <p>Confira total, vencimento e gastos. Só entra no sistema quando você confirmar; cancelar não altera nada.</p>
+      <div class="fatura-previa-campos">
+        <div><label for="faturaTotalInput">Valor total da fatura</label>
+          <input type="number" id="faturaTotalInput" step="0.01" inputmode="decimal" value="${faturaPreview.total}" onchange="atualizarTotalPreviaFatura(this.value)"></div>
+        <div><label for="faturaVencInput">Vencimento</label>
+          <input type="date" id="faturaVencInput" value="${faturaPreview.vencimento || ''}"></div>
+        <div><label for="faturaLimiteInput">Limite do cartão</label>
+          <input type="number" id="faturaLimiteInput" step="0.01" inputmode="decimal" min="0"
+            value="${limitePrevia}" placeholder="Sem limite"></div>
+        <div style="display:flex;align-items:flex-end;padding-bottom:8px">
+          <span style="font-size:12px;color:var(--text-muted);line-height:1.5">${escHtml(fonteLimite)}${faturaPreview.limiteDisponivel ? `<br>Disponível na fatura: <b>${fmt(faturaPreview.limiteDisponivel)}</b>` : ''}<br>Confira/edite: ao confirmar, grava no cartão.</span></div>
+      </div>
+      <div class="fatura-previa-resumo">
+        <span class="selo-fatura"><i class="ph ph-list-bullets"></i>${itens.length} gasto(s) lido(s)</span>
+        <span class="selo-fatura" id="faturaSomaItens">Soma dos gastos: ${fmt(soma)}</span>
+        ${Math.abs(soma - faturaPreview.total) > 0.05
+          ? `<span class="selo-fatura parcela">diferença de ${fmt(Math.abs(soma - faturaPreview.total))} para o total</span>` : ''}
+      </div>
+    </div>
+    ${faturaPreview.avisos.length ? `<div class="aviso-box fatura-previa-avisos">${faturaPreview.avisos.map(escHtml).join('<br>')}</div>` : ''}
+    ${duplicada ? `<div class="fatura-duplicada" id="faturaDuplicada">
+      <h4><i class="ph-fill ph-copy"></i> Parece importação duplicada</h4>
+      ${duplicada.igualAnterior ? `Este cartão já tem fatura importada neste mês com o mesmo total (${fmt(duplicada.totalAnterior)}) e ${Math.round(duplicada.pctRepetidos * 100)}% dos gastos repetidos. Confirmar <b>substitui</b> o detalhe anterior — não soma de novo.` : ''}
+      ${duplicada.repetidosInternos.length ? `Dentro desta prévia há gasto repetido idêntico (mesma data, loja e valor) ${duplicada.repetidosInternos.map(r => r.qtd + 'x').join(', ')} — confira se não é a mesma compra lida mais de uma vez antes de confirmar.` : ''}
+      Se importou errado, cancele e use “Apagar detalhe” nas faturas importadas abaixo para zerar.
+    </div>` : ''}
+    ${divergenciaFaturaHTML(faturaPreview, faturaPreview.total)}
+    <div id="faturaErroConfirmar"></div>
+    ${itens.length ? `<div class="fatura-previa-lista">${linhas}</div>`
+      : '<p class="empty" style="padding:14px">Li o total, mas não consegui detalhar os gastos desta fatura.</p>'}
+    <div class="fatura-previa-acoes">
+      <button type="button" class="btn-primary" id="faturaConfirmarBtn" onclick="confirmarFatura()">
+        <i class="ph-fill ph-check-circle"></i> ${duplicada && duplicada.igualAnterior ? 'Substituir fatura importada' : 'Confirmar fatura'}</button>
+      <button type="button" class="ghost" id="faturaCancelarBtn" onclick="cancelarFatura()">Cancelar</button>
+    </div>
+  </div>`;
 }
-function confirmarFatura(){
-  if(!faturaPreview) return;
-  const total = parseValorInput($('faturaTotalInput').value);
-  if(total <= 0){ toast('Informe o valor total da fatura antes de confirmar.', 'erro'); return; }
-  const vencimento = $('faturaVencInput').value || '';
-  const m = getMes(faturaPreview.mes);
-  m.valoresFixos[faturaPreview.cartaoId] = total;
-  if(vencimento) m.vencimentos[faturaPreview.cartaoId] = vencimento;
-  m.faturas = m.faturas || {};
-  m.faturas[faturaPreview.cartaoId] = { total, vencimento, importadoEm: ymd(new Date()), itens: faturaPreview.itens };
-  faturaPreview = null;
-  save();
-  toast('Fatura registrada: o valor entrou em Contas e Cartões e os gastos estão na página Cartões.', 'sucesso');
+async function confirmarFatura(){
+  if(!faturaPreview || salvandoFatura) return false;
+  const total = parseValorInput($('faturaTotalInput') ? $('faturaTotalInput').value : '');
+  if(!total || total <= 0){ toast('Informe o valor total da fatura antes de confirmar.', 'erro'); return false; }
+  const vencimento = $('faturaVencInput') ? $('faturaVencInput').value || '' : '';
+  const previa = faturaPreview;
+  // Divergência exige resposta: sem motivo escolhido, não confirma
+  // no chute e a prévia continua na tela.
+  const divergencia = divergenciaFatura(previa, total);
+  const motivo = divergencia.tem ? motivoDivergenciaSelecionado() : '';
+  if(divergencia.tem && !motivo){
+    const erroBox0 = $('faturaErroConfirmar');
+    if(erroBox0) erroBox0.innerHTML = '<div class="modal-erro-geral" style="margin:12px 16px 0">Me conta por que o valor não está batendo (escolha uma opção acima) para eu reconciliar sem duplicar. Nada foi alterado.</div>';
+    const painel = $('faturaDivergencia');
+    if(painel && painel.scrollIntoView) painel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast('Escolha o motivo da divergência antes de confirmar.', 'erro');
+    return false;
+  }
+  let pagamentoAnterior = null;
+  if(motivo === 'ja-pago'){
+    const valorPago = parseValorInput($('faturaPagoValor') ? $('faturaPagoValor').value : '');
+    if(!(valorPago > 0)){
+      toast('Informe quanto já foi pago antes, ou escolha outro motivo.', 'erro');
+      return false;
+    }
+    if(valorPago > total + 0.005){
+      toast('O valor já pago é maior que o total da fatura. Confira antes de confirmar.', 'erro');
+      return false;
+    }
+    pagamentoAnterior = { valor: valorPago,
+      quem: $('faturaPagoQuem') ? $('faturaPagoQuem').value : 'Casal (Dividir)',
+      data: $('faturaPagoData') && $('faturaPagoData').value ? $('faturaPagoData').value : ymd(new Date()) };
+  }
+  const observacao = $('faturaDivergenciaObs') ? $('faturaDivergenciaObs').value.trim() : '';
+  const limiteConfirmado = parseValorInput($('faturaLimiteInput') ? $('faturaLimiteInput').value : '');
+  const duplicadaConfirmar = detectarFaturaDuplicada(previa);
+  // Feedback imediato: desabilita e mostra Salvando antes de qualquer
+  // trabalho pesado, e espera um frame para o botão pintar na tela.
+  salvandoFatura = true;
+  const btn = $('faturaConfirmarBtn');
+  const btnCancelar = $('faturaCancelarBtn');
+  if(btn){ btn.disabled = true; btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Salvando…'; }
+  if(btnCancelar) btnCancelar.disabled = true;
+  await new Promise(resolve => {
+    if(typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
+    else setTimeout(resolve, 0);
+  });
+  try {
+    const m = getMes(previa.mes);
+    m.valoresFixos[previa.cartaoId] = total;
+    if(vencimento) m.vencimentos[previa.cartaoId] = vencimento;
+    m.faturas = m.faturas || {};
+    const itensFinais = (previa.itens || []).slice();
+    // Crédito/estorno, fatura anterior, juros ou outro: item de
+    // ajuste fecha a soma dos gastos com o total da fatura.
+    if(motivo && motivo !== 'ja-pago' && motivo !== 'conferir-depois' &&
+       Math.abs(divergencia.diferencaItens) > 0.05){
+      const rotulos = {
+        'credito-estorno': ['Crédito/estorno na fatura', 'Crédito e estorno'],
+        'fatura-anterior': ['Pagamento da fatura anterior incluído', 'Ajuste da fatura'],
+        'juros-encargos': ['Juros e encargos da fatura', 'Juros e multas'],
+        'outro': ['Ajuste informado na importação', 'Ajuste da fatura']
+      };
+      const [descAjuste, catAjuste] = rotulos[motivo] || rotulos.outro;
+      itensFinais.push({ data: vencimento || ymd(new Date()),
+        desc: observacao ? descAjuste + ' — ' + observacao : descAjuste,
+        valor: divergencia.diferencaItens, categoria: catAjuste, ajusteDivergencia: motivo });
+    }
+    m.faturas[previa.cartaoId] = { total, vencimento, importadoEm: ymd(new Date()), itens: itensFinais,
+      limiteTotal: limiteConfirmado > 0 ? limiteConfirmado : (previa.limiteTotal || null),
+      limiteDisponivel: previa.limiteDisponivel || null,
+      divergencia: divergencia.tem ? { motivo, observacao,
+        diferencaItens: divergencia.diferencaItens,
+        valorLancadoAntes: divergencia.valorLancado, pagoAntes: divergencia.pago,
+        registradoEm: ymd(new Date()) } : null };
+    // Limite confirmado na prévia grava no cartão (vazio mantém o manual).
+    if(limiteConfirmado > 0){
+      const cartaoLimite = state.fixas.find(f => String(f.id) === String(previa.cartaoId));
+      if(cartaoLimite) cartaoLimite.limite = limiteConfirmado;
+    }
+    // Pagamento anterior: registra sem duplicar idêntico já existente
+    // e sem apagar pagamento que já estava lá.
+    let pagamentoDuplicado = false;
+    if(pagamentoAnterior){
+      const cartao = state.fixas.find(f => String(f.id) === String(previa.cartaoId));
+      const existentes = getPagamentos(m, previa.cartaoId).slice();
+      pagamentoDuplicado = existentes.some(pg =>
+        Math.abs((pg.valor || 0) - pagamentoAnterior.valor) < 0.005 &&
+        pg.quem === pagamentoAnterior.quem && pg.data === pagamentoAnterior.data);
+      if(!pagamentoDuplicado && cartao){
+        existentes.push(pagamentoAnterior);
+        gravarPagamentos(m, cartao, previa.mes, existentes);
+      }
+    }
+    // Grava local + agenda nuvem, sem renderizar as 11 páginas:
+    // só a página Cartões (visível) é atualizada. As outras
+    // renderizam ao trocar de aba, como já acontece.
+    save({ renderizar: false, debounceFirebase: true });
+    faturaPreview = null;
+    renderFaturaPreview();
+    renderCartoes(previa.mes);
+    renderFaturasImportadasAcoes(previa.mes);
+    if(typeof atualizarSino === 'function') atualizarSino();
+    toast(duplicadaConfirmar && duplicadaConfirmar.igualAnterior
+      ? 'Fatura substituída: o detalhe anterior foi trocado por este, sem somar de novo.'
+      : pagamentoAnterior && pagamentoDuplicado
+      ? 'Fatura registrada. Esse pagamento anterior já estava registrado, então não dupliquei.'
+      : pagamentoAnterior
+        ? `Fatura registrada com pagamento anterior de ${fmt(pagamentoAnterior.valor)} — a falta já caiu.`
+        : 'Fatura registrada: o valor entrou em Contas e Cartões e os gastos estão na página Cartões.', 'sucesso');
+    return true;
+  } catch(e) {
+    // Erro: prévia continua na tela, botão reabilita, nada se perde.
+    faturaPreview = previa;
+    const erroBox = $('faturaErroConfirmar');
+    if(erroBox) erroBox.innerHTML = `<div class="modal-erro-geral" style="margin:12px 16px 0">Não consegui salvar a fatura agora. A prévia continua aqui — tente confirmar de novo.</div>`;
+    if(btn){ btn.disabled = false; btn.innerHTML = '<i class="ph-fill ph-check-circle"></i> Confirmar fatura'; }
+    if(btnCancelar) btnCancelar.disabled = false;
+    toast('Não consegui salvar a fatura. A prévia continua na tela.', 'erro');
+    return false;
+  } finally {
+    salvandoFatura = false;
+  }
 }
 
 function cancelarFatura(){ faturaPreview = null; faturaPendenteSenha = null; renderFaturaPreview(); }
 
+// ============================================================
+// Descrição de fatura legível + classificação por estabelecimento.
+// A descrição ORIGINAL nunca é apagada nem alterada no dado: a
+// limpeza é só de exibição (nome limpo + selos de parcela/canal),
+// e a original aparece ao expandir. Classificação é regra
+// transparente por dicionário; categoria escolhida manualmente
+// num lançamento continua valendo.
+// ============================================================
+const CIDADES_FATURA = ['lagoa grande','sao paulo','rio de janeiro','belo horizonte','porto alegre',
+  'campo grande','joao pessoa','sao luis','boa vista','rio branco','porto velho','petrolina','juazeiro',
+  'osasco','recife','salvador','fortaleza','curitiba','brasilia','goiania','manaus','belem','florianopolis',
+  'vitoria','natal','maceio','aracaju','teresina','cuiaba','palmas','macapa','campinas','guarulhos'];
+const UFS_FATURA = ['ac','al','am','ap','ba','ce','df','es','go','ma','mg','ms','mt','pa','pb','pe','pi','pr','rj','rn','ro','rr','rs','sc','se','sp','to'];
+const NOMES_CONHECIDOS_FATURA = [
+  [/mercado\s*\*?\s*mercadolivre|mercadolivre|mercado livre/, 'Mercado Livre'],
+  [/assai.*atacadista|atacadista.*assai/, 'Assaí Atacadista'],
+  [/\bassai\b/, 'Assaí'],
+  [/pague menos/, 'Pague Menos'],
+  [/calcadao\s*h?orti|calcadaohorti/, 'Calçadão Horti'],
+  [/imarket\s*mini|imarketmini/, 'iMarket Mini'],
+  [/\bwvmontagem\b|\bwv montagem\b/, 'WV Montagem'],
+  [/\bmega top\b/, 'Mega Top'],
+  [/\b2496\b.*petrolina\s*ii/, '2496 Petrolina II'],
+  [/\bifood\b/, 'iFood'],
+  [/\bnetflix\b/, 'Netflix'],
+  [/\bspotify\b/, 'Spotify'],
+  [/\bshopee\b|\bshoppe\b/, 'Shopee'],
+  [/\bamazon prime\b/, 'Amazon Prime'],
+  [/\bamazon\b/, 'Amazon'],
+  [/\bdrogasil\b/, 'Drogasil'],
+  [/\bcarrefour\b/, 'Carrefour'],
+  [/\batacadao\b/, 'Atacadão'],
+  [/\bpao de acucar\b/, 'Pão de Açúcar']
+];
+function tituloEstabelecimento(txt){
+  const acentos = { assai:'Assaí', calcadao:'Calçadão', farmacia:'Farmácia', sao:'São', joao:'João',
+    acai:'Açaí', acucar:'Açúcar', pao:'Pão', otica:'Ótica', clinica:'Clínica', laboratorio:'Laboratório',
+    combustivel:'Combustível', petroleo:'Petróleo', magazine:'Magazine' };
+  const siglas = { wv:'WV', ii:'II', iii:'III', iv:'IV', mp:'MP', tv:'TV', ii2:'II' };
+  const minusculas = new Set(['de','da','do','das','dos','e','em','a','o']);
+  return String(txt || '').trim().split(/\s+/).filter(Boolean).map((palavra, idx) => {
+    const limpa = palavra.replace(/^[*•·-]+|[*•·-]+$/g, '');
+    if(!limpa) return '';
+    const norm = normalizarTexto(limpa);
+    if(acentos[norm]) return acentos[norm];
+    if(siglas[norm]) return siglas[norm];
+    if(/^\d+$/.test(limpa)) return limpa;
+    if(idx > 0 && minusculas.has(norm)) return norm;
+    if(limpa === limpa.toUpperCase() || limpa === limpa.toLowerCase())
+      return limpa.charAt(0).toUpperCase() + limpa.slice(1).toLowerCase();
+    return limpa.charAt(0).toUpperCase() + limpa.slice(1);
+  }).filter(Boolean).join(' ');
+}
+function limparDescricaoFatura(desc, item){
+  const original = String(desc || '').trim().replace(/\s+/g, ' ');
+  let s = ' ' + original + ' ';
+  let parcelaAtual = item && item.parcelaAtual ? Number(item.parcelaAtual) : null;
+  let parcelaTotal = item && item.parcelaTotal ? Number(item.parcelaTotal) : null;
+  // Parcela na descrição: "2/2", "02/02", "parcela 2 de 10", "parc 2/10"
+  const mParc = s.match(/\bparcela\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\b/i)
+    || s.match(/\bparc\.?\s*(\d{1,2})\s*\/\s*(\d{1,2})\b/i)
+    || s.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+  if(mParc && Number(mParc[2]) > 1 && Number(mParc[1]) >= 1 && Number(mParc[1]) <= Number(mParc[2])){
+    if(!parcelaTotal){ parcelaAtual = Number(mParc[1]); parcelaTotal = Number(mParc[2]); }
+    s = s.replace(mParc[0], ' ');
+    // Repetição comum da Neon: "2/2 02/02" — remove a segunda igual.
+    s = s.replace(new RegExp('\\b0?' + parcelaAtual + '\\/0?' + parcelaTotal + '\\b'), ' ');
+  }
+  // Canal de compra vira selo
+  let canal = '';
+  if(/\bvirtual\b/i.test(s)) canal = 'Virtual';
+  else if(/\b(f[ií]sico|presencial)\b/i.test(s)) canal = 'Físico';
+  else if(/\bonline\b/i.test(s)) canal = 'Online';
+  s = s.replace(/\b(virtual|f[ií]sico|presencial|online)\b/gi, ' ');
+  // Final do cartão na descrição vira selo (não é nome de loja)
+  let finalCartao = '';
+  const mFinal = s.match(/(?:final|cart[aã]o)?\s*[-•·]\s*(\d{4})\s*(?:[-•·]|$)/i)
+    || s.match(/\bfinal\s*(\d{4})\b/i);
+  if(mFinal){ finalCartao = mFinal[1]; s = s.replace(mFinal[0], ' '); }
+  // Data embutida não é nome
+  s = s.replace(/\b\d{2}\/\d{2}(?:\/\d{2,4})?\b/g, ' ');
+  // Prefixos de adquirente que não são a loja
+  s = s.replace(/^\s*(mp|pag|pg|mercpago|mercado pago)\s*\*\s*/i, ' ');
+  // Cidade/UF/BR no fim (ou antes do BR) saem do nome
+  let norm = normalizarTexto(s);
+  CIDADES_FATURA.forEach(cidade => {
+    const re = new RegExp('\\b' + cidade.replace(/ /g, '\\s+') + '\\b(\\s+(ii|iii|iv))?', 'g');
+    norm = norm.replace(re, (m0, roman) => roman ? ' ' + roman + ' ' : ' ');
+  });
+  s = norm;
+  s = s.replace(/\bbr\b/g, ' ');
+  UFS_FATURA.forEach(uf => { s = s.replace(new RegExp('\\s' + uf + '\\s*$'), ' '); });
+  // Segmentos separados por hífen: descarta código solto e resíduo
+  let partes = s.split(/\s+-\s+/).map(x => x.trim()).filter(Boolean)
+    .filter(x => !/^\d{4,}$/.test(x) && !/^(br|virtual|fisico|online)$/.test(x));
+  s = partes.join(' ');
+  // Código longo solto no meio/fim não é nome (mantém número curto inicial, ex.: "2496")
+  s = s.replace(/\s\d{5,}\b/g, ' ').replace(/[*•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // Nome conhecido tem grafia certa
+  const normFinal = normalizarTexto(original);
+  const conhecido = NOMES_CONHECIDOS_FATURA.find(([re]) => re.test(normFinal));
+  let nome = conhecido ? conhecido[1] : tituloEstabelecimento(s);
+  if(!nome) nome = tituloEstabelecimento(original.replace(/\d{4,}/g, ' ')) || 'Compra no cartão';
+  return { nome, original, parcelaAtual, parcelaTotal, canal, finalCartao };
+}
+const ASSINATURAS_CONHECIDAS = ['netflix','spotify','disney plus','disney+','hbo','max.com','youtube premium',
+  'amazon prime','prime video','globoplay','deezer','paramount','apple.com/bill','icloud','google one',
+  'microsoft 365','adobe','canva','chatgpt','openai','claro tv','vivo play','tim music','kindle unlimited',
+  'audible','crunchyroll','star plus','star+','uol','folha de s.paulo'];
+function ehAssinaturaConhecida(desc){
+  const norm = normalizarTexto(desc);
+  return ASSINATURAS_CONHECIDAS.some(p => norm.includes(normalizarTexto(p)));
+}
+// Ordem importa: compras online e assinaturas ANTES de Mercado,
+// para "Mercado Livre" não cair em Mercado e "Amazon Prime" não
+// cair em compras. Regra transparente, sem inventar categoria.
 const REGRAS_CATEGORIA = [
-  ['Juros e multas', ['juros','multa','encargo','iof','anuidade']],
-  ['Delivery e alimentação', ['ifood','rappi','uber eats','restaurante','lanchonete','pizzaria','hamburguer','padaria','acai','delivery']],
-  ['Mercado', ['mercado','supermercado','atacad','hiper','carrefour','assai','pao de acucar']],
-  ['Transporte e combustível', ['posto','combustivel','gasolina','uber','99app','taxi','estacionamento','pedagio','shell','ipiranga']],
-  ['Saúde e farmácia', ['farmacia','drogaria','drogasil','pague menos','hospital','clinica','laboratorio','odonto','dentista','unimed','hapvida']],
-  ['Assinaturas e streaming', ['netflix','spotify','amazon prime','prime video','disney','hbo','youtube','google','apple.com','icloud','microsoft','adobe','canva','chatgpt','openai','globoplay','deezer','paramount']],
-  ['Contas e serviços', ['energia','internet','telefone','vivo','claro','fibra','condominio','aluguel','seguro','consorcio']],
-  ['Compras e lojas', ['amazon','shopee','mercado livre','magalu','magazine','americanas','renner','riachuelo','shein','aliexpress','loja','shopping','casas bahia','centauro','netshoes']]
+  ['Juros e multas', ['juros','multa','encargo','iof','anuidade','mora']],
+  ['Assinaturas e streaming', ASSINATURAS_CONHECIDAS.concat(['assinatura','streaming'])],
+  ['Compras online', ['mercadolivre','mercado livre','shopee','shoppe','amazon','magalu','magazine luiza',
+    'shein','aliexpress','americanas','casas bahia','netshoes','centauro','mercado pago compras']],
+  ['Delivery', ['ifood','rappi','uber eats','restaurante','lanchonete','pizzaria','hamburguer',
+    'padaria','acai','delivery','lanche','espetinho','marmita']],
+  ['Alimentação (feira do mês)', ['assai','atacadista','atacadao','horti','imarket','supermercado','hipermercado','carrefour',
+    'pao de acucar','guanabara','mini mercado','mercadinho','sacolao','feira','mercado']],
+  ['Saúde e farmácia', ['pague menos','farmacia','drogaria','drogasil','raia','panvel','hospital','clinica',
+    'laboratorio','odonto','dentista','unimed','hapvida','otica']],
+  ['Transporte e combustível', ['posto','combustivel','gasolina','etanol','shell','ipiranga','petrobras',
+    'uber','99app','taxi','estacionamento','pedagio','oficina','pneu']],
+  ['Contas e serviços', ['energia','internet','telefone','vivo','claro','fibra','condominio','aluguel',
+    'seguro','consorcio','montagem','manutencao','assistencia tecnica','encanador','eletricista','chaveiro']],
+  ['Beleza e cuidados', ['salao','barbearia','cosmeticos','boticario','natura','perfumaria','estetica']],
+  ['Pets', ['petshop','pet shop','cobasi','petz','veterinario','racao']],
+  ['Educação', ['escola','faculdade','curso','udemy','alura','livraria','papelaria']],
+  ['Lazer', ['cinema','teatro','ingresso','show','balada','parque','viagem','hotel','passagem']],
+  ['Compras e lojas', ['renner','riachuelo','zara','loja','shopping','roupa','calcado','eletronico','celular']]
 ];
 function categorizarGasto(desc){
   const norm = normalizarTexto(desc);
@@ -3277,6 +4088,60 @@ function categorizarGasto(desc){
     if(palavras.some(p => norm.includes(normalizarTexto(p)))) return categoria;
   }
   return 'Outros';
+}
+const META_CATEGORIA_GASTO = {
+  'Alimentação (feira do mês)': { icone: 'ph-shopping-cart', cor: '#12805c' },
+  'Mercado': { icone: 'ph-shopping-cart', cor: '#12805c' },
+  'Delivery': { icone: 'ph-fork-knife', cor: '#c2332b' },
+  'Delivery e alimentação': { icone: 'ph-fork-knife', cor: '#c2332b' },
+  'Crédito e estorno': { icone: 'ph-arrow-u-up-left', cor: '#12805c' },
+  'Ajuste da fatura': { icone: 'ph-scales', cor: '#64748b' },
+  'Compras online': { icone: 'ph-shopping-bag-open', cor: '#7c3aed' },
+  'Compras e lojas': { icone: 'ph-shopping-bag', cor: '#b02a5e' },
+  'Saúde e farmácia': { icone: 'ph-heartbeat', cor: '#0e7490' },
+  'Transporte e combustível': { icone: 'ph-gas-pump', cor: '#9a6a00' },
+  'Assinaturas e streaming': { icone: 'ph-play-circle', cor: '#4456c8' },
+  'Contas e serviços': { icone: 'ph-house-line', cor: '#475569' },
+  'Juros e multas': { icone: 'ph-warning-circle', cor: '#c2332b' },
+  'Beleza e cuidados': { icone: 'ph-sparkle', cor: '#db2777' },
+  'Pets': { icone: 'ph-paw-print', cor: '#b45309' },
+  'Educação': { icone: 'ph-book-open', cor: '#2563eb' },
+  'Lazer': { icone: 'ph-confetti', cor: '#ea580c' },
+  'Alimentação': { icone: 'ph-fork-knife', cor: '#c2332b' },
+  'Outros': { icone: 'ph-dots-three-circle', cor: '#64748b' }
+};
+// Exibição retroativa: categoria antiga/manual equivalente aparece
+// no nome novo sem apagar nem reescrever o dado guardado.
+function normalizarCategoriaExibicao(categoria){
+  if(categoria === 'Mercado' || categoria === 'Alimentação') return 'Alimentação (feira do mês)';
+  if(categoria === 'Delivery e alimentação') return 'Delivery';
+  return categoria;
+}
+function metaCategoriaGasto(categoria){
+  return META_CATEGORIA_GASTO[categoria] || { icone: 'ph-tag', cor: '#4456c8' };
+}
+function iconeCategoriaHTML(categoria){
+  const meta = metaCategoriaGasto(categoria);
+  return `<span class="gasto-icone" style="--cat-cor:${meta.cor}" aria-hidden="true"><i class="ph-fill ${meta.icone}"></i></span>`;
+}
+function selosGastoHTML(item, opcoes){
+  const o = opcoes || {};
+  const ex = item.exibicao || limparDescricaoFatura(item.desc, item);
+  const meta = metaCategoriaGasto(item.categoria);
+  const selos = [];
+  if(o.categoria !== false)
+    selos.push(`<span class="selo-fatura categoria" style="--cat-cor:${meta.cor}"><i class="ph-fill ${meta.icone}"></i>${escHtml(item.categoria)}</span>`);
+  if(ex.parcelaTotal) selos.push(`<span class="selo-fatura parcela"><i class="ph ph-stack"></i>parcela ${ex.parcelaAtual}/${ex.parcelaTotal}</span>`);
+  if(ex.canal) selos.push(`<span class="selo-fatura"><i class="ph ${ex.canal === 'Virtual' || ex.canal === 'Online' ? 'ph-globe' : 'ph-storefront'}"></i>${escHtml(ex.canal)}</span>`);
+  if(item.data && o.data !== false) selos.push(`<span class="selo-fatura"><i class="ph ph-calendar-blank"></i>${item.data.split('-').reverse().join('/')}</span>`);
+  if(o.cartao && item.cartao) selos.push(`<span class="selo-fatura"><i class="ph ph-credit-card"></i>${escHtml(item.cartao)}</span>`);
+  if(item.origem === 'manual') selos.push('<span class="selo-fatura">manual</span>');
+  return selos.join('');
+}
+function originalGastoHTML(item){
+  const ex = item.exibicao || limparDescricaoFatura(item.desc, item);
+  if(!ex.original || normalizarTexto(ex.original) === normalizarTexto(ex.nome)) return '';
+  return `<details class="gasto-original"><summary>ver descrição original da fatura</summary><div>${escHtml(ex.original)}</div></details>`;
 }
 
 // ============================================================
@@ -3288,12 +4153,15 @@ function categorizarGasto(desc){
 // cartão antigo sem o campo ganha visual pelo nome.
 // ============================================================
 const BANCOS_CARTAO = [
-  { valor: 'mercado-pago', label: 'Mercado Pago', apelidos: ['mercado pago', 'mercadopago', 'mp '], cores: ['#009ee3', '#0b4f8a'] },
-  { valor: 'santander', label: 'Santander', apelidos: ['santander'], cores: ['#ec0000', '#8f0000'] },
-  { valor: 'neon', label: 'Neon', apelidos: ['neon'], cores: ['#00c2a8', '#063b4d'] },
-  { valor: 'afinz', label: 'Afinz', apelidos: ['afinz', 'sorocred'], cores: ['#7c3aed', '#312e81'] },
-  { valor: 'digio', label: 'Digio', apelidos: ['digio'], cores: ['#2563eb', '#0f2a6b'] },
-  { valor: 'nubank', label: 'Nubank', apelidos: ['nubank', 'nu '], cores: ['#820ad1', '#3b0764'] },
+  // Cores/estilo pesquisados nas imagens atuais de cada cartão (desenho
+  // do sistema, sem logo/foto oficial). Bandeira padrão é só sugestão
+  // editável; Santander varia por cartão, então não sugere.
+  { valor: 'mercado-pago', label: 'Mercado Pago', nomeCartao: 'Mercado Pago', apelidos: ['mercado pago', 'mercadopago', 'mp '], cores: ['#333a45', '#05070a'], bandeiraPadrao: 'visa' },
+  { valor: 'santander', label: 'Santander', nomeCartao: 'Santander', apelidos: ['santander'], cores: ['#f00000', '#a50000'], bandeiraPadrao: '' },
+  { valor: 'neon', label: 'Neon', nomeCartao: 'neon', apelidos: ['neon'], cores: ['#00c6fb', '#00a98f'], bandeiraPadrao: 'visa' },
+  { valor: 'afinz', label: 'Afinz', nomeCartao: 'afinz', apelidos: ['afinz', 'sorocred'], cores: ['#1ed6c8', '#00a99d'], bandeiraPadrao: 'visa', textoEscuro: true },
+  { valor: 'digio', label: 'Digio', nomeCartao: 'digio', apelidos: ['digio'], cores: ['#2f7bff', '#0b2f7a'], bandeiraPadrao: 'visa' },
+  { valor: 'nubank', label: 'Nubank', nomeCartao: 'Nubank', apelidos: ['nubank', 'nu '], cores: ['#8a05be', '#4b0082'], bandeiraPadrao: 'mastercard' },
   { valor: 'itau', label: 'Itaú', apelidos: ['itau'], cores: ['#ec7000', '#003399'] },
   { valor: 'bradesco', label: 'Bradesco', apelidos: ['bradesco'], cores: ['#cc092f', '#5f0a1d'] },
   { valor: 'banco-do-brasil', label: 'Banco do Brasil', apelidos: ['banco do brasil', 'bb '], cores: ['#f7d117', '#0038a8'] },
@@ -3343,7 +4211,12 @@ function identidadeCartao(f){
   const nome = (f && f.nome) || 'Cartão';
   const bancoValor = BANCOS_CARTAO.some(b => b.valor === salvo.banco) ? salvo.banco : detectarBancoCartao(nome);
   const banco = bancoCartaoPorValor(bancoValor);
-  const bandeira = BANDEIRAS_CARTAO.some(b => b.valor === salvo.bandeira) ? salvo.bandeira : '';
+  // Bandeira salva (mesmo vazia = ela escolheu não informar) vale;
+  // sem nada salvo, sugere a bandeira atual do banco, editável.
+  const bandeiraSalva = Object.prototype.hasOwnProperty.call(salvo, 'bandeira');
+  const bandeira = bandeiraSalva && BANDEIRAS_CARTAO.some(b => b.valor === salvo.bandeira)
+    ? salvo.bandeira : (banco.bandeiraPadrao || '');
+  const bandeiraSugerida = !bandeiraSalva && !!bandeira;
   const corValor = CORES_CARTAO.some(c => c.valor === salvo.cor) ? salvo.cor : 'automatica';
   const corEscolhida = CORES_CARTAO.find(c => c.valor === corValor);
   const ultimos4 = /^\d{4}$/.test(String(salvo.ultimos4 || '')) ? String(salvo.ultimos4) : '';
@@ -3353,9 +4226,9 @@ function identidadeCartao(f){
     bancoNome: bancoValor === 'outro' && String(salvo.bancoOutro || '').trim()
       ? String(salvo.bancoOutro).trim().slice(0, 40)
       : bancoValor === 'outro' ? nomeCartaoExibicao(nome).replace(/^Fatura\s+/i, '') || 'Cartão'
-      : banco.label,
+      : (banco.nomeCartao || banco.label),
     bancoOutro: String(salvo.bancoOutro || ''),
-    bandeira,
+    bandeira, bandeiraSugerida, textoEscuro: !!banco.textoEscuro,
     bandeiraNome: (BANDEIRAS_CARTAO.find(b => b.valor === bandeira) || {}).label || '',
     cor: corValor,
     cores: (corEscolhida && corEscolhida.cores) || banco.cores,
@@ -3378,9 +4251,10 @@ function miniCartaoHTML(f, tamanho){
   const tam = ['sm', 'md', 'lg'].includes(tamanho) ? tamanho : 'sm';
   const titulo = `${idc.bancoNome}${idc.bandeiraNome && idc.bandeira ? ' · ' + idc.bandeiraNome : ''}` +
     `${idc.ultimos4 ? ' · final ' + idc.ultimos4 : ''} · ${idc.titular === 'Casal' ? 'casal' : nomeExibido(idc.titular)}`;
-  return `<span class="mini-cartao ${tam}" role="img" title="${escHtml(titulo)}" aria-label="Cartão ${escHtml(titulo)}"
+  return `<span class="mini-cartao ${tam} banco-${idc.banco}" role="img" title="${escHtml(titulo)}" aria-label="Cartão ${escHtml(titulo)}"
     style="background:linear-gradient(135deg,${idc.cores[0]},${idc.cores[1]})">
     <span class="mc-banco">${escHtml(idc.bancoNome)}</span>
+    <span class="mc-contactless" aria-hidden="true">)))</span>
     <span class="mc-chip" aria-hidden="true"></span>
     <span class="mc-titular">${escHtml(idc.titular === 'Casal' ? 'Vanny & Tami' : nomeExibido(idc.titular))}</span>
     <span class="mc-numero">•••• ${idc.ultimos4 || '••••'}</span>
@@ -3398,7 +4272,7 @@ function rotuloCartaoSelect(f){
 function resumoIdentidadeCartao(f){
   const idc = identidadeCartao(f);
   return [idc.bancoNome,
-    idc.bandeira ? idc.bandeiraNome : 'bandeira a escolher',
+    idc.bandeira ? idc.bandeiraNome + (idc.bandeiraSugerida ? ' (sugerida, editável)' : '') : 'bandeira a escolher',
     idc.ultimos4 ? 'final ' + idc.ultimos4 : '',
     idc.titular === 'Casal' ? 'do casal' : 'da ' + nomeExibido(idc.titular)
   ].filter(Boolean).join(' · ');
@@ -3414,7 +4288,9 @@ function camposIdentidadeCartao(f, condicional){
     { id: 'bancoOutro', label: 'Nome do banco', tipo: 'texto', valor: idc.bancoOutro,
       placeholder: 'Ex.: Banco da loja', condicional: v => cond(v) && v.bancoCartao === 'outro' },
     { id: 'bandeiraCartao', label: 'Bandeira', tipo: 'select', valor: idc.bandeira,
-      opcoes: BANDEIRAS_CARTAO, condicional: cond },
+      opcoes: BANDEIRAS_CARTAO,
+      ajuda: 'Pré-preenchida com a bandeira atual mais comum desse banco. Se o cartão de vocês for outro, é só trocar.',
+      condicional: cond },
     { id: 'corCartao', label: 'Cor do mini cartão', tipo: 'select', valor: idc.cor,
       opcoes: CORES_CARTAO.map(c => ({ valor: c.valor, label: c.label })), condicional: cond },
     { id: 'ultimos4Cartao', label: 'Últimos 4 dígitos (opcional)', tipo: 'texto', valor: idc.ultimos4,
@@ -3466,12 +4342,21 @@ function desenharMiniCartaoCanvas(ctx, f, x, y, w, h, fonte, truncar){
   ctx.clip();
   ctx.beginPath(); ctx.arc(x + w * 0.92, y - h * 0.25, h * 0.72, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  if(idc.banco === 'afinz'){
+    ctx.fillStyle = '#ffd21f';
+    ctx.fillRect(x, y + h * 0.52, w, h * 0.09);
+    ctx.fillRect(x, y + h * 0.68, w, h * 0.09);
+  }
+  if(idc.banco === 'mercado-pago'){
+    ctx.fillStyle = '#009ee3';
+    ctx.fillRect(x, y + h * 0.93, w, h * 0.07);
+  }
+  ctx.fillStyle = idc.textoEscuro ? '#10201d' : '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.font = fonte(800, Math.max(13, h * 0.27));
   ctx.fillText(truncar(idc.bancoNome, w * 0.62), x + w * 0.08, y + h * 0.32);
   rr(x + w * 0.08, y + h * 0.42, w * 0.17, h * 0.2, 4);
   ctx.fillStyle = '#e8c15a'; ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.font = fonte(700, Math.max(12, h * 0.24));
+  ctx.fillStyle = idc.textoEscuro ? '#10201d' : '#ffffff'; ctx.font = fonte(700, Math.max(12, h * 0.24));
   ctx.fillText('•••• ' + (idc.ultimos4 || '••••'), x + w * 0.08, y + h * 0.9);
   ctx.textAlign = 'right';
   if(idc.bandeira === 'mastercard'){
@@ -3496,6 +4381,71 @@ function nomeCartaoExibicao(nome){
     n = n.toLowerCase().replace(/(^|\s)([a-zà-ú])/g, (m0, sep, letra) => sep + letra.toUpperCase());
   return n;
 }
+function agruparRecorrentesCartao(itens){
+  const mapa = {};
+  (itens || []).forEach(i => {
+    const ex = i.exibicao || limparDescricaoFatura(i.desc, i);
+    const chave = normalizarTexto(ex.nome).trim();
+    if(!chave) return;
+    const grupo = mapa[chave] = mapa[chave] || { nome: ex.nome, desc: ex.nome, qtd: 0, total: 0,
+      categoria: i.categoria, assinatura: ehAssinaturaConhecida(i.desc) || ehAssinaturaConhecida(ex.nome),
+      cartaoIds: new Set(), originais: [] };
+    grupo.qtd++; grupo.total += i.valor;
+    if(i.cartaoId) grupo.cartaoIds.add(String(i.cartaoId));
+    if(ex.original && !grupo.originais.includes(ex.original)) grupo.originais.push(ex.original);
+    if(ehAssinaturaConhecida(i.desc)) grupo.assinatura = true;
+  });
+  return Object.values(mapa)
+    .filter(r => r.qtd >= 2 || r.assinatura)
+    .map(r => ({ ...r, cartaoIds: [...r.cartaoIds], media: r.qtd ? r.total / r.qtd : 0,
+      tipo: r.assinatura ? 'Assinatura conhecida' : 'Comprado mais de uma vez' }))
+    .sort((a,b) => (b.assinatura - a.assinatura) || b.total - a.total);
+}
+function linhaGastoCartaoHTML(item, opcoes){
+  const o = opcoes || {};
+  const meta = metaCategoriaGasto(item.categoria);
+  const ex = item.exibicao || limparDescricaoFatura(item.desc, item);
+  const forca = o.maiorValor > 0 ? Math.max(3, Math.min(100, item.valor / o.maiorValor * 100)) : 0;
+  return `<div class="gasto-linha" style="--cat-cor:${meta.cor};--forca:${forca}%">
+    ${o.posicao ? `<span class="gasto-posicao" aria-label="Posição ${o.posicao}">${o.posicao}</span>` : ''}
+    ${iconeCategoriaHTML(item.categoria)}
+    <div class="gasto-main">
+      <div class="gasto-nome">${escHtml(ex.nome)}</div>
+      <div class="gasto-meta">${selosGastoHTML(item, { cartao: !!o.mostrarCartao })}</div>
+      ${o.barra ? `<div class="gasto-barra" aria-hidden="true"><div style="width:${forca}%"></div></div>` : ''}
+      ${originalGastoHTML(item)}
+    </div>
+    <div class="gasto-valor"><b class="${item.valor < 0 ? 'pos' : ''}">${fmt(item.valor)}</b>
+      ${o.percentual !== undefined ? `<span>${Math.round(o.percentual)}% do detalhado</span>` : ''}</div>
+  </div>`;
+}
+function categoriasGastoHTML(ordenadas, total){
+  if(!ordenadas.length) return '<p class="empty">Sem gasto detalhado por categoria neste mês.</p>';
+  let acumulado = 0;
+  const segmentos = ordenadas.map(c => {
+    const inicio = total > 0 ? acumulado / total * 360 : 0;
+    acumulado += c.valor;
+    const fim = total > 0 ? acumulado / total * 360 : 0;
+    return `${metaCategoriaGasto(c.nome).cor} ${inicio.toFixed(1)}deg ${fim.toFixed(1)}deg`;
+  }).join(', ');
+  const maior = ordenadas[0];
+  return `<div class="categorias-cartao">
+    <div class="categoria-donut" role="img" aria-label="Maior categoria: ${escHtml(maior.nome)}, ${Math.round(maior.pct)}% do gasto detalhado"
+      style="background:conic-gradient(${segmentos})">
+      <div class="categoria-donut-inner"><span>Maior categoria</span><b>${escHtml(maior.nome)}</b>
+      <small>${fmt(maior.valor)} · ${Math.round(maior.pct)}%</small></div>
+    </div>
+    <div class="categoria-lista">
+      ${ordenadas.map(c => { const meta = metaCategoriaGasto(c.nome); return `
+        <div class="categoria-linha" style="--cat-cor:${meta.cor}">
+          ${iconeCategoriaHTML(c.nome)}
+          <div style="min-width:0"><div class="nome">${escHtml(c.nome)}</div>
+            <div class="barra" aria-hidden="true"><div style="width:${Math.max(2, c.pct)}%"></div></div></div>
+          <div class="valor"><b>${fmt(c.valor)}</b><span>${Math.round(c.pct)}%</span></div>
+        </div>`; }).join('')}
+    </div>
+  </div>`;
+}
 function analiseCartoes(mes){
   const m = getMes(mes);
   const nomeCartao = id => { const f = state.fixas.find(x => x.id === id); return f ? nomeCartaoExibicao(f.nome) : 'Cartão removido'; };
@@ -3503,17 +4453,19 @@ function analiseCartoes(mes){
   const manuaisIgnorados = [];
   const cartoesComFatura = new Set(Object.keys(m.faturas || {}));
   Object.entries(m.faturas || {}).forEach(([cartaoId, fatura]) => {
-    (fatura.itens || []).forEach(i => itens.push({ ...i, cartaoId, cartao: nomeCartao(cartaoId), origem: 'fatura', categoria: categorizarGasto(i.desc) }));
+    (fatura.itens || []).forEach(i => itens.push({ ...i, cartaoId, cartao: nomeCartao(cartaoId), origem: 'fatura', categoria: normalizarCategoriaExibicao(i.categoria || categorizarGasto(i.desc)) }));
   });
   const manuais = [
-    ...(m.pessoais||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa })),
-    ...(m.outros||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: 'Casal' })),
-    ...(m.ifood||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc || 'Alimentação (iFood antigo)', valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa }))
+    ...(m.pessoais||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || i.tipo || '' })),
+    ...(m.outros||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: 'Casal', categoria: i.categoria || i.cat || '' })),
+    ...(m.ifood||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc || 'Alimentação (iFood antigo)', valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || 'Delivery' }))
   ];
   manuais.forEach(i => {
-    const item = { ...i, cartao: nomeCartao(i.cartaoId), origem: 'manual', categoria: categorizarGasto(i.desc), parcelaAtual: null, parcelaTotal: null };
+    const item = { ...i, cartao: nomeCartao(i.cartaoId), origem: 'manual',
+      categoria: normalizarCategoriaExibicao(i.categoria || categorizarGasto(i.desc)), parcelaAtual: null, parcelaTotal: null };
     if(cartoesComFatura.has(i.cartaoId)) manuaisIgnorados.push(item); else itens.push(item);
   });
+  itens.forEach(i => { i.exibicao = limparDescricaoFatura(i.desc, i); i.nomeLimpo = i.exibicao.nome; });
   itens.sort((a,b) => (b.data||'').localeCompare(a.data||'') || b.valor - a.valor);
   const total = itens.reduce((s,i) => s + i.valor, 0);
   const porCartao = {}, porCategoria = {};
@@ -3522,16 +4474,7 @@ function analiseCartoes(mes){
     porCategoria[i.categoria] = (porCategoria[i.categoria]||0) + i.valor;
   });
   const maiores = itens.slice().sort((a,b) => b.valor - a.valor).slice(0, 5);
-  const recorrentesMap = {};
-  itens.forEach(i => {
-    const chave = normalizarTexto(i.desc).replace(/\d+/g,'').trim();
-    if(!chave) return;
-    (recorrentesMap[chave] = recorrentesMap[chave] || { desc: i.desc, qtd: 0, total: 0, categoria: i.categoria });
-    recorrentesMap[chave].qtd++; recorrentesMap[chave].total += i.valor;
-  });
-  const recorrentes = Object.values(recorrentesMap)
-    .filter(r => r.qtd >= 2 || r.categoria === 'Assinaturas e streaming')
-    .sort((a,b) => b.total - a.total);
+  const recorrentes = agruparRecorrentesCartao(itens);
   let parcelasFuturasTotal = 0, parcelasFuturasQtd = 0;
   itens.forEach(i => {
     if(i.parcelaTotal && i.parcelaAtual && i.parcelaAtual < i.parcelaTotal){
@@ -3546,10 +4489,10 @@ function analiseCartoes(mes){
     sugestoes.push({ tipo: 'warn', ttl: `Maior gasto: ${cat}`,
       txt: `${fmt(valor)} (${Math.round(valor/total*100)}% dos ${fmt(total)} nos cartões). Cortar 20% aqui libera ${fmt(valor*0.2)} por mês — é onde o corte rende mais.` });
   }
-  const delivery = porCategoria['Delivery e alimentação'] || 0;
-  const qtdDelivery = itens.filter(i => i.categoria === 'Delivery e alimentação').length;
-  if(delivery > 0) sugestoes.push({ tipo: qtdDelivery >= 8 ? 'danger' : 'warn', ttl: 'Delivery e alimentação fora',
-    txt: `${qtdDelivery} gasto(s) somando ${fmt(delivery)} (média de ${fmt(delivery/Math.max(1,qtdDelivery))} por pedido). Definir um teto semanal ou trocar parte por mercado ataca esse valor direto.` });
+  const delivery = porCategoria['Delivery'] || 0;
+  const qtdDelivery = itens.filter(i => i.categoria === 'Delivery').length;
+  if(delivery > 0) sugestoes.push({ tipo: qtdDelivery >= 8 ? 'danger' : 'warn', ttl: 'Delivery fora de casa',
+    txt: `${qtdDelivery} gasto(s) somando ${fmt(delivery)} (média de ${fmt(delivery/Math.max(1,qtdDelivery))} por pedido). Definir um teto semanal ou trocar parte pela feira do mês ataca esse valor direto.` });
   const assinaturas = porCategoria['Assinaturas e streaming'] || 0;
   if(assinaturas > 0) sugestoes.push({ tipo: 'warn', ttl: 'Assinaturas somadas',
     txt: `${fmt(assinaturas)} em assinaturas/streaming neste mês. Revisem uma a uma: cancelar uma que ninguém usa é economia todo mês sem esforço.` });
@@ -3560,8 +4503,11 @@ function analiseCartoes(mes){
     txt: `Previsão: ${parcelasFuturasQtd} compra(s) parcelada(s) ainda devem cobrar cerca de ${fmt(parcelasFuturasTotal)} nos próximos meses, repetindo o valor da parcela atual — a fatura real pode variar. Evitar parcela nova até essas caírem alivia a fatura.` });
   if(maiores.length && total > 0 && maiores[0].valor / total >= 0.25)
     sugestoes.push({ tipo: 'warn', ttl: 'Um gasto domina a fatura',
-      txt: `"${maiores[0].desc}" sozinho é ${fmt(maiores[0].valor)} (${Math.round(maiores[0].valor/total*100)}% do total). Vale conferir se era planejado e se cabe no mês que vem.` });
-  return { itens, manuaisIgnorados, total, porCartao, porCategoria, maiores, recorrentes,
+      txt: `"${maiores[0].nomeLimpo || maiores[0].desc}" sozinho é ${fmt(maiores[0].valor)} (${Math.round(maiores[0].valor/total*100)}% do total). Vale conferir se era planejado e se cabe no mês que vem.` });
+  const porCartaoId = {};
+  itens.forEach(i => { porCartaoId[i.cartaoId] = (porCartaoId[i.cartaoId] || 0) + i.valor; });
+  return { itens, manuaisIgnorados, total, porCartao, porCartaoId, porCategoria, maiores, recorrentes,
+           qtdCompras: itens.length, ticketMedio: itens.length ? total / itens.length : 0,
            parcelasFuturasTotal, parcelasFuturasQtd, sugestoes, temFatura: cartoesComFatura.size > 0 };
 }
 
@@ -3688,13 +4634,37 @@ function normalizarDados() {
   if (mudou) localStorage.setItem('financas_local', JSON.stringify(state));
 }
 
-function save() {
-  localStorage.setItem('financas_local', JSON.stringify(state));
-  render();
-  if (currentUser) {
-    db.ref('users/' + currentUser.uid + '/state').set(state)
-      .then(() => { $('status-offline').style.display = 'none'; })
-      .catch(err => { $('status-offline').style.display = 'block'; });
+let ultimoEstadoPersistido = '';
+let timerSalvarFirebase = null;
+function persistirEstadoLocal(){
+  ultimoEstadoPersistido = JSON.stringify(state);
+  localStorage.setItem('financas_local', ultimoEstadoPersistido);
+}
+function enviarEstadoFirebase(){
+  if(!currentUser) return Promise.resolve();
+  return db.ref('users/' + currentUser.uid + '/state').set(state)
+    .then(() => { $('status-offline').style.display = 'none'; })
+    .catch(err => { $('status-offline').style.display = 'block'; throw err; });
+}
+function agendarSalvarFirebase(){
+  if(timerSalvarFirebase) clearTimeout(timerSalvarFirebase);
+  timerSalvarFirebase = setTimeout(() => {
+    timerSalvarFirebase = null;
+    enviarEstadoFirebase().catch(() => {});
+  }, 600);
+}
+// save() padrão continua igual (renderiza tudo e envia já). O caminho
+// otimizado {renderizar:false, debounceFirebase:true} é para ações
+// pesadas como confirmar fatura: grava local, agenda a nuvem e quem
+// chamou renderiza só a página visível — sem travar a interface
+// renderizando as 11 páginas de uma vez.
+function save(opcoes) {
+  const o = opcoes || {};
+  persistirEstadoLocal();
+  if(o.renderizar !== false) render();
+  if(currentUser){
+    if(o.debounceFirebase) agendarSalvarFirebase();
+    else enviarEstadoFirebase().catch(() => {});
   }
 }
 
@@ -3703,6 +4673,8 @@ function loadStateFromFirebase() {
   db.ref('users/' + currentUser.uid + '/state').on('value', (snapshot) => {
     const data = snapshot.val();
     if (data && data.fixas && data.fixas.length > 0) {
+      // Eco do próprio salvamento: nada mudou, não renderiza tudo de novo.
+      if(ultimoEstadoPersistido && JSON.stringify(data) === ultimoEstadoPersistido) return;
       state = data;
       if(!state.dividas) state.dividas = [];
       if(!state.metas) state.metas = [];
@@ -5206,6 +6178,15 @@ function coletarAlertas(){
           aba: 'terceiros', ordem: d });
       });
     });
+    fixasDoMes(mes, m).filter(f => f.tipo === 'Cartão' && f.limite).forEach(f => {
+      const uso = usoLimiteCartao(f, mes, m);
+      if(uso.faixa === 'perto' || uso.faixa === 'estourado')
+        alertas.push({ id: `limite-${f.id}-${mes}-${uso.faixa}`, tipo: 'limite',
+          nivel: uso.faixa === 'estourado' ? 'perigo' : 'aviso', icone: 'ph-gauge',
+          titulo: uso.faixa === 'estourado' ? 'Limite do cartão estourado' : 'Perto de estourar o limite',
+          texto: `${nomeCartaoExibicao(f.nome)}: fatura prevista de ${fmt(uso.faturaMes)} é ${Math.round(uso.pct)}% do limite de ${fmt(uso.limite)}${uso.livre >= 0 ? ` (livre: ${fmt(uso.livre)})` : ` (passou ${fmt(Math.abs(uso.livre))})`}.`,
+          aba: 'cartoes', ordem: uso.faixa === 'estourado' ? -50 : -10 });
+    });
     (state.emprestimos || []).forEach(e => {
       const aberto = emprestimoAberto(e);
       if(aberto > 0) alertas.push({ id: `emprestimo-${e.id}`, tipo: 'emprestimo', nivel: 'info', icone: 'ph-hand-coins',
@@ -5274,7 +6255,7 @@ function atualizarAreaNotificacoes(){
   const status = $('notifStatus');
   const btn = $('btnPedirNotificacoes');
   const cfg = cfgAtual().notificacoes || {};
-  [['notifVencidas', 'vencidas'], ['notifProximas', 'proximas'], ['notifTerceiros', 'terceiros']].forEach(([id, tipo]) => {
+  [['notifVencidas', 'vencidas'], ['notifProximas', 'proximas'], ['notifTerceiros', 'terceiros'], ['notifLimite', 'limite']].forEach(([id, tipo]) => {
     const el = $(id);
     if(el){ el.classList.toggle('ativo', cfg[tipo] !== false); el.setAttribute('aria-checked', String(cfg[tipo] !== false)); }
   });
@@ -5323,6 +6304,7 @@ function verificarNotificacoes(forcar){
     (a.tipo === 'vencida' && cfg.vencidas !== false)
     || (a.tipo === 'proxima' && cfg.proximas !== false)
     || (a.tipo === 'terceiros' && cfg.terceiros !== false)
+    || (a.tipo === 'limite' && cfg.limite !== false)
   ).filter(a => jaNotificados[a.id] !== hojeISO).slice(0, 5);
   if(!devidos.length) return;
   const mostrar = (titulo, opcoes) => {
@@ -5918,14 +6900,14 @@ function categoriasDetalhadas(mes){
   manuaisSemCartao.forEach(i => {
     const valor = valorComputavel(i);
     if(!valor) return;
-    const cat = i.categoria || categorizarGasto(i.desc);
+    const cat = normalizarCategoriaExibicao(i.categoria || i.cat || i.tipo || categorizarGasto(i.desc));
     porCategoria[cat] = (porCategoria[cat] || 0) + valor;
     totalManual += valor; qtdManual++;
   });
   (m.ifood || []).filter(i => !i.cartaoId).forEach(i => {
     const valor = valorComputavel(i);
     if(!valor) return;
-    const cat = i.categoria || 'Delivery e alimentação';
+    const cat = normalizarCategoriaExibicao(i.categoria || 'Delivery');
     porCategoria[cat] = (porCategoria[cat] || 0) + valor;
     totalManual += valor; qtdManual++;
   });
@@ -6041,9 +7023,9 @@ function analiseEconomia(mes){
       detalhe: `${maiorCat.nome} soma ${fmt(maiorCat.valor)} no detalhe do mês (${Math.round(maiorCat.pct)}% do detalhado).`
     }));
   }
-  const delivery = cats.porCategoria['Delivery e alimentação'] || 0;
-  const qtdDelivery = cats.cartoes.itens.filter(i => i.categoria === 'Delivery e alimentação').length;
-  if(delivery > 0 && (!maiorCat || maiorCat.nome !== 'Delivery e alimentação')){
+  const delivery = cats.porCategoria['Delivery'] || 0;
+  const qtdDelivery = cats.cartoes.itens.filter(i => i.categoria === 'Delivery').length;
+  if(delivery > 0 && (!maiorCat || maiorCat.nome !== 'Delivery')){
     simulacoes.push({ rotulo: 'Simulação: cortar 30% do delivery', base: delivery, pct: 30,
       mes: delivery * 0.3, ano: delivery * 0.3 * 12,
       detalhe: `Delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} gasto(s) no cartão` : ''}.` });
@@ -6061,6 +7043,10 @@ function analiseEconomia(mes){
       detalhe: `Faltam ${fmt(projecao.faltaCobrir)} para as receitas cobrirem as despesas — é ${projecao.pctCorteNecessario.toFixed(1).replace('.', ',')}% das despesas previstas.` });
   }
 
+  const feira = cats.porCategoria['Alimentação (feira do mês)'] || 0;
+  const itensFeira = cats.cartoes.itens.filter(i => i.categoria === 'Alimentação (feira do mês)');
+  const [anoMesD, numMesD] = mes.split('-').map(Number);
+  const tetoSemanalFeira = feira > 0 ? feira / (new Date(anoMesD, numMesD, 0).getDate() / 7) : 0;
   // Dicas acionáveis, cada uma citando o número que a gerou
   const dicas = [];
   const dica = (titulo, porque, acao, impactoMes, facilidade) => {
@@ -6079,10 +7065,10 @@ function analiseEconomia(mes){
     maiorCat.valor * 0.2, 2);
   if(delivery > 0) dica('Teto para delivery',
     `Porque delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} gasto(s) no cartão (média de ${fmt(delivery / qtdDelivery)} por pedido)` : ''}.`,
-    `Simulação: trocar 30% dos pedidos por mercado/comida em casa libera ${fmt(delivery * 0.3)}/mês. Um teto semanal resolve sem cortar tudo.`,
+    `Simulação: trocar 30% dos pedidos pela feira/comida em casa libera ${fmt(delivery * 0.3)}/mês. Um teto semanal resolve sem cortar tudo.`,
     delivery * 0.3, 2);
   if(assinaturas > 0) dica('Revisar assinaturas uma a uma',
-    `Porque assinaturas/streaming somam ${fmt(assinaturas)} neste mês${cats.cartoes.recorrentes.filter(r => r.categoria === 'Assinaturas e streaming').length ? ` (${cats.cartoes.recorrentes.filter(r => r.categoria === 'Assinaturas e streaming').slice(0, 4).map(r => r.desc).join(', ')})` : ''}.`,
+    `Porque assinaturas/streaming somam ${fmt(assinaturas)} neste mês${cats.cartoes.recorrentes.filter(r => r.categoria === 'Assinaturas e streaming').length ? ` (${cats.cartoes.recorrentes.filter(r => r.categoria === 'Assinaturas e streaming').slice(0, 4).map(r => r.nome || r.desc).join(', ')})` : ''}.`,
     `Simulação: cancelar metade libera ${fmt(assinaturas * 0.5)}/mês (${fmt(assinaturas * 6)}/ano). Cancelar a que ninguém usa é economia todo mês sem esforço.`,
     assinaturas * 0.5, 1);
   if(subiram.length) dica(`Conferir o que subiu: ${subiram[0].nome}`,
@@ -6093,9 +7079,13 @@ function analiseEconomia(mes){
     `Porque as despesas previstas (${fmt(despesas)}) passam as receitas (${fmt(receitas)}) em ${fmt(projecao.faltaCobrir)}.`,
     `Cortar ${fmt(projecao.faltaCobrir)} (${projecao.pctCorteNecessario.toFixed(1).replace('.', ',')}% das despesas) fecha o mês no zero; comecem pela maior categoria e pelo que subiu, que são os cortes que mais rendem.`,
     projecao.faltaCobrir, 3);
+  if(feira > 0) dica('Feira do mês com teto semanal e lista',
+    `Porque alimentação (feira do mês) soma ${fmt(feira)} em ${itensFeira.length} compra(s) no cartão (${Math.round(cats.total ? feira / cats.total * 100 : 0)}% do detalhado), média de ${fmt(tetoSemanalFeira)}/semana.`,
+    `Lista fechada antes de ir ao atacadista e teto de ${fmt(tetoSemanalFeira * 0.85)}/semana (simulação: 15% abaixo da média) libera ${fmt(feira * 0.15)}/mês sem cortar comida — corta compra por impulso e duplicada.`,
+    feira * 0.15, 2);
   if(parcelas.futuroComprometido > 0) dica('Pausar parcela nova até as atuais caírem',
     `Porque já há ${fmt(parcelas.futuroComprometido)} comprometidos em parcelas futuras (previsão) e ${fmt(parcelas.mensalComprometido)}/mês saindo só de parcelamentos e terceiros neste mês.`,
-    'Segurar compra parcelada nova até uma atual terminar: quando ela cai, o valor mensal dela volta para o orçamento sem cortar nada do dia a dia.',
+    (itensParcelados.length ? `Segurar compra parcelada nova até cair a maior atual (${itensParcelados.slice().sort((a,b)=>b.valor-a.valor)[0].nomeLimpo || itensParcelados.slice().sort((a,b)=>b.valor-a.valor)[0].desc}, ${fmt(itensParcelados.slice().sort((a,b)=>b.valor-a.valor)[0].valor)}/mês): quando ela termina, esse valor volta para o orçamento sem cortar nada do dia a dia.` : 'Segurar compra parcelada nova até uma atual terminar: quando ela cai, o valor mensal dela volta para o orçamento sem cortar nada do dia a dia.'),
     0, 2);
   if(terceiros.vencido > 0) dica('Quitar o cartão de terceiros vencido',
     `Porque há ${fmt(terceiros.vencido)} vencido a pagar ao(s) dono(s) do cartão.`,
@@ -6116,6 +7106,87 @@ function analiseEconomia(mes){
   dicas.sort((a, b) => b.prioridade - a.prioridade || b.impactoMes - a.impactoMes);
   dicas.forEach((d, i) => { d.nivel = i === 0 && d.impactoMes > 0 ? 'alta' : d.impactoMes > 0 ? 'media' : 'baixa'; });
 
+
+  // ===== Inteligência: feira, diagnóstico e plano de fechar o mês =====
+  const [anoMes, numMes] = mes.split('-').map(Number);
+  // Semana atual (segunda a domingo) quando o mês aberto é o corrente;
+  // senão, média semanal do mês aberto. Sem inventar gasto.
+  const hoje = new Date();
+  const ehMesCorrente = mes === ym(hoje);
+  let gastoSemanaFeira = 0, rotuloSemanaFeira = 'média por semana no mês';
+  if(ehMesCorrente){
+    const inicio = new Date(hoje); const dow = (hoje.getDay() + 6) % 7;
+    inicio.setDate(hoje.getDate() - dow);
+    const iniISO = ymd(inicio), fimISO = ymd(hoje);
+    gastoSemanaFeira = itensFeira.filter(i => i.data >= iniISO && i.data <= fimISO)
+      .reduce((acc, i) => acc + i.valor, 0);
+    rotuloSemanaFeira = 'feira nesta semana (segunda até hoje)';
+  } else {
+    gastoSemanaFeira = tetoSemanalFeira;
+  }
+  const assinaturasNomeadas = cats.cartoes.recorrentes
+    .filter(r => r.assinatura || r.categoria === 'Assinaturas e streaming')
+    .map(r => ({ nome: r.nome, total: r.total }));
+  const maiorParcela = itensParcelados.slice().sort((a, b) => b.valor - a.valor)[0] || null;
+  const diagnostico = {
+    faltaCobrir: projecao.faltaCobrir,
+    maiorConta: maioresContas[0] || null,
+    maiorCartao: cartoesPrevistos[0] || null,
+    maiorCategoria: maiorCat || null,
+    feira, feiraPct: cats.total > 0 ? feira / cats.total * 100 : 0,
+    texto: projecao.faltaCobrir > 0
+      ? `O maior déficit é fechar o mês: faltam ${fmt(projecao.faltaCobrir)} para as receitas (${fmt(receitas)}) cobrirem as despesas previstas (${fmt(despesas)}). ` +
+        (maioresContas[0] ? `A conta que mais pesa é ${maioresContas[0].nome} (${fmt(maioresContas[0].valor)}, ${Math.round(maioresContas[0].pct)}% do previsto). ` : '') +
+        (cartoesPrevistos[0] ? `O cartão que mais pesa é ${cartoesPrevistos[0].nome} (${fmt(cartoesPrevistos[0].valor)}). ` : '') +
+        (maiorCat ? `No gasto detalhado, quem lidera é ${maiorCat.nome} (${fmt(maiorCat.valor)}).` : '')
+      : `Sem déficit neste mês: margem de ${fmt(projecao.saldo)}. ` +
+        (maiorCat ? `Onde vocês mais gastam no detalhe é ${maiorCat.nome} (${fmt(maiorCat.valor)}, ${Math.round(maiorCat.pct)}% do detalhado).` : 'Sem gasto detalhado para apontar a maior categoria.')
+  };
+  // Plano em passos ordenados: cada passo tem valor real/simulado
+  // rotulado e a soma dos passos fecha o buraco (último passo é
+  // limitado ao que falta, para a conta bater exata).
+  const candidatosPlano = [];
+  if(juros > 0) candidatosPlano.push({ titulo: 'Zerar juros e multas',
+    detalhe: `Pagar a fatura cheia no vencimento elimina os ${fmt(juros)} de juros/encargos do detalhe.`,
+    valor: juros, simulacao: false });
+  if(delivery > 0) candidatosPlano.push({ titulo: 'Trocar parte do delivery pela feira',
+    detalhe: `Delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} pedido(s), média de ${fmt(delivery / qtdDelivery)}` : ''}. Simulação: trocar 30% libera este valor; a feira já está comprada.`,
+    valor: delivery * 0.3, simulacao: true });
+  if(assinaturas > 0) candidatosPlano.push({ titulo: 'Cancelar metade das assinaturas',
+    detalhe: `Assinaturas somam ${fmt(assinaturas)}${assinaturasNomeadas.length ? ' (' + assinaturasNomeadas.slice(0, 4).map(a => `${a.nome} ${fmt(a.total)}`).join(', ') + ')' : ''}. Simulação: metade cancelada libera este valor todo mês.`,
+    valor: assinaturas * 0.5, simulacao: true });
+  if(feira > 0) candidatosPlano.push({ titulo: 'Teto semanal da feira com lista',
+    detalhe: `Feira do mês soma ${fmt(feira)} em ${itensFeira.length} compra(s) no cartão. Simulação: lista antes do atacadista + teto de ${fmt(tetoSemanalFeira * 0.85)}/semana (15% abaixo da média atual de ${fmt(tetoSemanalFeira)}/semana) libera este valor.`,
+    valor: feira * 0.15, simulacao: true });
+  if(subiram.length) candidatosPlano.push({ titulo: `Renegociar o que subiu: ${subiram[0].nome}`,
+    detalhe: `${subiram[0].nome} subiu de ${fmt(subiram[0].anterior)} para ${fmt(subiram[0].atual)} (+${fmt(subiram[0].diferenca)}). Voltar ao valor anterior libera a diferença.`,
+    valor: subiram[0].diferenca, simulacao: true });
+  const comprasOnline = cats.porCategoria['Compras online'] || 0;
+  if(comprasOnline > 0) candidatosPlano.push({ titulo: 'Pausar compras online não essenciais',
+    detalhe: `Compras online somam ${fmt(comprasOnline)} no detalhe. Simulação: segurar 20% neste mês libera este valor.`,
+    valor: comprasOnline * 0.2, simulacao: true });
+  candidatosPlano.sort((a, b) => b.valor - a.valor);
+  const planoFecharMes = [];
+  if(projecao.faltaCobrir > 0){
+    let acumulado = 0;
+    for(const c of candidatosPlano){
+      if(acumulado >= projecao.faltaCobrir - 0.005) break;
+      const valorPasso = Math.min(c.valor, projecao.faltaCobrir - acumulado);
+      planoFecharMes.push({ ...c, valor: valorPasso, acumulado: acumulado + valorPasso });
+      acumulado += valorPasso;
+    }
+    if(acumulado < projecao.faltaCobrir - 0.005)
+      planoFecharMes.push({ titulo: 'Cobrir o restante com renda extra ou corte maior',
+        detalhe: 'Depois dos passos acima ainda falta este valor: é o tamanho exato da renda extra ou do corte adicional necessário.',
+        valor: projecao.faltaCobrir - acumulado, simulacao: false,
+        acumulado: projecao.faltaCobrir });
+  }
+  const feiraInfo = { total: feira, qtd: itensFeira.length, tetoSemanal: tetoSemanalFeira,
+    tetoSemanalSugerido: tetoSemanalFeira * 0.85, gastoSemana: gastoSemanaFeira,
+    rotuloSemana: rotuloSemanaFeira, ehMesCorrente,
+    pctSemana: tetoSemanalFeira > 0 ? gastoSemanaFeira / tetoSemanalFeira * 100 : 0,
+    maiorCompra: itensFeira.slice().sort((a, b) => b.valor - a.valor)[0] || null };
+
   const metaEconomia = {
     aporteMes: Math.max(0, metas.aporteMes),
     alvoSugerido: projecao.faltaCobrir > 0 ? projecao.faltaCobrir : (receitas > 0 ? receitas * 0.05 : 0),
@@ -6130,7 +7201,7 @@ function analiseEconomia(mes){
   return { mes, mesNome: mesPorExtenso(mes), mesAnterior, temAnterior, dash, cats, catsAnterior,
     checklist, terceiros, metas, provisao: prov, maioresContas, cartoesPrevistos, totalFaturas,
     variacoes, subiram, desceram, totalSubida, parcelas, projecao, concentracao,
-    simulacoes, dicas, metaEconomia,
+    simulacoes, dicas, metaEconomia, diagnostico, planoFecharMes, feiraInfo, assinaturasNomeadas, maiorParcela,
     recorrentes: cats.cartoes.recorrentes, maioresGastos: cats.cartoes.maiores };
 }
 function rotuloFacilidade(n){ return n === 1 ? 'fácil' : n === 2 ? 'médio' : 'exige esforço'; }
@@ -6145,12 +7216,8 @@ function renderEconomia(mes){
       <div class="info"><b>${escHtml(nome)}</b>${sub ? `<span>${escHtml(sub)}</span>` : ''}</div>
       <div class="valor">${valor}${detalhe ? `<small>${escHtml(detalhe)}</small>` : ''}</div></div>`;
   const categoriasHTML = an.cats.ordenadas.length
-    ? an.cats.ordenadas.slice(0, 8).map((c, idx) => `
-      <div class="cat-bar-row">
-        <div class="top"><span>${escHtml(c.nome)}</span><span>${fmt(c.valor)} · ${Math.round(c.pct)}%</span></div>
-        <div class="bar"><div style="width:${Math.max(2, c.pct)}%;background:${cores[idx % cores.length]}"></div></div>
-      </div>`).join('')
-      + `<p class="card-sub">Base: ${fmt(an.cats.total)} de gasto detalhado (${an.cats.qtdItens} lançamento(s)/compra(s) com categoria). Conta fixa sem detalhe não entra aqui para não contar duas vezes.</p>`
+    ? categoriasGastoHTML(an.cats.ordenadas.slice(0, 8), an.cats.total)
+      + `<p class="card-sub" style="margin-top:12px">Base: ${fmt(an.cats.total)} de gasto detalhado (${an.cats.qtdItens} lançamento(s)/compra(s) com categoria). Conta fixa sem detalhe não entra aqui para não contar duas vezes.</p>`
     : '<p class="empty">Sem gasto detalhado por categoria neste mês. Importe o PDF da fatura em Cartões ou lance as compras escolhendo o cartão.</p>';
   const avisoSemDetalhe = an.cats.totalSemDetalhe > 0
     ? `<div class="card"><p class="empty estado-vazio-explicado"><strong>Falta detalhe de ${fmt(an.cats.totalSemDetalhe)} em faturas.</strong><br>
@@ -6182,6 +7249,40 @@ function renderEconomia(mes){
       </div>
     </div>
     ${avisoSemDetalhe}
+
+    <div class="card eco-diagnostico ${an.diagnostico.faltaCobrir > 0 ? '' : 'ok'}">
+      <h2><i class="ph-fill ph-stethoscope"></i> Diagnóstico: maior déficit e onde gastam mais</h2>
+      <p class="card-sub" style="font-size:13.5px;line-height:1.65">${escHtml(an.diagnostico.texto)}</p>
+      ${an.planoFecharMes.length ? `
+      <h3 style="margin:16px 0 4px">Plano para fechar o mês, passo a passo</h3>
+      <p class="card-sub">Passos ordenados pelo valor que liberam; somados, fecham os ${fmt(an.diagnostico.faltaCobrir)} que faltam. Passo marcado como simulação é conta sobre o gasto real, não promessa.</p>
+      <div class="eco-plano">${an.planoFecharMes.map((passo, idx) => `
+        <div class="eco-passo"><span class="num">${idx + 1}</span>
+          <div><b>${escHtml(passo.titulo)}${passo.simulacao ? ' <span class="eco-tag facil">simulação</span>' : ''}</b>
+          <span>${escHtml(passo.detalhe)}</span></div>
+          <div class="valor">${fmt(passo.valor)}<small>acumulado ${fmt(passo.acumulado)}</small></div>
+        </div>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        <button type="button" class="btn-primary sm" onclick="criarMetaDoPlano('Fechar o mês no zero', ${an.diagnostico.faltaCobrir.toFixed(2)}, 0)">
+          <i class="ph ph-target"></i> Criar meta de ${fmt(an.diagnostico.faltaCobrir)} para acompanhar</button>
+        ${an.provisao.qtd > 0 ? `<button type="button" class="ghost sm" onclick="criarMetaDoPlano('Reserva contas anuais', ${an.provisao.totalAno.toFixed(2)}, ${an.provisao.porMes.toFixed(2)})">
+          <i class="ph ph-calendar-check"></i> Criar reserva das anuais (${fmt(an.provisao.porMes)}/mês)</button>` : ''}
+      </div>` : ''}
+      ${an.feiraInfo.total > 0 ? `
+      <h3 style="margin:18px 0 4px"><i class="ph-fill ph-shopping-cart"></i> Alimentação (feira do mês) em destaque</h3>
+      <p class="card-sub">Assaí, atacadista, supermercado e hortifruti são a feira de vocês — separados do delivery, que é comida pronta fora de casa.</p>
+      <div class="eco-feira">
+        <div class="item"><span class="lbl">Feira no mês</span><strong>${fmt(an.feiraInfo.total)}</strong>
+          <span class="sub">${an.feiraInfo.qtd} compra(s) no cartão${an.feiraInfo.maiorCompra ? ' · maior: ' + escHtml(an.feiraInfo.maiorCompra.nomeLimpo) + ' ' + fmt(an.feiraInfo.maiorCompra.valor) : ''}</span></div>
+        <div class="item"><span class="lbl">Teto semanal sugerido</span><strong>${fmt(an.feiraInfo.tetoSemanalSugerido)}</strong>
+          <span class="sub">simulação: 15% abaixo da média atual de ${fmt(an.feiraInfo.tetoSemanal)}/semana, com lista antes de ir</span></div>
+        <div class="item"><span class="lbl">${escHtml(an.feiraInfo.rotuloSemana)}</span><strong>${fmt(an.feiraInfo.gastoSemana)}</strong>
+          <span class="sub">${Math.round(an.feiraInfo.pctSemana)}% do teto médio semanal — acompanhem aqui toda semana</span></div>
+        <div class="item"><span class="lbl">Delivery (separado)</span><strong>${fmt(an.cats.porCategoria['Delivery'] || 0)}</strong>
+          <span class="sub">trocar pedido por comida da feira é o corte que não mexe na alimentação do mês</span></div>
+      </div>` : ''}
+    </div>
     <div class="card">
       <div class="card-head"><div>
         <h2><i class="ph-fill ph-lightbulb"></i> Dicas para vocês, em ordem de impacto</h2>
@@ -6227,7 +7328,8 @@ function renderEconomia(mes){
       <div class="card">
         <h2><i class="ph-fill ph-repeat"></i> Recorrentes e parcelamentos</h2>
         ${an.recorrentes.length ? an.recorrentes.slice(0, 6).map(r =>
-            linha(r.desc, r.categoria + (r.qtd > 1 ? ` · ${r.qtd}x no mês` : ''), fmt(r.total))).join('')
+            linha(r.nome || r.desc, `${r.tipo || r.categoria} · ${r.categoria}${r.qtd > 1 ? ` · ${r.qtd}x no mês` : ''}`, fmt(r.total),
+              r.qtd > 1 ? 'média ' + fmt(r.media) : '')).join('')
           : '<p class="empty">Nenhum recorrente/assinatura detectado no detalhe deste mês.</p>'}
         <h3 style="margin:16px 0 4px">Já comprometido</h3>
         ${linha('Parcelas de cartão (previsão)', an.parcelas.qtdCartao ? `${an.parcelas.qtdCartao} compra(s) · ${fmt(an.parcelas.mensalCartao)}/mês` : 'nenhuma detectada', fmt(an.parcelas.futuroCartao), 'futuro estimado')}
@@ -6253,6 +7355,17 @@ function renderEconomia(mes){
         <div class="bar" style="margin-top:10px"><div style="width:${Math.max(2, an.metaEconomia.pct)}%;background:var(--success)"></div></div>`
         : '<p class="empty">Lance as receitas do mês para o sistema sugerir uma meta de economia com número real.</p>'}
     </div>`;
+}
+function criarMetaDoPlano(nome, alvo, aporteMensal){
+  const existente = (state.metas || []).find(m => !m.arquivada && m.nome === nome);
+  if(existente){ toast(`A meta "${nome}" já existe — acompanhem em Metas.`, 'aviso'); irParaAba('metas'); return false; }
+  const okMeta = addMeta({ nome, alvo, atual: 0, responsavel: 'Casal',
+    categoria: 'Reserva', aporteMensal: aporteMensal || 0 });
+  if(okMeta){
+    toast(`Meta "${nome}" criada: alvo de ${fmt(alvo)}. Acompanhem o progresso em Metas.`, 'sucesso');
+    renderEconomia($('mes').value);
+  }
+  return okMeta;
 }
 function textoEconomia(mes){
   const an = analiseEconomia(mes || $('mes').value);
@@ -6286,6 +7399,14 @@ function textoEconomia(mes){
     partes.push(SEP, `💳 *JÁ COMPROMETIDO*`,
       `• Parcelas futuras (previsão): *${fmt(an.parcelas.futuroComprometido)}*`,
       `• Sai por mês de parcelamentos/terceiros: *${fmt(an.parcelas.mensalComprometido)}*`);
+  }
+  partes.push(SEP, `🩺 *DIAGNÓSTICO*`, an.diagnostico.texto);
+  if(an.feiraInfo.total > 0)
+    partes.push(`🛒 Feira do mês: *${fmt(an.feiraInfo.total)}* · teto semanal sugerido *${fmt(an.feiraInfo.tetoSemanalSugerido)}* (simulação, com lista) · delivery separado: *${fmt(an.cats.porCategoria['Delivery'] || 0)}*.`);
+  if(an.planoFecharMes.length){
+    partes.push(SEP, `🧭 *PLANO PARA FECHAR O MÊS* (soma = ${fmt(an.diagnostico.faltaCobrir)})`);
+    an.planoFecharMes.forEach((passo, i) => partes.push(
+      `${i + 1}. *${passo.titulo}* — *${fmt(passo.valor)}*${passo.simulacao ? ' (simulação)' : ''} · acumulado ${fmt(passo.acumulado)}`));
   }
   if(an.dicas.length){
     partes.push(SEP, `💡 *DICAS EM ORDEM DE IMPACTO*`);
@@ -7164,27 +8285,37 @@ function renderRelatorio(mes){
      <td>${d.data ? d.data.split('-').reverse().join('/') : '-'}</td><td>${fmt(d.valor)}</td></tr>`
   ).join('') || `<tr><td colspan="4" class="empty">Nenhum pagamento ${relatorioFiltroPagador === 'Todas' ? 'registrado neste mês' : 'da ' + relatorioFiltroPagador + ' neste mês'}.</td></tr>`;
 }
+let filtroComprasCartao = { busca: '', categoria: '', ordem: 'valor', cartaoId: '' };
+function setFiltroComprasCartao(campo, valor){
+  filtroComprasCartao[campo] = valor;
+  const mesEl = $('mes');
+  renderCartoes(mesEl ? mesEl.value : undefined);
+}
 function renderCartoes(mes){
   if(!$('cartoesResumo')) return;
+  mes = mes || ($('mes') ? $('mes').value : '');
   const an = analiseCartoes(mes);
   const mCartoes = getMes(mes);
   const cartoesCadastrados = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
   if($('cartoesLimites')) $('cartoesLimites').innerHTML = cartoesCadastrados.length
     ? '<div class="cartoes-grade">' + cartoesCadastrados.map(f => {
-        const faturaMes = getValorFixa(f, mCartoes, mes);
-        const pctUso = f.limite ? faturaMes / f.limite * 100 : null;
+        const uso = usoLimiteCartao(f, mes, mCartoes);
+        const faturaMes = uso.faturaMes;
+        const pctUso = uso.pct;
         return `<div class="cartao-limite-card">
           ${miniCartaoHTML(f, 'lg')}
           <div class="info"><b>${escHtml(nomeCartaoExibicao(f.nome))}</b>
             <span>${escHtml(resumoIdentidadeCartao(f))}</span>
             <span>Fatura prevista ${fmt(faturaMes)} · vence dia ${f.dia || '-'}${f.diaFechamento ? ` · fecha dia ${f.diaFechamento}` : ''}${f.limite ? ` · limite ${fmt(f.limite)}` : ' · sem limite cadastrado'}</span>
-            ${pctUso !== null ? `<div class="limite-barra"><div class="${pctUso >= 100 ? 'estourado' : pctUso >= 80 ? 'alto' : ''}" style="width:${Math.min(100, pctUso)}%"></div></div>
-            <span>${Math.round(pctUso)}% do limite${pctUso >= 100 ? ' — fatura acima do limite!' : pctUso >= 80 ? ' — perto do limite' : ''} · livre: ${fmt(Math.max(0, f.limite - faturaMes))}</span>` : ''}
+            ${pctUso !== null ? `<div class="limite-barra"><div class="${uso.faixa}" style="width:${Math.min(100, pctUso)}%"></div></div>
+            <span><span class="limite-selo ${uso.faixa}">${Math.round(pctUso)}% do limite · ${rotuloFaixaLimite(uso.faixa)}</span>
+            ${uso.livre >= 0 ? 'livre: ' + fmt(uso.livre) : 'passou ' + fmt(Math.abs(uso.livre)) + ' do limite'}</span>` : ''}
           </div>
           <button class="icon-btn" title="Editar banco, bandeira, cor, limite e fechamento" aria-label="Editar ${escHtml(f.nome)}" onclick="editarCartaoConfig('${f.id}')"><i class="ph ph-pencil-simple"></i></button>
         </div>`;
       }).join('') + '</div>'
     : '<p class="empty">Nenhum cartão cadastrado. Adicione em Contas e Cartões.</p>';
+  renderFaturasImportadasAcoes(mes);
   if(!an.itens.length){
     const faturasPrevistas = cartoesCadastrados
       .map(f => ({ nome: nomeCartaoExibicao(f.nome), valor: getValorFixa(f, mCartoes, mes) }))
@@ -7205,42 +8336,142 @@ function renderCartoes(mes){
       por isso esta parte aparece vazia, mesmo com fatura prevista em Contas e Cartões.
       Importando o PDF da fatura ou lançando as compras com o cartão, as categorias são montadas sozinhas.</p>`;
     $('cartoesSugestoes').innerHTML = '<p class="empty">Com o detalhe das compras (PDF da fatura ou lançamentos com cartão), aqui aparecem sugestões de corte baseadas nos gastos reais de vocês.</p>';
-    $('cartoesItensBody').innerHTML = '<tr><td colspan="6" class="empty">Nenhuma compra detalhada neste mês. Importe o PDF da fatura ou lance a compra escolhendo o cartão.</td></tr>';
+    $('cartoesItensBody').innerHTML = '<p class="empty">Nenhuma compra detalhada neste mês. Importe o PDF da fatura ou lance a compra escolhendo o cartão.</p>';
     $('cartoesManuaisAviso').textContent = '';
     return;
   }
-  const cartoes = Object.entries(an.porCartao).sort((a,b) => b[1] - a[1]);
+
+  // Cartões com detalhe neste mês + seletor (todos ou um cartão)
+  const idsDetalhados = [...new Set(an.itens.map(i => String(i.cartaoId)))];
+  const cartoesDetalhados = idsDetalhados
+    .map(id => cartoesCadastrados.find(f => String(f.id) === id))
+    .filter(Boolean);
+  if(filtroComprasCartao.cartaoId && !idsDetalhados.includes(String(filtroComprasCartao.cartaoId)))
+    filtroComprasCartao.cartaoId = '';
+  const selecionado = filtroComprasCartao.cartaoId
+    ? cartoesDetalhados.find(f => String(f.id) === String(filtroComprasCartao.cartaoId)) : null;
+  const itensSel = selecionado
+    ? an.itens.filter(i => String(i.cartaoId) === String(selecionado.id)) : an.itens;
+  const totalSel = itensSel.reduce((soma, i) => soma + i.valor, 0);
+  const maioresSel = itensSel.slice().sort((a,b) => b.valor - a.valor).slice(0, 5);
+  const recorrentesSel = agruparRecorrentesCartao(itensSel);
+  const maiorGasto = maioresSel[0];
+  const cartaoHero = selecionado || (cartoesDetalhados.length === 1 ? cartoesDetalhados[0] : null);
+
+  const seletorHTML = cartoesDetalhados.length > 1 ? `
+    <div class="cartao-seletor" role="group" aria-label="Escolher cartão detalhado">
+      <button type="button" class="${!selecionado ? 'ativo' : ''}" onclick="setFiltroComprasCartao('cartaoId','')">
+        <i class="ph-fill ph-cards"></i> Todos · ${fmt(an.total)}</button>
+      ${cartoesDetalhados.map(f => `
+        <button type="button" class="${selecionado && String(selecionado.id) === String(f.id) ? 'ativo' : ''}"
+          onclick="setFiltroComprasCartao('cartaoId','${f.id}')">
+          ${miniCartaoHTML(f, 'sm')}<span>${escHtml(nomeCartaoExibicao(f.nome))} · ${fmt(an.porCartaoId[f.id] || 0)}</span></button>`).join('')}
+    </div>` : '';
+
   $('cartoesResumo').innerHTML = `
-    <div class="pago-grid">
-      <div class="pago-card"><span class="lbl">Total detalhado nos cartões</span><span class="val">${fmt(an.total)}</span></div>
-      ${cartoes.map(([nome, valor]) => { const fc = cartoesCadastrados.find(x => nomeCartaoExibicao(x.nome) === nome);
-        return `<div class="pago-card casa"><span class="cartao-resumo-identidade">${fc ? miniCartaoHTML(fc, 'sm') : ''}<span class="lbl">${escHtml(nome)}</span></span><span class="val">${fmt(valor)}</span></div>`; }).join('')}
-      ${an.parcelasFuturasTotal > 0 ? `<div class="pago-card"><span class="lbl">Parcelas futuras (previsão)</span><span class="val neg">${fmt(an.parcelasFuturasTotal)}</span><span class="sub">estimativa repetindo a parcela atual; a fatura real pode variar</span></div>` : ''}
+    ${seletorHTML}
+    <div class="cartao-detalhe-hero">
+      ${cartaoHero ? miniCartaoHTML(cartaoHero, 'lg') : ''}
+      <div class="hero-info">
+        <h3>${selecionado ? escHtml(nomeCartaoExibicao(selecionado.nome)) : 'Todos os cartões detalhados'}</h3>
+        <p>${cartaoHero ? escHtml(resumoIdentidadeCartao(cartaoHero)) + ' · ' : ''}${itensSel.length} compra(s) detalhada(s) neste mês${an.parcelasFuturasTotal > 0 && !selecionado ? ` · Parcelas futuras (previsão): ${fmt(an.parcelasFuturasTotal)} — estimativa repetindo a parcela atual; a fatura real pode variar` : ''}</p>
+      </div>
+      <div class="cartao-detalhe-stats">
+        <div class="cartao-stat"><span class="lbl">Total detalhado</span><span class="val">${fmt(totalSel)}</span><span class="sub">${selecionado ? 'neste cartão' : 'nos cartões'}</span></div>
+        <div class="cartao-stat"><span class="lbl">Compras</span><span class="val">${itensSel.length}</span><span class="sub">item a item</span></div>
+        <div class="cartao-stat"><span class="lbl">Ticket médio</span><span class="val">${fmt(itensSel.length ? totalSel / itensSel.length : 0)}</span><span class="sub">por compra</span></div>
+        <div class="cartao-stat"><span class="lbl">Maior gasto</span><span class="val">${maiorGasto ? fmt(maiorGasto.valor) : '-'}</span><span class="sub">${maiorGasto ? escHtml(maiorGasto.nomeLimpo) : 'sem detalhe'}</span></div>
+      </div>
     </div>
-    <p style="font-size:13px;margin:0"><strong>Maiores gastos:</strong>
-      ${an.maiores.map(i => `${escHtml(i.desc)} (${fmt(i.valor)})`).join(' · ')}</p>
-    ${an.recorrentes.length ? `<p style="font-size:13px;margin:8px 0 0"><strong>Recorrentes/assinaturas detectados:</strong>
-      ${an.recorrentes.slice(0,8).map(r => `${escHtml(r.desc)} (${fmt(r.total)}${r.qtd > 1 ? ', ' + r.qtd + 'x' : ''})`).join(' · ')}</p>` : ''}`;
-  const cats = Object.entries(an.porCategoria).sort((a,b) => b[1] - a[1]);
-  const cores = ['var(--primary)','var(--tami-color)','var(--casa-color)','var(--warning)','var(--success)','var(--danger)','#8b5cf6','#64748b','#0ea5e9'];
-  $('cartoesCategorias').innerHTML = cats.map(([cat, valor], idx) => `
-    <div class="cat-bar-row">
-      <div class="top"><span>${escHtml(cat)}</span><span>${fmt(valor)} · ${an.total ? Math.round(valor/an.total*100) : 0}%</span></div>
-      <div class="bar"><div style="width:${an.total ? Math.max(2, valor/an.total*100) : 0}%;background:${cores[idx % cores.length]}"></div></div>
-    </div>`).join('');
+    <div class="gastos-secao-titulo"><h3><i class="ph-fill ph-ranking"></i> Maiores gastos</h3>
+      <span>barra proporcional ao maior gasto</span></div>
+    <div class="gasto-ranking">
+      ${maioresSel.map((i, idx) => linhaGastoCartaoHTML(i, {
+        posicao: idx + 1, barra: true, maiorValor: maiorGasto ? maiorGasto.valor : 0,
+        mostrarCartao: !selecionado && cartoesDetalhados.length > 1,
+        percentual: totalSel > 0 ? i.valor / totalSel * 100 : 0 })).join('')}
+    </div>
+    ${recorrentesSel.length ? `
+    <div class="gastos-secao-titulo"><h3><i class="ph-fill ph-repeat"></i> Recorrentes e assinaturas</h3>
+      <span>assinatura conhecida separada de compra repetida</span></div>
+    <div class="recorrentes-grade">
+      ${recorrentesSel.slice(0, 8).map(r => { const meta = metaCategoriaGasto(r.categoria); return `
+        <div class="recorrente-card" style="--cat-cor:${meta.cor}">
+          <div class="topo">${iconeCategoriaHTML(r.categoria)}
+            <div style="min-width:0"><div class="nome">${escHtml(r.nome)}</div>
+            <div class="sub">${escHtml(r.categoria)}</div></div></div>
+          <div class="gasto-meta" style="margin-top:10px">
+            <span class="selo-fatura ${r.assinatura ? 'recorrente' : ''}"><i class="ph ${r.assinatura ? 'ph-play-circle' : 'ph-repeat'}"></i>${escHtml(r.tipo)}</span>
+            <span class="selo-fatura">${r.qtd}x no mês</span>
+          </div>
+          <div class="numeros">
+            <span>Total<b>${fmt(r.total)}</b></span>
+            <span style="text-align:right">Média por vez<b>${fmt(r.media)}</b></span>
+          </div>
+          ${r.originais.length && normalizarTexto(r.originais[0]) !== normalizarTexto(r.nome)
+            ? `<details class="gasto-original"><summary>ver descrição original da fatura</summary><div>${r.originais.map(escHtml).join('<br>')}</div></details>` : ''}
+        </div>`; }).join('')}
+    </div>` : ''}`;
+
+  // Categorias do recorte selecionado
+  const porCatSel = {};
+  itensSel.forEach(i => { porCatSel[i.categoria] = (porCatSel[i.categoria] || 0) + i.valor; });
+  const catsSel = Object.entries(porCatSel)
+    .map(([nome, valor]) => ({ nome, valor, pct: totalSel > 0 ? valor / totalSel * 100 : 0 }))
+    .sort((a,b) => b.valor - a.valor);
+  $('cartoesCategorias').innerHTML = categoriasGastoHTML(catsSel, totalSel)
+    + (catsSel.some(c => c.nome === 'Outros')
+      ? '<p class="card-sub" style="margin-top:12px">“Outros” é o que o dicionário de estabelecimentos não reconheceu — sem inventar categoria. Lançando a compra manualmente com categoria, ela sai daqui.</p>' : '');
+
   $('cartoesSugestoes').innerHTML = an.sugestoes.length
     ? an.sugestoes.map(sg => `<div class="insight ${sg.tipo}"><i class="ph-fill ph-lightbulb"></i><div class="txt"><div class="ttl">${escHtml(sg.ttl)}</div>${escHtml(sg.txt)}</div></div>`).join('')
     : '<p class="empty">Nenhum alerta de gasto neste mês. Continuem assim.</p>';
-  $('cartoesItensBody').innerHTML = an.itens.map(i => `<tr>
-      <td>${i.data ? i.data.split('-').reverse().join('/') : '-'}</td>
-      <td>${escHtml(i.desc)}${i.origem === 'manual' ? ' <span class="badge cat">manual</span>' : ''}</td>
-      <td><span class="cartao-tabela-identidade">${(() => { const fc = state.fixas.find(x => String(x.id) === String(i.cartaoId)); return fc ? miniCartaoHTML(fc, 'sm') : ''; })()}<span>${escHtml(i.cartao)}</span></span></td><td>${escHtml(i.categoria)}</td>
-      <td>${i.parcelaTotal ? i.parcelaAtual + '/' + i.parcelaTotal : '-'}</td>
-      <td class="${i.valor < 0 ? 'pos' : 'neg'}">${fmt(i.valor)}</td></tr>`).join('');
+
+  // Lista completa com busca/filtro/ordenação
+  const selCategoria = $('cartoesFiltroCategoria');
+  if(selCategoria){
+    const categoriasLista = [...new Set(itensSel.map(i => i.categoria))].sort();
+    if(filtroComprasCartao.categoria && !categoriasLista.includes(filtroComprasCartao.categoria))
+      filtroComprasCartao.categoria = '';
+    selCategoria.innerHTML = '<option value="">Todas as categorias</option>'
+      + categoriasLista.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+    selCategoria.value = filtroComprasCartao.categoria;
+  }
+  const buscaEl = $('cartoesBusca');
+  if(buscaEl && buscaEl.value !== filtroComprasCartao.busca) buscaEl.value = filtroComprasCartao.busca;
+  const ordemEl = $('cartoesOrdem');
+  if(ordemEl) ordemEl.value = filtroComprasCartao.ordem;
+
+  const busca = normalizarTexto(filtroComprasCartao.busca || '');
+  let lista = itensSel.filter(i =>
+    (!filtroComprasCartao.categoria || i.categoria === filtroComprasCartao.categoria) &&
+    (!busca || normalizarTexto(`${i.nomeLimpo} ${i.desc} ${i.categoria} ${i.cartao}`).includes(busca)));
+  const maiorLista = lista.reduce((mx, i) => Math.max(mx, i.valor), 0);
+  const linhaLista = i => linhaGastoCartaoHTML(i, {
+    maiorValor: maiorLista, mostrarCartao: !selecionado && cartoesDetalhados.length > 1 });
+  if(!lista.length){
+    $('cartoesItensBody').innerHTML = '<p class="empty">Nenhuma compra bate com a busca/filtro. Limpe a busca ou escolha outra categoria.</p>';
+  } else if(filtroComprasCartao.ordem === 'categoria'){
+    const grupos = {};
+    lista.forEach(i => { (grupos[i.categoria] = grupos[i.categoria] || []).push(i); });
+    $('cartoesItensBody').innerHTML = Object.entries(grupos)
+      .map(([cat, itensGrupo]) => ({ cat, itensGrupo, total: itensGrupo.reduce((soma, i) => soma + i.valor, 0) }))
+      .sort((a,b) => b.total - a.total)
+      .map(g => `<div class="compras-grupo">
+          <p class="compras-grupo-titulo">${escHtml(g.cat)} <b>${fmt(g.total)}</b></p>
+          <div class="gasto-ranking">${g.itensGrupo.slice().sort((a,b) => b.valor - a.valor).map(linhaLista).join('')}</div>
+        </div>`).join('');
+  } else {
+    lista = lista.slice().sort(filtroComprasCartao.ordem === 'data'
+      ? (a,b) => (b.data || '').localeCompare(a.data || '') || b.valor - a.valor
+      : (a,b) => b.valor - a.valor);
+    $('cartoesItensBody').innerHTML = `<div class="gasto-ranking">${lista.map(linhaLista).join('')}</div>`;
+  }
   $('cartoesManuaisAviso').textContent = an.manuaisIgnorados.length
     ? `${an.manuaisIgnorados.length} lançamento(s) manual(is) de cartão com fatura já importada não entraram na soma acima, para não contar o mesmo gasto duas vezes.`
     : '';
 }
+
 function renderTerceiros(mes){
   if(!$('terceirosBody')) return;
   const res = resumoTerceiros(mes);
@@ -7620,8 +8851,10 @@ function renderDashboard(mes){
       <div class="timeline-info"><b title="${escHtml(x.nome)}">${escHtml(x.nome)}</b>
         <span>${x.vencido ? `vencido há ${Math.abs(x.dias)} dia(s)` : x.dias === 0 ? 'vence hoje' : x.dias === 1 ? 'vence amanhã' : `vence em ${x.dias} dias`} · ${escHtml(x.tipo)}${x.pago > 0.005 ? ` · parcial: pago ${fmt(x.pago)} de ${fmt(x.previsto)} · falta ${fmt(x.restante)}` : ''}</span></div>
       <span class="timeline-valor">${fmt(x.restante)}</span>
-      <button class="ok sm" onclick="abrirModalPgto('${x.id}','total')">${x.pago > 0.005 ? 'Pagar restante' : 'Pagar total'}</button>
-      <button class="ghost sm" onclick="abrirModalPgto('${x.id}','parcial')">Pagar parcial</button>
+      <div class="timeline-acoes">
+        <button class="ok sm" onclick="abrirModalPgto('${x.id}','total')">${x.pago > 0.005 ? 'Pagar restante' : 'Pagar total'}</button>
+        <button class="ghost sm" onclick="abrirModalPgto('${x.id}','parcial')">Pagar parcial</button>
+      </div>
     </div>`).join('')
     : '<p class="empty">Nada pendente: todas as contas do mês estão pagas.</p>';
   const maior = Math.max(1, d.gastoCasa, d.gastoVanny, d.gastoTami);
@@ -8182,6 +9415,16 @@ function render(){
     const diffDays = Math.round((new Date(venc.toDateString()) - hojeMeiaNoite) / 86400000);
     if(diffDays < 0) alertas.push({ tipo: 'danger', ttl: 'Conta atrasada', txt: `<strong>${escHtml(f.nome)}</strong> venceu há ${Math.abs(diffDays)} dia(s) e ainda faltam ${fmt(restanteFixa(f, mes, m))}.` });
     else if(diffDays <= diasAlerta) alertas.push({ tipo: 'warn', ttl: 'Vence em breve', txt: `<strong>${escHtml(f.nome)}</strong> vence ${diffDays === 0 ? 'hoje' : diffDays === 1 ? 'amanhã' : 'em ' + diffDays + ' dias'} (${fmt(restanteFixa(f, mes, m))}).` });
+  });
+  fixasAtivas.filter(f => f.tipo === 'Cartão' && f.limite).forEach(f => {
+    const uso = usoLimiteCartao(f, mes, m);
+    if(uso.faixa === 'perto' || uso.faixa === 'estourado')
+      alertas.push({ tipo: uso.faixa === 'estourado' ? 'danger' : 'warn',
+        ttl: uso.faixa === 'estourado' ? 'Limite do cartão estourado' : 'Perto de estourar o limite',
+        txt: `<strong>${escHtml(nomeCartaoExibicao(f.nome))}</strong>: fatura prevista de ${fmt(uso.faturaMes)} é ${Math.round(uso.pct)}% do limite de ${fmt(uso.limite)}${uso.livre >= 0 ? ` (livre: ${fmt(uso.livre)})` : ` (passou ${fmt(Math.abs(uso.livre))})`}.` });
+    else if(uso.faixa === 'atencao')
+      alertas.push({ tipo: 'warn', ttl: 'Atenção ao limite do cartão',
+        txt: `<strong>${escHtml(nomeCartaoExibicao(f.nome))}</strong> já está em ${Math.round(uso.pct)}% do limite (${fmt(uso.faturaMes)} de ${fmt(uso.limite)}).` });
   });
   (state.terceiros || []).forEach(compra => {
     (compra.parcelas || []).forEach(parcela => {
