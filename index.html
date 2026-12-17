@@ -4421,6 +4421,9 @@ const UFS_FATURA = ['ac','al','am','ap','ba','ce','df','es','go','ma','mg','ms',
 const NOMES_CONHECIDOS_FATURA = [
   [/mercado\s*\*?\s*mercadolivre|mercadolivre|mercado livre/, 'Mercado Livre'],
   [/assai.*atacadista|atacadista.*assai/, 'Assaí Atacadista'],
+  // Sendas é a razão social do Assaí: na fatura pode vir só "SENDAS
+  // DISTRIBUIDORA" — é o mesmo atacadista, exibido com o alias claro.
+  [/\bsendas\b/, 'Assaí Atacadista (Sendas)'],
   [/\bassai\b/, 'Assaí'],
   [/pague menos/, 'Pague Menos'],
   [/drogasil/, 'Drogasil'],
@@ -4608,7 +4611,7 @@ const REGRAS_CATEGORIA = [
     'restaurante','lanchonete','pizzaria','hamburgueria','hamburguer','burger','sushi','churrascaria',
     'marmita','espetinho','pastelaria','doceria','sorveteria','cafeteria','lanche','delivery',
     'comida pronta','acai','tapiocaria','creperia','esfiharia','pasta','pastapnz','massa','massas','torrada','bistro','grill']],
-  ['Alimentação (feira do mês)', ['assai','atacadista','atacadao','atacarejo','novo atacarejo','mix mateus',
+  ['Alimentação (feira do mês)', ['assai','sendas','atacadista','atacadao','atacarejo','novo atacarejo','mix mateus',
     'mateus supermercado','gbarbosa','carrefour','pao de acucar','extra supermercado','hipermercado',
     'supermercado','mini mercado','minimercado','mercadinho','mercearia','hortifruti','horti','sacolao',
     'calcadao horti','imarket','guanabara','prezunic','mundial supermercado','zona sul supermercado',
@@ -4742,7 +4745,8 @@ function chaveEstabelecimento(desc, item){
   if(ehMercadoPagoSemVendedor(desc)) return '';
   const ex = (item && item.exibicao) || limparDescricaoFatura(desc, item);
   let chave = textoClassificacao(ex.nome);
-  if(/\bassai\b/.test(chave)) chave = 'assai atacadista';
+  // Sendas = Assaí: mesma chave, soma junto em todos os cartões.
+  if(/\b(assai|sendas)\b/.test(chave)) chave = 'assai atacadista';
   else if(/\batacadao\b/.test(chave)) chave = 'atacadao';
   else if(/mercado livre|mercadolivre/.test(chave)) chave = 'mercado livre';
   else if(/\bshopee\b|\bshoppe\b/.test(chave)) chave = 'shopee';
