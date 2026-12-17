@@ -115,7 +115,8 @@ function criarAmbiente() {
       renderCartoes, atualizarVisualFaturaCartao, desenharMiniCartaoCanvas,
       limparDescricaoFatura, ehAssinaturaConhecida, agruparRecorrentesCartao, metaCategoriaGasto,
       textoClassificacao, naturezaItemFatura, valorAnaliseItem, categoriaEfetivaItem, chaveEstabelecimento,
-      aprenderCategoriaEstabelecimento, corrigirCategoriaEstabelecimento, relatorioCartoesExato,
+      aprenderCategoriaEstabelecimento, corrigirCategoriaEstabelecimento, corrigirCategoriaItemFatura,
+      classificacaoItem, confiancaCategoriaItem, categoriaProvavelGasto, ehMercadoPagoSemVendedor, relatorioCartoesExato,
       relatorioCartoesExatoHTML, atualizarCategoriaPreviaFatura, gerarRelatorioEconomiaPDF,
       setFiltroComprasCartao, confirmarFatura, renderFaturaPreview, atualizarItemPreviaFatura, save,
       divergenciaFatura, normalizarCategoriaExibicao, criarMetaDoPlano,
@@ -2264,7 +2265,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   t.state.meses['2026-12'].salarios = { eu: 1000, esp: 1000 };
   el('mes').value = '2026-12'; t.render();
   const eco47 = el('economiaConteudo').innerHTML;
-  ok(eco47.includes('eco-cols') && eco47.includes('eco-card-categorias') &&
+  ok(eco47.includes('eco-cols') && !eco47.includes('eco-card-categorias') &&
      eco47.includes('eco-card-cartoes') && eco47.includes('eco-card-comprometido') &&
      eco47.includes('eco-card-recorrentes') && eco47.includes('eco-card-subiu'),
      'economia grade: cards de analise em colunas independentes');
@@ -2428,22 +2429,26 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      'recorrentes: Bestlaser limpo e agrupado');
   const recApple = anExato.recorrentes.find(r => r.nome === 'Apple');
   ok(recApple && recApple.assinatura && recApple.qtd === 2, 'recorrentes: Apple assinatura conhecida');
-  perto(relExato.semClassificacao.total, 300, 'sem classificacao: MP generico + loja desconhecida somados a parte');
-  ok(relExato.semClassificacao.estabelecimentos.some(e => e.nome.includes('Desconhecida')),
-     'sem classificacao: nome listado para corrigir, nao escondido');
+  perto(relExato.semClassificacao.total, 0, 'provavel: MP + loja desconhecida saem de Outros');
+  perto(relExato.provaveis.total, 300, 'provavel: MP generico + loja desconhecida somados a parte');
+  ok(relExato.provaveis.estabelecimentos.some(e => e.nome.includes('Desconhecida')) &&
+     relExato.provaveis.estabelecimentos.some(e => e.nome === 'Mercado Pago sem vendedor identificado'),
+     'provavel: nomes listados para confirmar, nao escondidos');
+  perto(relExato.totalExato + relExato.totalProvavel + relExato.totalSemPista, relExato.totalGastos,
+     'provavel: exato + provavel + sem pista fecha o total');
   const ecoExato = t.analiseEconomia('2026-12');
   ok(ecoExato.dicas.some(d => d.titulo.includes('Alimentação (feira do mês)') && d.porque.includes('Assaí Atacadista')),
      'dicas: maior categoria cita Assai e valor real');
   ok(!ecoExato.dicas.some(d => /Atacar a maior categoria: Outros|Cortar .*Outros/.test(d.titulo + d.acao)),
      'dicas: nenhuma dica de corte baseada em Outros');
-  ok(ecoExato.dicas.some(d => d.titulo.includes('Classificar') && d.porque.includes('Desconhecida')),
-     'dicas: sem classificacao vira pedido de correcao nomeado');
+  ok(ecoExato.dicas.some(d => d.titulo.includes('Confirmar') && d.porque.includes('Desconhecida')),
+     'dicas: provavel vira pedido de confirmacao nomeado');
   ok(!ecoExato.simulacoes.some(s => s.rotulo.includes('Outros')),
      'simulacoes: nenhuma baseada em Outros');
   const ecoHTMLExato = el('economiaConteudo').innerHTML;
-  ok(ecoHTMLExato.includes('Relatório exato: em que gastaram em todos os cartões') &&
+  ok(ecoHTMLExato.includes('Em que gastaram — todos os cartões') &&
      ecoHTMLExato.includes('Assaí Atacadista') && ecoHTMLExato.includes('fecha exato') &&
-     ecoHTMLExato.includes('Sem classificação') && ecoHTMLExato.includes('corrigirCategoriaEstabelecimento'),
+     ecoHTMLExato.includes('Provável — confirma?') && ecoHTMLExato.includes('corrigirCategoriaEstabelecimento'),
      'economia tela: relatorio exato com conferencia e correcao');
   ok(ecoHTMLExato.includes('gerarRelatorioEconomiaPDF'), 'economia tela: botao PDF do relatorio');
   const cartoesHTMLExato = el('cartoesCategorias').innerHTML;
@@ -2455,7 +2460,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   const textoExato = t.textoEconomia('2026-12');
   ok(textoExato.includes('*RELATÓRIO EXATO — TODOS OS CARTÕES*') &&
      textoExato.includes('Assaí Atacadista') && textoExato.includes('Conferência:') &&
-     textoExato.includes('Crédito/estorno abatendo') && textoExato.includes('Sem classificação'),
+     textoExato.includes('Crédito/estorno abatendo') && textoExato.includes('Provável — confirma?'),
      'texto compartilhado: mesmo relatorio exato');
   sb.__textosCanvas.length = 0;
   await t.desenharImagemEconomia('2026-12');
@@ -2465,7 +2470,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      'imagem compartilhada: mesmo relatorio exato');
   const pdfExato = t.gerarRelatorioEconomiaPDF();
   ok(pdfExato.includes('Relatório exato de gastos em') && pdfExato.includes('Categorias somando todos os cartões') &&
-     pdfExato.includes('Maiores estabelecimentos') && pdfExato.includes('Sem classificação') &&
+     pdfExato.includes('Maiores estabelecimentos') && pdfExato.includes('Provável — confirma?') &&
      pdfExato.includes('Dicas a partir da classificação corrigida'),
      'PDF economia: mesmo relatorio exato');
   // Aprender categoria: corrige uma vez, vale retroativo e na proxima fatura
@@ -2475,8 +2480,10 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   const anAprendido = t.analiseCartoes('2026-12');
   perto(anAprendido.porCategoria['Casa e utilidades'], 220,
      'aprender: retroativo soma Leroy + loja corrigida em todos os cartoes');
-  perto(anAprendido.relatorio.semClassificacao.total, 210,
-     'aprender: sem classificacao cai apos correcao');
+  perto(anAprendido.relatorio.provaveis.total, 210,
+     'aprender: provavel cai apos correcao, sobra MP sem vendedor');
+  perto(anAprendido.relatorio.semClassificacao.total, 0,
+     'aprender: Outros continua zerado');
   eq(t.categoriaEfetivaItem({ desc: 'LOJA DESCONHECIDA XYZ PETROLINA', valor: 10 }), 'Casa e utilidades',
      'aprender: proxima importacao do mesmo estabelecimento ja entra certa');
   ok(t.state.cfg.regrasCategoriaEstabelecimento[chaveDesconhecida] === 'Casa e utilidades',
@@ -2486,7 +2493,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
     itens: [{ data: '2026-12-02', desc: 'LOJA NOVA ABC', valor: 45 }] };
   t.renderFaturaPreview();
   ok(el('faturaPreview').innerHTML.includes('faturaItemCategoria0') &&
-     el('faturaPreview').innerHTML.includes('Sem classificação — corrija e eu aprendo'),
+     el('faturaPreview').innerHTML.includes('Provável — confirma?'),
      'previa: item sem classificacao pede correcao nomeada');
   eq(t.atualizarCategoriaPreviaFatura(0, 'Pets'), true, 'previa: corrigir categoria');
   ok(t.faturaPreview.itens[0].categoriaManual === true &&
@@ -2494,6 +2501,124 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      'previa: categoria manual aprendida para o estabelecimento');
   t.faturaPreview = null; t.renderFaturaPreview();
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (48)');
+
+  console.log('\n[49] Outros real reduzido + tudo exato ou provável nomeado');
+  const casosExatos49 = [
+    ['Jim.com Animal Home Lt', 'Pets'], ['Pet e Aves', 'Pets'],
+    ['Alanmotosofic', 'Transporte e combustível'],
+    ['Alpargatas S.a.', 'Vestuário'], ['Big At Mg Thorra 11', 'Vestuário'],
+    ['Elitecursos', 'Educação'], ['Dl 99 Ride', 'Transporte e combustível'],
+    ['Dl Uberrides', 'Transporte e combustível'], ['99', 'Transporte e combustível'],
+    ['Vital Farma Ltda', 'Saúde e farmácia'], ['Destak Embalagens Nutr', 'Casa e utilidades'],
+    ['Dlapastapnz Santo Andre', 'Delivery'],
+    ['Parcela Reorganizacao', 'Parcelamento de dívida'],
+    ['MP *SHOPEE', 'Compras online'], ['MP *ASSAI ATACADISTA PETROLINA', 'Alimentação (feira do mês)']
+  ];
+  casosExatos49.forEach(([desc, esperado]) => {
+    eq(t.categorizarGasto(desc), esperado, 'outros real exato: ' + desc);
+    eq(t.confiancaCategoriaItem({ desc, valor: 10 }), 'exata', 'confianca exata: ' + desc);
+  });
+  // Falsos positivos das palavras novas
+  eq(t.categorizarGasto('POSTO PETROBRAS'), 'Transporte e combustível', 'falso positivo: petrobras nao e pets');
+  eq(t.categorizarGasto('CHAVES E FECHADURAS'), 'Outros', 'falso positivo: chaves nao e aves');
+  ok(t.categorizarGasto('MOTOROLA STORE') !== 'Transporte e combustível', 'falso positivo: motorola nao e moto');
+  eq(t.categorizarGasto('TORRADA DA ESQUINA'), 'Delivery', 'falso positivo: torrada e comida, nao Torra');
+  eq(t.categorizarGasto('PASTAGEM VERDE'), 'Outros', 'falso positivo: pastagem nao e pasta');
+  // Prováveis nomeados, sem inventar certeza
+  const casosProvaveis49 = [
+    ['Llpacprogram', 'Educação'], ['Vanderson Hugo', 'Pagamento a pessoa/serviço'],
+    ['Jorgebatistac', 'Pagamento a pessoa/serviço'], ['Camila Naiane', 'Pagamento a pessoa/serviço'],
+    ['Zp Carina Venancio', 'Pagamento a pessoa/serviço'], ['Campineira do Val', 'Pagamento a pessoa/serviço'],
+    ['Stb Multidez', 'Contas e serviços'],
+    ['MP', 'Compra via Mercado Pago sem vendedor na fatura']
+  ];
+  casosProvaveis49.forEach(([desc, esperado]) => {
+    eq(t.categoriaEfetivaItem({ desc, valor: 10 }), esperado, 'provavel nomeado: ' + desc);
+    eq(t.confiancaCategoriaItem({ desc, valor: 10 }), 'provavel', 'confianca provavel: ' + desc);
+  });
+  eq(t.limparDescricaoFatura('MP').nome, 'Mercado Pago sem vendedor identificado',
+     'MP sem vendedor nomeado sem inventar loja');
+  eq(t.limparDescricaoFatura('MP *SHOPEE').nome, 'Shopee',
+     'MP com vendedor apos prefixo extrai vendedor');
+  eq(t.naturezaItemFatura({ desc: 'Parcela Reorganizacao', valor: 252.98 }), 'parcelamento',
+     'reorganizacao fora do consumo');
+  // Queda do Outros real conferido: R$ 2.103,38
+  const removidoExato49 = 195.46 + 140 + 116.25 + 69.98 + 34.99 + 56.49 + 34.40 + 32.91 + 17.10
+    + 23.95 + 27.50 + 36.99 + 252.98;
+  perto(removidoExato49, 1039.00, 'outros real: lista exata remove 1039,00');
+  perto(2103.38 - removidoExato49, 1064.38, 'outros real: restaria 1064,38 antes do provavel');
+  perto(2103.38 - removidoExato49 - 734.99 - 55.29, 274.10,
+     'outros real: MP provavel + Llpacprogram provavel deixam no maximo 274,10 (pessoas e nao listados)');
+
+  const estado49 = estadoPrintCartao();
+  estado49.cfg = { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} };
+  estado49.fixas = [
+    { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 1000, dia: 8, startMonth: '2026-11' },
+    { id: 'santander', nome: 'Fatura Santander', tipo: 'Cartão', valor: 252.98, dia: 10, startMonth: '2026-11' },
+    { id: 'mpv', nome: 'Fatura Mercado Pago (Vanny)', tipo: 'Cartão', valor: 734.99, dia: 7, startMonth: '2026-11' }
+  ];
+  estado49.meses['2026-12'].pessoais = [];
+  estado49.meses['2026-12'].faturas = {
+    neon: { total: 1000, itens: [
+      { data: '2026-12-02', desc: 'Jim.com Animal Home Lt', valor: 195.46 },
+      { data: '2026-12-03', desc: 'Pet e Aves', valor: 140 },
+      { data: '2026-12-04', desc: 'Alanmotosofic', valor: 116.25 },
+      { data: '2026-12-05', desc: 'Vanderson Hugo', valor: 50 },
+      { data: '2026-12-06', desc: 'Camila Naiane', valor: 40 },
+      { data: '2026-12-07', desc: 'Llpacprogram', valor: 55.29 },
+      { data: '2026-12-08', desc: 'ASSAI ATACADISTA PETROLINA', valor: 300 }
+    ] },
+    santander: { total: 252.98, itens: [
+      { data: '2026-12-10', desc: 'Parcela Reorganizacao', valor: 252.98 }
+    ] },
+    mpv: { total: 734.99, itens: Array.from({ length: 12 }, (_, i) => ({
+      data: '2026-12-' + String(i + 1).padStart(2, '0'), desc: 'MP',
+      valor: i === 11 ? 61.24 : 61.25 })) }
+  };
+  t.state = estado49; el('mes').value = '2026-12'; t.render();
+  const an49 = t.analiseCartoes('2026-12');
+  const rel49 = an49.relatorio;
+  perto(an49.porCategoria['Pets'], 335.46, '49: pets exato soma Jim + Pet e Aves');
+  perto(an49.porCategoria['Pagamento a pessoa/serviço'], 90, '49: pessoas provaveis nomeadas');
+  perto(an49.porCategoria['Compra via Mercado Pago sem vendedor na fatura'], 734.99,
+     '49: MP provavel sem inventar loja');
+  perto(rel49.totalParcelamentos, 252.98, '49: parcelamento separado');
+  ok(!('Parcelamento de dívida' in an49.porCategoria), '49: parcelamento fora das categorias de consumo');
+  perto(rel49.totalLiquido, rel49.totalGastos + 252.98, '49: liquido inclui parcelamento');
+  perto(rel49.semClassificacao.total, 0, '49: Outros zerado com provavel nomeado');
+  perto(rel49.totalExato + rel49.totalProvavel, rel49.totalGastos, '49: exato + provavel fecha');
+  ok(rel49.provaveis.estabelecimentos.some(e => e.nome === 'Mercado Pago sem vendedor identificado' && e.qtd === 12),
+     '49: MP agrupado nomeado 12x no provavel');
+  ok(!an49.recorrentes.some(r => r.chave === 'mp-sem-vendedor' || r.nome.includes('sem vendedor')), '49: MP nao vira recorrente');
+  const html49 = t.relatorioCartoesExatoHTML(rel49);
+  ok(html49.includes('Provável — confirma?') && html49.includes('na fatura: MP') &&
+     html49.includes('Confirmar') && html49.includes('Parcelamento/reorganização de dívida') &&
+     html49.includes('Exato:') && html49.includes('Vanderson Hugo'),
+     '49: tela mostra provavel, original, confirmar e split');
+  // Confirmar pessoa aprende; confirmar MP vale só naquela compra
+  const chavePessoa49 = t.chaveEstabelecimento('Vanderson Hugo');
+  eq(t.corrigirCategoriaEstabelecimento(encodeURIComponent(chavePessoa49), 'Pagamento a pessoa/serviço'), true,
+     '49: confirmar pessoa aprende regra');
+  eq(t.confiancaCategoriaItem({ desc: 'Vanderson Hugo', valor: 10 }), 'exata',
+     '49: pessoa confirmada vira exata');
+  eq(t.corrigirCategoriaItemFatura('2026-12', 'mpv', 0, 'Compras online'), true,
+     '49: confirmar MP so nesta compra');
+  const an49b = t.analiseCartoes('2026-12');
+  perto(an49b.porCategoria['Compras online'], 61.25, '49: uma compra MP confirmada');
+  perto(an49b.relatorio.provaveis.total, rel49.provaveis.total - 50 - 61.25,
+     '49: provavel cai pessoa + uma MP, resto continua provavel');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (49)');
+
+  console.log('\n[50] Onde economizar direto e sem poluição');
+  const eco50 = el('economiaConteudo').innerHTML;
+  ok(eco50.includes('rel-cat-barra') && eco50.includes('rel-detalhe'),
+     'redesign: categorias com barra e detalhe expansivel');
+  ok(!eco50.includes('Maiores categorias'),
+     'redesign: sem duplicar categorias em dois cards');
+  ok(eco50.includes('eco-cols-2'), 'redesign: analise em duas colunas sem buraco');
+  ok(html.includes('.rel-cat-barra{') && html.includes('details.sem-classificacao.rel-confirmar'),
+     'redesign: css da barra e do confirmar expansivel');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (50)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
