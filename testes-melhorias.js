@@ -114,6 +114,9 @@ function criarAmbiente() {
       identidadeCartao, miniCartaoHTML, detectarBancoCartao, rotuloCartaoSelect, resumoIdentidadeCartao,
       renderCartoes, atualizarVisualFaturaCartao, desenharMiniCartaoCanvas,
       limparDescricaoFatura, ehAssinaturaConhecida, agruparRecorrentesCartao, metaCategoriaGasto,
+      textoClassificacao, naturezaItemFatura, valorAnaliseItem, categoriaEfetivaItem, chaveEstabelecimento,
+      aprenderCategoriaEstabelecimento, corrigirCategoriaEstabelecimento, relatorioCartoesExato,
+      relatorioCartoesExatoHTML, atualizarCategoriaPreviaFatura, gerarRelatorioEconomiaPDF,
       setFiltroComprasCartao, confirmarFatura, renderFaturaPreview, atualizarItemPreviaFatura, save,
       divergenciaFatura, normalizarCategoriaExibicao, criarMetaDoPlano,
       extrairLimiteFatura, apagarFaturaImportada, apagarTodasFaturasImportadas,
@@ -1460,7 +1463,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(ecoHTML.includes('Simulação: cortar 20% de Alimentação (feira do mês)') && ecoHTML.includes('Meta de economia do mês'), 'economia: simulacoes e meta na tela');
   ok(ecoHTML.includes('Compartilhar imagem') && ecoHTML.includes('Compartilhar texto'), 'economia: compartilhar imagem e texto');
   const textoEco = t.textoEconomia('2026-12');
-  ok(textoEco.includes('*Onde economizar — dezembro de 2026*') && textoEco.includes('*MAIORES CATEGORIAS*'), 'economia texto: titulo e categorias');
+  ok(textoEco.includes('*Onde economizar — dezembro de 2026*') && textoEco.includes('*RELATÓRIO EXATO — TODOS OS CARTÕES*'), 'economia texto: titulo e categorias');
   ok(textoEco.includes(t.fmt(600)) && textoEco.includes(t.fmt(812.55)), 'economia texto: valores reais de categoria e sem detalhe');
   ok(textoEco.includes('*DICAS EM ORDEM DE IMPACTO*') && textoEco.includes('Porque'), 'economia texto: dicas com porque');
   ok(textoEco.includes('Simulação:') && !textoEco.includes('transfere'), 'economia texto: simulacao rotulada, sem transferencia');
@@ -1468,7 +1471,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   const canvasEco = await t.desenharImagemEconomia('2026-12');
   eq(canvasEco.width, 1080, 'economia imagem em retrato 1080');
   const desenhadoEco = sb.__textosCanvas.join(' | ');
-  ok(desenhadoEco.includes('Onde economizar') && desenhadoEco.includes('Maiores categorias') && desenhadoEco.includes('Alimentação'), 'economia imagem: cabecalho e categorias');
+  ok(desenhadoEco.includes('Onde economizar') && desenhadoEco.includes('Categorias em todos os cartões') && desenhadoEco.includes('Alimentação'), 'economia imagem: cabecalho e categorias');
   ok(desenhadoEco.includes('Dicas em ordem de impacto') && desenhadoEco.includes('/mês'), 'economia imagem: dicas com impacto mensal');
   delete sb.navigator.share; delete sb.navigator.canShare;
   eq(await t.compartilharEconomiaImagem(), 'baixado', 'economia imagem: sem Web Share baixa PNG');
@@ -1906,7 +1909,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(t.normalizarCategoriaExibicao('Lazer'), 'Lazer', 'feira: categoria manual diferente preservada');
   t.state = estadoPrintCartao();
   t.state.meses['2026-12'].faturas.neon.itens.push(
-    { data: '2026-12-13', desc: 'ASSAI ATACADISTA PETROLINA BR', valor: 10, categoria: 'Lazer' });
+    { data: '2026-12-13', desc: 'ASSAI ATACADISTA PETROLINA BR', valor: 10, categoria: 'Lazer', categoriaManual: true });
   const anManual = t.analiseCartoes('2026-12');
   perto(anManual.porCategoria['Lazer'], 50, 'feira: Assai com categoria manual Lazer continua Lazer (40+10)');
   perto(anManual.porCategoria['Alimentação (feira do mês)'], 374.97,
@@ -2285,6 +2288,212 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(an47.diagnostico.faltaCobrir > 0 && an47.planoFecharMes.length >= 2,
      'economia grade: diagnostico e plano intactos apos o rearranjo');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (47)');
+
+
+  console.log('\n[48] Classificação exata em todos os cartões + relatório que fecha');
+  // Dicionário: formas reais de fatura brasileira
+  const casosCategoria = [
+    ['ASSAI ATACADISTA PETROLINA', 'Alimentação (feira do mês)'],
+    ['ASSAÍ ATACADISTA - LOJA 01 PETROLINA PE', 'Alimentação (feira do mês)'],
+    ['EBN*ASSAI ATACADISTA PETROLINA BR', 'Alimentação (feira do mês)'],
+    ['ATACADÃO PETROLINA', 'Alimentação (feira do mês)'],
+    ['SUPERMERCADO BOM PRECO', 'Alimentação (feira do mês)'],
+    ['PADARIA DO BAIRRO', 'Alimentação (feira do mês)'],
+    ['ACOUGUE CENTRAL', 'Alimentação (feira do mês)'],
+    ['HORTIFRUTI DA ESQUINA', 'Alimentação (feira do mês)'],
+    ['IFD*RESTAURANTE SABOR', 'Delivery'],
+    ['IFOOD *PIZZARIA BOA', 'Delivery'],
+    ['99FOOD BEBELU SANDU CHES', 'Delivery'],
+    ['PG *99FOOD LANCHES', 'Delivery'],
+    ['RAPPI *MERCADO', 'Delivery'],
+    ['Apple.com/bill', 'Assinaturas e streaming'],
+    ['NETFLIX.COM', 'Assinaturas e streaming'],
+    ['AMAZON PRIME BR', 'Assinaturas e streaming'],
+    ['AMAZON.COM.BR', 'Compras online'],
+    ['PG *SHOPEE', 'Compras online'],
+    ['MERCADO * MERCADOLIVRE OSASCO BR', 'Compras online'],
+    ['SHEIN *ROUPAS', 'Compras online'],
+    ['PAGUE MENOS @ 7 PE BR', 'Saúde e farmácia'],
+    ['DROGASIL PETROLINA', 'Saúde e farmácia'],
+    ['POSTO SHELL PETROLINA', 'Transporte e combustível'],
+    ['UBER *TRIP', 'Transporte e combustível'],
+    ['99APP CORRIDA', 'Transporte e combustível'],
+    ['PETZ PETSHOP', 'Pets'],
+    ['COBASI', 'Pets'],
+    ['RENNER LOJA 123', 'Vestuário'],
+    ['LEROY MERLIN', 'Casa e utilidades'],
+    ['BESTLASER ()', 'Beleza e cuidados'],
+    ['O BOTICARIO', 'Beleza e cuidados'],
+    ['UDEMY CURSO', 'Educação'],
+    ['CINEMARK', 'Lazer'],
+    ['NEOENERGIA CELPE', 'Contas e serviços'],
+    ['IOF DA FATURA', 'Juros e multas'],
+    ['CREDITO/ESTORNO NA FATURA', 'Crédito e estorno'],
+    ['REVERSAO COMPRA LOJA X', 'Crédito e estorno'],
+    ['MP', 'Outros'],
+    ['MP *LOJA DESCONHECIDA XYZ', 'Outros']
+  ];
+  casosCategoria.forEach(([desc, esperado]) =>
+    eq(t.categorizarGasto(desc), esperado, 'dicionario: ' + desc + ' -> ' + esperado));
+  eq(t.limparDescricaoFatura('99FOOD BEBELU SANDU CHES').nome, '99Food Bebelu Sandu Ches',
+     'nome limpo: 99Food mantem restaurante');
+  eq(t.limparDescricaoFatura('BESTLASER ()').nome, 'BestLaser',
+     'nome limpo: Bestlaser sem parenteses vazios');
+  eq(t.limparDescricaoFatura('EBN*ASSAI ATACADISTA PETROLINA').nome, 'Assaí Atacadista',
+     'nome limpo: prefixo EBN removido');
+  eq(t.naturezaItemFatura({ desc: 'Credito/estorno Na Fatura', valor: 500, categoria: 'Crédito e estorno' }), 'credito',
+     'credito positivo legado continua credito, nao gasto');
+  perto(t.valorAnaliseItem({ desc: 'Credito/estorno Na Fatura', valor: 500 }), -500,
+     'credito abate negativo na analise');
+  eq(t.categoriaEfetivaItem({ desc: 'ASSAI ATACADISTA PETROLINA', valor: 10, categoria: 'Lazer', categoriaManual: true }), 'Lazer',
+     'manual explicita prevalece sobre dicionario');
+  eq(t.categoriaEfetivaItem({ desc: 'ASSAI ATACADISTA PETROLINA', valor: 10, categoria: 'Outros' }), 'Alimentação (feira do mês)',
+     'retroativo: Assai gravado como Outros vira feira');
+
+  const estadoExato = estadoPrintCartao();
+  estadoExato.cfg = { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} };
+  estadoExato.fixas = [
+    { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 1000, dia: 8, startMonth: '2026-11', limite: 3000 },
+    { id: 'afinz', nome: 'Fatura Afinz', tipo: 'Cartão', valor: 900, dia: 11, startMonth: '2026-11', limite: 1500 },
+    { id: 'mpv', nome: 'Fatura Mercado Pago (Vanny)', tipo: 'Cartão', valor: 800, dia: 7, startMonth: '2026-11' }
+  ];
+  estadoExato.meses['2026-12'].salarios = { eu: 2000, esp: 2000 };
+  estadoExato.meses['2026-12'].pessoais = [];
+  estadoExato.meses['2026-12'].faturas = {
+    neon: { total: 1000, itens: [
+      { data: '2026-12-02', desc: 'ASSAI ATACADISTA PETROLINA', valor: 300, categoria: 'Outros' },
+      { data: '2026-12-03', desc: 'EBN*ASSAI ATACADISTA - LOJA 01 PETROLINA', valor: 200 },
+      { data: '2026-12-04', desc: 'IFD*RESTAURANTE SABOR', valor: 80 },
+      { data: '2026-12-05', desc: '99FOOD BEBELU SANDU CHES', valor: 60 },
+      { data: '2026-12-06', desc: '99FOOD BEBELU SANDU CHES', valor: 40 },
+      { data: '2026-12-07', desc: 'Apple.com/bill', valor: 15 },
+      { data: '2026-12-08', desc: 'Apple.com/bill', valor: 15 },
+      { data: '2026-12-09', desc: 'Credito/estorno Na Fatura', valor: 500, categoria: 'Crédito e estorno' },
+      { data: '2026-12-10', desc: 'Ajuste informado na importação', valor: -50, categoria: 'Ajuste da fatura', ajusteDivergencia: 'outro' },
+      { data: '2026-12-11', desc: 'MP', valor: 70 },
+      { data: '2026-12-12', desc: 'MP', valor: 70 },
+      { data: '2026-12-13', desc: 'MP', valor: 70 },
+      { data: '2026-12-14', desc: 'LOJA DESCONHECIDA XYZ', valor: 90, categoria: 'Outros' }
+    ] },
+    afinz: { total: 900, itens: [
+      { data: '2026-12-02', desc: 'ASSAÍ ATACADISTA PETROLINA', valor: 100 },
+      { data: '2026-12-03', desc: 'PG *SHOPEE', valor: 120 },
+      { data: '2026-12-04', desc: 'BESTLASER ()', valor: 121.45 },
+      { data: '2026-12-05', desc: 'BESTLASER ()', valor: 121.45 },
+      { data: '2026-12-06', desc: 'PAGUE MENOS PETROLINA', valor: 50 },
+      { data: '2026-12-07', desc: 'POSTO SHELL PETROLINA', valor: 150 },
+      { data: '2026-12-08', desc: 'NETFLIX.COM', valor: 39.90 }
+    ] },
+    mpv: { total: 800, itens: [
+      { data: '2026-12-02', desc: 'MERCADO * MERCADOLIVRE OSASCO BR', valor: 226.90 },
+      { data: '2026-12-03', desc: 'SUPERMERCADO BOM PRECO', valor: 180 },
+      { data: '2026-12-04', desc: 'PADARIA DO BAIRRO', valor: 30 },
+      { data: '2026-12-05', desc: 'ACOUGUE CENTRAL', valor: 70 },
+      { data: '2026-12-06', desc: 'PETZ PETSHOP', valor: 90 },
+      { data: '2026-12-07', desc: 'RENNER LOJA 123', valor: 110 },
+      { data: '2026-12-08', desc: 'LEROY MERLIN', valor: 130 }
+    ] }
+  };
+  t.state = estadoExato; el('mes').value = '2026-12';
+  t.setFiltroComprasCartao('cartaoId', ''); t.setFiltroComprasCartao('busca', '');
+  t.setFiltroComprasCartao('categoria', ''); t.setFiltroComprasCartao('ordem', 'valor');
+  t.render();
+  const anExato = t.analiseCartoes('2026-12');
+  const relExato = anExato.relatorio;
+  perto(anExato.porCategoria['Alimentação (feira do mês)'], 880,
+     'exato: feira soma Assai de todos os cartoes + supermercado/padaria/acougue');
+  perto(anExato.porCategoria['Delivery'], 180, 'exato: iFood + 99Food em delivery, separado da feira');
+  perto(anExato.porCategoria['Compras online'], 346.90, 'exato: Shopee + Mercado Livre online');
+  perto(anExato.porCategoria['Beleza e cuidados'], 242.90, 'exato: Bestlaser em beleza');
+  ok(!('Crédito e estorno' in anExato.porCategoria) && !('Ajuste da fatura' in anExato.porCategoria),
+     'exato: credito/ajuste fora das categorias de gasto');
+  perto(anExato.totalCreditos, 500, 'exato: credito separado abatendo');
+  perto(anExato.totalAjustes, -50, 'exato: ajuste separado');
+  ok(relExato.conferencia.fecha, 'exato: soma das categorias fecha com total de gastos');
+  perto(relExato.conferencia.somaCategorias, relExato.totalGastos, 'exato: conferencia numerica exata');
+  perto(relExato.totalLiquido, relExato.totalGastos - 550, 'exato: liquido = gastos - credito + ajuste');
+  const catFeira = relExato.categorias.find(c => c.nome === 'Alimentação (feira do mês)');
+  ok(catFeira && catFeira.porCartao.length === 3, 'exato: feira quebrada por cartao');
+  perto(catFeira.porCartao.find(p => p.cartaoId === 'neon').total, 500, 'exato: feira no Neon');
+  perto(catFeira.porCartao.find(p => p.cartaoId === 'afinz').total, 100, 'exato: feira na Afinz');
+  perto(catFeira.porCartao.find(p => p.cartaoId === 'mpv').total, 280, 'exato: feira no Mercado Pago');
+  const estabAssai = relExato.maioresEstabelecimentos[0];
+  ok(estabAssai.nome === 'Assaí Atacadista' && estabAssai.qtd === 3 && Math.abs(estabAssai.total - 600) < 0.01,
+     'exato: maior estabelecimento Assai nomeado com valor e vezes');
+  ok(estabAssai.cartoes.length === 2, 'exato: Assai somando cartoes diferentes');
+  ok(!anExato.recorrentes.some(r => /credito|estorno/i.test(r.nome)), 'recorrentes: sem credito/estorno');
+  ok(!anExato.recorrentes.some(r => r.nome === 'MP'), 'recorrentes: MP generico nao vira recorrente');
+  const recBest = anExato.recorrentes.find(r => r.nome === 'BestLaser');
+  ok(recBest && recBest.qtd === 2 && recBest.categoria === 'Beleza e cuidados',
+     'recorrentes: Bestlaser limpo e agrupado');
+  const recApple = anExato.recorrentes.find(r => r.nome === 'Apple');
+  ok(recApple && recApple.assinatura && recApple.qtd === 2, 'recorrentes: Apple assinatura conhecida');
+  perto(relExato.semClassificacao.total, 300, 'sem classificacao: MP generico + loja desconhecida somados a parte');
+  ok(relExato.semClassificacao.estabelecimentos.some(e => e.nome.includes('Desconhecida')),
+     'sem classificacao: nome listado para corrigir, nao escondido');
+  const ecoExato = t.analiseEconomia('2026-12');
+  ok(ecoExato.dicas.some(d => d.titulo.includes('Alimentação (feira do mês)') && d.porque.includes('Assaí Atacadista')),
+     'dicas: maior categoria cita Assai e valor real');
+  ok(!ecoExato.dicas.some(d => /Atacar a maior categoria: Outros|Cortar .*Outros/.test(d.titulo + d.acao)),
+     'dicas: nenhuma dica de corte baseada em Outros');
+  ok(ecoExato.dicas.some(d => d.titulo.includes('Classificar') && d.porque.includes('Desconhecida')),
+     'dicas: sem classificacao vira pedido de correcao nomeado');
+  ok(!ecoExato.simulacoes.some(s => s.rotulo.includes('Outros')),
+     'simulacoes: nenhuma baseada em Outros');
+  const ecoHTMLExato = el('economiaConteudo').innerHTML;
+  ok(ecoHTMLExato.includes('Relatório exato: em que gastaram em todos os cartões') &&
+     ecoHTMLExato.includes('Assaí Atacadista') && ecoHTMLExato.includes('fecha exato') &&
+     ecoHTMLExato.includes('Sem classificação') && ecoHTMLExato.includes('corrigirCategoriaEstabelecimento'),
+     'economia tela: relatorio exato com conferencia e correcao');
+  ok(ecoHTMLExato.includes('gerarRelatorioEconomiaPDF'), 'economia tela: botao PDF do relatorio');
+  const cartoesHTMLExato = el('cartoesCategorias').innerHTML;
+  ok(cartoesHTMLExato.includes('Relatório exato de todos os cartões') &&
+     cartoesHTMLExato.includes('Crédito/estorno abatendo'),
+     'cartoes tela: mesmo relatorio exato');
+  ok(el('cartoesItensBody').innerHTML.includes('corrigirCategoriaEstabelecimento'),
+     'cartoes lista: categoria corrigivel por estabelecimento');
+  const textoExato = t.textoEconomia('2026-12');
+  ok(textoExato.includes('*RELATÓRIO EXATO — TODOS OS CARTÕES*') &&
+     textoExato.includes('Assaí Atacadista') && textoExato.includes('Conferência:') &&
+     textoExato.includes('Crédito/estorno abatendo') && textoExato.includes('Sem classificação'),
+     'texto compartilhado: mesmo relatorio exato');
+  sb.__textosCanvas.length = 0;
+  await t.desenharImagemEconomia('2026-12');
+  const imgExato = sb.__textosCanvas.join(' | ');
+  ok(imgExato.includes('Categorias em todos os cartões') && imgExato.includes('Maiores estabelecimentos') &&
+     imgExato.includes('Assaí Atacadista') && imgExato.includes('soma confere'),
+     'imagem compartilhada: mesmo relatorio exato');
+  const pdfExato = t.gerarRelatorioEconomiaPDF();
+  ok(pdfExato.includes('Relatório exato de gastos em') && pdfExato.includes('Categorias somando todos os cartões') &&
+     pdfExato.includes('Maiores estabelecimentos') && pdfExato.includes('Sem classificação') &&
+     pdfExato.includes('Dicas a partir da classificação corrigida'),
+     'PDF economia: mesmo relatorio exato');
+  // Aprender categoria: corrige uma vez, vale retroativo e na proxima fatura
+  const chaveDesconhecida = t.chaveEstabelecimento('LOJA DESCONHECIDA XYZ');
+  eq(t.corrigirCategoriaEstabelecimento(encodeURIComponent(chaveDesconhecida), 'Casa e utilidades'), true,
+     'aprender: correcao salva regra por estabelecimento');
+  const anAprendido = t.analiseCartoes('2026-12');
+  perto(anAprendido.porCategoria['Casa e utilidades'], 220,
+     'aprender: retroativo soma Leroy + loja corrigida em todos os cartoes');
+  perto(anAprendido.relatorio.semClassificacao.total, 210,
+     'aprender: sem classificacao cai apos correcao');
+  eq(t.categoriaEfetivaItem({ desc: 'LOJA DESCONHECIDA XYZ PETROLINA', valor: 10 }), 'Casa e utilidades',
+     'aprender: proxima importacao do mesmo estabelecimento ja entra certa');
+  ok(t.state.cfg.regrasCategoriaEstabelecimento[chaveDesconhecida] === 'Casa e utilidades',
+     'aprender: regra salva nos dados dela (backup/nuvem)');
+  // Previa: corrigir categoria antes de confirmar tambem aprende
+  t.faturaPreview = { cartaoId: 'neon', mes: '2026-12', total: 45, vencimento: '2026-12-08', avisos: [],
+    itens: [{ data: '2026-12-02', desc: 'LOJA NOVA ABC', valor: 45 }] };
+  t.renderFaturaPreview();
+  ok(el('faturaPreview').innerHTML.includes('faturaItemCategoria0') &&
+     el('faturaPreview').innerHTML.includes('Sem classificação — corrija e eu aprendo'),
+     'previa: item sem classificacao pede correcao nomeada');
+  eq(t.atualizarCategoriaPreviaFatura(0, 'Pets'), true, 'previa: corrigir categoria');
+  ok(t.faturaPreview.itens[0].categoriaManual === true &&
+     t.categoriaEfetivaItem({ desc: 'LOJA NOVA ABC', valor: 10 }) === 'Pets',
+     'previa: categoria manual aprendida para o estabelecimento');
+  t.faturaPreview = null; t.renderFaturaPreview();
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (48)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
