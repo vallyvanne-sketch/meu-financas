@@ -475,7 +475,7 @@ input.invalido,select.invalido{border-color:var(--danger);box-shadow:0 0 0 3px c
 .hero-status.alerta .ponto{background:#e5c15c}.hero-status.perigo .ponto{background:#f08a82}
 .hero-acerto{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px 18px;backdrop-filter:blur(4px)}
 .hero-acerto .ttl{font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.66);display:flex;align-items:center;gap:7px}
-.hero-acerto .transferencia{font-size:16.5px;font-weight:750;line-height:1.4;margin:8px 0 12px}
+.hero-acerto .hero-explicacao{font-size:16.5px;font-weight:750;line-height:1.4;margin:8px 0 12px}
 .hero-faltas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hero-falta{background:rgba(0,0,0,.18);border-radius:10px;padding:10px 12px}
 .hero-falta span{display:block;font-size:11px;font-weight:700;color:rgba(255,255,255,.68);text-transform:uppercase;letter-spacing:.05em}
@@ -892,43 +892,234 @@ html,body{overflow-x:hidden}
   .conta-row{flex-wrap:wrap}
 }
 
-/* ============ ESTILOS PARA IMPRESSÃO/PDF ============ */
+
+/* ===== Checklist do mês (ao vivo, para fixar no grupo) ===== */
+.chk-hero{background:var(--sidebar-bg);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.chk-hero-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.chk-avatares{display:flex;align-items:center;gap:12px;min-width:0}
+.chk-avatares strong{display:block;font-size:16px}
+.chk-avatares span{font-size:12.5px;color:var(--sidebar-text)}
+.chk-selo-ao-vivo{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:750;color:#7ee2b8;background:rgba(62,207,154,.14);border:1px solid rgba(62,207,154,.4);border-radius:99px;padding:6px 12px}
+.chk-ponto{width:8px;height:8px;border-radius:50%;background:#3ecf9a;flex:none}
+.chk-hero-numeros{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.chk-anel{--pct:0;width:118px;height:118px;flex:none;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;
+  background:radial-gradient(closest-side,var(--sidebar-bg) 72%,transparent 73%),conic-gradient(#3ecf9a calc(var(--pct)*1%),rgba(255,255,255,.16) 0)}
+.chk-anel strong{font-size:25px;line-height:1}
+.chk-anel span{font-size:10px;color:var(--sidebar-text);margin-top:4px;line-height:1.25;max-width:72px}
+.chk-hero-valores{display:flex;flex-direction:column;gap:3px;min-width:0}
+.chk-hero-valores .lbl{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.07em;color:var(--sidebar-muted)}
+.chk-hero-valores strong{font-size:34px;line-height:1.1;letter-spacing:-.01em}
+.chk-hero-valores span{font-size:13px;color:var(--sidebar-text);overflow-wrap:anywhere}
+.chk-barra{height:9px;border-radius:99px;background:rgba(255,255,255,.16);margin-top:16px;overflow:hidden}
+.chk-barra>div{height:100%;border-radius:99px;background:#3ecf9a;transition:width .3s}
+.chk-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.chk-acoes{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+.chk-acoes button{white-space:normal;min-width:0;line-height:1.25}
+.chk-toolbar .segmented button{min-width:0}
+.chk-row{max-width:100%}
+.chk-valores{min-width:0}
+.chk-acoes .btn-whats{background:#128c4b;color:#fff;border-color:#128c4b}
+.chk-acoes .btn-whats:hover{background:#0e7a40}
+.chk-lista{display:flex;flex-direction:column;gap:9px}
+.chk-row{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 16px;box-shadow:var(--shadow-sm)}
+.chk-row.vencida{border-left:4px solid var(--danger)}
+.chk-row.paga{opacity:.82}
+.chk-box{width:44px;height:44px;flex:none;font-size:24px;font-weight:800;border-radius:12px;border:2px solid var(--border-strong);background:var(--surface-2);color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-size:21px;transition:background .15s,border-color .15s,color .15s}
+.chk-box:hover{border-color:var(--success);color:var(--success)}
+.chk-box.marcada{background:var(--success);border-color:var(--success);color:#fff}
+.chk-box.parcial{background:var(--warning-light);border-color:var(--warning);color:var(--warning)}
+.chk-main{flex:1;min-width:0}
+.chk-nome{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-weight:680;font-size:14.5px}
+.chk-row.paga .chk-nome>span:first-child{text-decoration:line-through;text-decoration-thickness:1.5px}
+.chk-meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--text-muted);margin-top:3px;align-items:center}
+.chk-quem{display:inline-flex;align-items:center;gap:5px}
+.chk-valores{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.chk-valor{font-size:16.5px;font-weight:770;white-space:nowrap}
+.chk-detalhe{font-size:11.5px;color:var(--text-muted)}
+.chk-nota{font-size:12.5px;color:var(--text-muted);margin-top:14px;line-height:1.55}
+@media(max-width:640px){
+  .chk-hero{padding:17px 16px}
+  .chk-hero-numeros{gap:15px}
+  .chk-anel{width:96px;height:96px}
+  .chk-anel strong{font-size:22px}
+  .chk-hero-valores strong{font-size:27px}
+  .chk-toolbar{align-items:stretch}
+  .chk-toolbar .segmented{width:100%}
+  .chk-toolbar .segmented button{flex:1}
+  .chk-acoes{width:100%}
+  .chk-acoes button{flex:1 1 46%;min-height:46px}
+  .chk-row{gap:11px;padding:12px 13px;align-items:flex-start}
+  .chk-box{width:44px;height:44px}
+  .chk-valor{font-size:15px}
+}
+@media(max-width:400px){
+  .chk-hero-valores strong{font-size:24px}
+  .chk-anel{width:86px;height:86px;padding:9px}
+  .chk-row{gap:9px;padding:11px}
+  .chk-nome{font-size:13.5px}
+}
+
+/* ============ RELATÓRIO PARA IMPRESSÃO / PDF ============
+   Documento A4 dedicado: fundo claro, acentos índigo (Vanny)
+   e rosa (Tami), números tabulares e quebras controladas. */
 #print-section { display: none; }
 
-@media print {
-  body { background: white !important; color: black !important; margin: 0; padding: 0; }
-  #app-screen, #login-screen, #modal-fab, #modal-root, #toast-root, .fab, .bottom-nav, .folha-mais { display: none !important; }
-  
-  #print-section { 
-    display: block !important; 
-    padding: 20px; 
-    font-family: sans-serif; 
-    width: 100%;
-    max-width: 800px;
-    margin: 0 auto;
+@page {
+  size: A4 portrait;
+  margin: 12mm 12mm 15mm;
+  @bottom-left {
+    content: "Finanças Vanny & Tami · Relatório do casal";
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 8pt; color: #7a8499;
   }
-  
-  .pdf-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
-  .pdf-header h1 { margin: 0; font-size: 24px; }
-  .pdf-header p { margin: 4px 0 0; font-size: 14px; color: #555; }
-  
-  .pdf-summary-box { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
-  .pdf-card { flex: 1; border: 1px solid #ccc; border-radius: 8px; padding: 10px; text-align: center; }
-  .pdf-card .lbl { font-size: 10px; text-transform: uppercase; color: #555; font-weight: bold; margin-bottom: 4px; }
-  .pdf-card .val { font-size: 16px; font-weight: bold; }
-  
-  .pdf-section-title { font-size: 14px; font-weight: bold; margin: 20px 0 10px; border-bottom: 1px solid #ccc; padding-bottom: 4px; text-transform: uppercase; display: flex; justify-content: space-between; }
-  .pdf-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 15px; }
-  .pdf-table th, .pdf-table td { border: 1px solid #ddd; padding: 8px; text-align: left; color: black; }
-  .pdf-table th { background: #f5f5f5; font-weight: bold; }
-  .pdf-table tr.subtotal td { background: #fafafa; font-weight: bold; }
-  
-  .pdf-balance-box { border: 1px solid #000; padding: 15px; border-radius: 8px; margin-top: 20px; }
-  .pdf-balance-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
-  .pdf-balance-row.total { border-top: 2px solid #000; padding-top: 10px; font-size: 16px; font-weight: bold; margin-top: 10px; }
-  
-  .text-red { color: #d32f2f !important; }
-  .text-green { color: #388e3c !important; }
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 8pt; color: #7a8499;
+  }
+}
+
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: #fff !important; color: #17203a !important; margin: 0; padding: 0; }
+  #app-screen, #login-screen, #modal-fab, #modal-root, #toast-root, .fab, .bottom-nav, .folha-mais { display: none !important; }
+
+  #print-section {
+    display: block !important;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 10.5pt; line-height: 1.45; color: #17203a;
+  }
+  .pdf-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pdf-doc { max-width: 100%; }
+
+  /* Cabeçalho */
+  .pdf-topo { display: flex; align-items: center; gap: 14px; padding-bottom: 12px;
+    border-bottom: 3px solid #4456c8; margin-bottom: 15px; }
+  .pdf-logo { width: 52px; height: 52px; flex: none; border-radius: 14px; background: #141d38;
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15pt; line-height: 1; letter-spacing: .02em; }
+  .pdf-logo small { display: block; width: 30px; height: 4px; border-radius: 99px; margin-top: 5px;
+    background: linear-gradient(90deg, #5b6ee1 0 50%, #d94f82 50% 100%); }
+  .pdf-topo-txt { flex: 1; }
+  .pdf-topo-txt .marca { font-size: 9pt; font-weight: 700; letter-spacing: .14em;
+    text-transform: uppercase; color: #4456c8; }
+  .pdf-topo-txt h1 { margin: 1px 0 2px; font-size: 21pt; line-height: 1.1; color: #141d38; }
+  .pdf-topo-txt p { margin: 0; font-size: 10pt; color: #5b657d; }
+  .pdf-topo-meta { text-align: right; font-size: 9pt; color: #5b657d; line-height: 1.55; }
+  .pdf-modo { display: inline-block; margin-top: 5px; padding: 3px 10px; border-radius: 99px;
+    background: #e8ebfb; color: #3748ad; font-weight: 700; font-size: 8.5pt; }
+
+  /* Resumo */
+  .pdf-resumo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; margin-bottom: 10px; }
+  .pdf-kpi { border: 1px solid #dde3ea; border-top: 3px solid #c8d1dc; border-radius: 10px;
+    padding: 10px 11px 9px; background: #fbfcfe; break-inside: avoid; }
+  .pdf-kpi .lbl { font-size: 7.8pt; font-weight: 700; letter-spacing: .07em;
+    text-transform: uppercase; color: #6b7590; margin-bottom: 3px; }
+  .pdf-kpi .val { font-size: 13.5pt; font-weight: 800; color: #141d38; font-variant-numeric: tabular-nums; }
+  .pdf-kpi .sub { font-size: 8.3pt; color: #6b7590; margin-top: 2px; }
+  .pdf-kpi.vanny { border-top-color: #4456c8; } .pdf-kpi.vanny .val { color: #3748ad; }
+  .pdf-kpi.tami { border-top-color: #b02a5e; } .pdf-kpi.tami .val { color: #93224d; }
+  .pdf-kpi.casal { border-top-color: #0e7490; } .pdf-kpi.casal .val { color: #0e5a75; }
+  .pdf-kpi.falta { border-top-color: #d97706; background: #fffaf2; } .pdf-kpi.falta .val { color: #9a5b06; }
+  .pdf-progresso { display: flex; align-items: center; gap: 10px; margin: 2px 0 14px;
+    font-size: 9pt; color: #5b657d; }
+  .pdf-progresso .trilho { flex: 1; height: 8px; border-radius: 99px; background: #e6eaf1; overflow: hidden; }
+  .pdf-progresso .preenche { height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #4456c8, #0e7490); }
+
+  /* Cards por pessoa */
+  .pdf-pessoas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .pdf-pessoa { border: 1px solid #dde3ea; border-radius: 13px; padding: 12px 15px 11px;
+    break-inside: avoid; background: #fff; }
+  .pdf-pessoa.vanny { border-top: 4px solid #4456c8; }
+  .pdf-pessoa.tami { border-top: 4px solid #b02a5e; }
+  .pdf-pessoa-topo { display: flex; align-items: center; gap: 11px; margin-bottom: 9px; }
+  .pdf-pessoa-topo h2 { margin: 0; font-size: 14.5pt; color: #141d38; }
+  .pdf-pessoa-topo p { margin: 0; font-size: 8.8pt; color: #6b7590; }
+  .pdf-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
+    padding: 3.8px 0; border-bottom: 1px dashed #e6eaf1; font-size: 10pt; }
+  .pdf-linha span { color: #46506a; }
+  .pdf-linha strong { font-variant-numeric: tabular-nums; white-space: nowrap; color: #17203a; }
+  .pdf-linha .pdf-sub { display: block; font-size: 8.3pt; color: #7a8499; margin-top: 1px; }
+  .pdf-linha.emprestimo strong { color: #3748ad; }
+  .pdf-pessoa.tami .pdf-linha.emprestimo strong { color: #93224d; }
+  .pdf-falta-liquida { margin-top: 10px; border-radius: 10px; padding: 10px 13px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .pdf-pessoa.vanny .pdf-falta-liquida { background: #eef0fc; }
+  .pdf-pessoa.tami .pdf-falta-liquida { background: #fbeef3; }
+  .pdf-falta-liquida .lbl { font-size: 9pt; font-weight: 700; color: #46506a; line-height: 1.35; }
+  .pdf-falta-liquida .val { font-size: 16pt; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pdf-pessoa.vanny .pdf-falta-liquida .val { color: #3748ad; }
+  .pdf-pessoa.tami .pdf-falta-liquida .val { color: #93224d; }
+
+  /* Avatares no documento */
+  #print-section .avatar-foto { border-radius: 50%; object-fit: cover; flex: none;
+    display: inline-block; vertical-align: middle; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #dde3ea; }
+  #print-section .avatar-inicial { border-radius: 50%; flex: none; display: inline-flex;
+    align-items: center; justify-content: center; color: #fff; font-weight: 800;
+    vertical-align: middle; }
+  #print-section .avatar-inicial.vanny { background: #4456c8; }
+  #print-section .avatar-inicial.tami { background: #b02a5e; }
+  #print-section .avatar-duplo { position: relative; display: inline-block; vertical-align: middle; flex: none; }
+  #print-section .avatar-foto-wrap { position: absolute; top: 0; line-height: 0; }
+  #print-section .pessoa-avatar { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; }
+
+  /* Faixa do acerto */
+  .pdf-acerto { background: #141d38; color: #fff; border-radius: 13px; padding: 13px 17px;
+    margin-bottom: 16px; break-inside: avoid; }
+  .pdf-acerto .lbl { font-size: 8.5pt; font-weight: 700; letter-spacing: .13em;
+    text-transform: uppercase; color: #aab6e8; margin-bottom: 4px; }
+  .pdf-acerto .frase { font-size: 15.5pt; font-weight: 800; line-height: 1.3; }
+  .pdf-acerto .frase .valor { color: #ffd166; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pdf-acerto .detalhe { margin-top: 6px; font-size: 9.3pt; color: #c6cdea; line-height: 1.5; }
+
+  /* Seções e tabelas */
+  .pdf-secao { margin-bottom: 16px; }
+  .pdf-secao-titulo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    margin: 0 0 9px; padding-bottom: 6px; border-bottom: 2px solid #e2e7f0; break-after: avoid; }
+  .pdf-secao-titulo h2 { margin: 0; font-size: 12.5pt; color: #141d38; }
+  .pdf-secao-titulo span { font-size: 8.8pt; color: #7a8499; text-align: right; }
+  .pdf-table { width: 100%; border-collapse: collapse; font-size: 9.8pt; }
+  .pdf-table thead { display: table-header-group; }
+  .pdf-table tfoot { display: table-row-group; }
+  .pdf-table tr { break-inside: avoid; }
+  .pdf-table th { background: #eef1f7; color: #46506a; font-size: 8.3pt; font-weight: 700;
+    letter-spacing: .05em; text-transform: uppercase; text-align: left; padding: 7px 9px;
+    border-bottom: 1.5px solid #c8d1dc; }
+  .pdf-table td { padding: 5.5px 9px; border-bottom: 1px solid #e6eaf1; vertical-align: middle; }
+  .pdf-table tbody tr:nth-child(even) td { background: #f8fafc; }
+  .pdf-table .dir, .pdf-table th.dir { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pdf-table .centro, .pdf-table th.centro { text-align: center; white-space: nowrap; }
+  .pdf-table tfoot td { background: #eef1f7 !important; font-weight: 800; color: #141d38;
+    border-top: 1.5px solid #c8d1dc; border-bottom: 0; }
+  .pdf-table .vazio { text-align: center; color: #7a8499; padding: 14px 9px; }
+  .pdf-badge { display: inline-block; padding: 2px 8px; border-radius: 99px;
+    font-size: 8.3pt; font-weight: 700; white-space: nowrap; }
+  .pdf-badge.pago { background: #e2f3e8; color: #166534; }
+  .pdf-badge.parcial { background: #fdf0d5; color: #92580a; }
+  .pdf-badge.pendente { background: #e8ebfb; color: #3748ad; }
+  .pdf-badge.vencido { background: #fde4e4; color: #b42318; }
+  .pdf-nota { font-size: 9pt; color: #5b657d; line-height: 1.55; margin: 8px 0 0; }
+  .pdf-terceiros { border: 1px dashed #c8d1dc; border-radius: 10px; padding: 10px 13px;
+    font-size: 9.5pt; color: #46506a; margin-bottom: 20px; break-inside: avoid; background: #fbfcfe; }
+
+  /* Balanço */
+  .pdf-balanco { border: 1px solid #dde3ea; border-radius: 13px; padding: 6px 16px 12px;
+    break-inside: avoid; }
+  .pdf-balanco .pdf-linha:last-of-type { border-bottom: 0; }
+  .pdf-balanco-total { display: flex; justify-content: space-between; align-items: center;
+    border-top: 2px solid #141d38; margin-top: 8px; padding-top: 10px;
+    font-size: 12pt; font-weight: 800; color: #141d38; }
+  .pdf-balanco-total .val { font-variant-numeric: tabular-nums; }
+  .pdf-balanco-total .val.positivo { color: #166534; }
+  .pdf-balanco-total .val.negativo { color: #b42318; }
+
+  .pdf-assinatura { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 44px;
+    break-inside: avoid; }
+  .pdf-assinatura div { border-top: 1px solid #9aa5ba; padding-top: 6px; text-align: center;
+    font-size: 9.5pt; color: #5b657d; }
+  .pdf-rodape-doc { margin-top: 22px; text-align: center; font-size: 8.5pt; color: #98a2b8; }
 }
 </style>
 </head>
@@ -1021,6 +1212,7 @@ html,body{overflow-x:hidden}
           <button class="tab" data-tab="lancamentos"><i class="ph ph-list-bullets"></i> Lançamentos</button>
           <button class="tab" data-tab="fixas"><i class="ph ph-house-line"></i> Contas e Cartões</button>
           <button class="tab" data-tab="relatorio"><i class="ph ph-chart-bar"></i> Relatório</button>
+          <button class="tab" data-tab="checklist"><i class="ph ph-list-checks"></i> Checklist do mês</button>
           <button class="tab" data-tab="cartoes"><i class="ph ph-credit-card"></i> Cartões</button>
           <button class="tab" data-tab="terceiros"><i class="ph ph-users-three"></i> Cartão de terceiros</button>
           <button class="tab" data-tab="receitas"><i class="ph ph-money"></i> Receitas</button>
@@ -1242,7 +1434,8 @@ html,body{overflow-x:hidden}
             <button type="button" class="ghost" onclick="focarNovoEmprestimo()"><i class="ph ph-hand-coins"></i> Registrar empréstimo</button>
             <button type="button" class="ghost" id="relBtnDevolucao" onclick="registrarDevolucaoRelatorio()"><i class="ph ph-arrow-u-down-left"></i> Registrar devolução</button>
             <button type="button" class="ghost" onclick="gerarRelatorio()"><i class="ph ph-printer"></i> Imprimir / PDF</button>
-            <button type="button" class="ghost" onclick="copiarResumo()"><i class="ph ph-whatsapp-logo"></i> WhatsApp</button>
+            <button type="button" class="ghost" onclick="enviarRelatorioImagem()"><i class="ph ph-image"></i> Enviar imagem</button>
+            <button type="button" class="ghost" onclick="enviarRelatorioTexto()"><i class="ph ph-whatsapp-logo"></i> Enviar texto</button>
           </div>
         </div>
         <div class="pago-grid">
@@ -1285,6 +1478,30 @@ html,body{overflow-x:hidden}
           <tbody id="relDetalhesBody"></tbody>
         </table></div>
       </div>
+    </section>
+
+    <!-- CHECKLIST DO MÊS (ao vivo) -->
+    <section class="panel" id="panel-checklist">
+      <div class="page-head">
+        <div><h1 id="checklistTituloMes">Checklist do mês</h1>
+        <p>As contas do mês marcadas conforme o pagamento no sistema. Copie o link ao vivo uma vez, fixe no grupo “Contas casa” e nunca mais copie a lista: pagou aqui, atualiza para as duas.</p></div>
+      </div>
+      <div class="chk-hero" id="checklistResumo"></div>
+      <div class="chk-toolbar">
+        <div class="segmented" role="group" aria-label="Filtrar checklist">
+          <button type="button" id="chkFiltroTodas" onclick="setFiltroChecklist('todas')" aria-pressed="true">Todas</button>
+          <button type="button" id="chkFiltroPendentes" onclick="setFiltroChecklist('pendentes')" aria-pressed="false">Pendentes</button>
+          <button type="button" id="chkFiltroPagas" onclick="setFiltroChecklist('pagas')" aria-pressed="false">Pagas</button>
+        </div>
+        <div class="chk-acoes">
+          <button type="button" class="ghost btn-whats" onclick="compartilharChecklistWhatsApp()"><i class="ph ph-whatsapp-logo"></i> Compartilhar no WhatsApp</button>
+          <button type="button" class="ghost" onclick="enviarRelatorioImagem()"><i class="ph ph-image"></i> Enviar imagem</button>
+          <button type="button" class="ghost" onclick="copiarChecklistTexto()"><i class="ph ph-copy"></i> Copiar texto</button>
+          <button type="button" class="ghost" onclick="copiarLinkChecklist()"><i class="ph ph-link"></i> Copiar link ao vivo</button>
+        </div>
+      </div>
+      <div class="chk-lista" id="checklistLista"></div>
+      <p class="chk-nota"><i class="ph ph-lock-key"></i> O link ao vivo pede login da conta de vocês — ninguém de fora vê os valores. Ele sempre abre o mês atual, então o mesmo link fixado serve todo mês. Marcar uma conta aqui abre o mesmo pagamento de Contas e Cartões (quem pagou, valor e data); desmarcar pede confirmação.</p>
     </section>
 
     <!-- CONTAS DA CASA E CARTOES -->
@@ -1342,7 +1559,7 @@ html,body{overflow-x:hidden}
           <div class="pago-card"><span class="lbl">Total pago</span><span class="val pos" id="pagoTotal">R$ 0,00</span></div>
           <div class="pago-card"><span class="lbl">Falta pagar</span><span class="val neg" id="pagoFalta">R$ 0,00</span></div>
         </div>
-        <div class="acerto-box"><i class="ph-fill ph-handshake"></i><div id="acertoFixasTxt">Acerto 50/50 do que já foi pago: equilibrado.</div></div>
+        <div class="acerto-box"><i class="ph-fill ph-handshake"></i><div id="acertoFixasTxt">Sem transferência entre vocês: cada uma só paga a sua falta nas contas que restam.</div></div>
         <div class="provisao-box" id="provisaoAnualBox" style="display:none"></div>
       </div>
       <div class="card">
@@ -1726,6 +1943,7 @@ html,body{overflow-x:hidden}
   <div class="folha-mais-card" role="dialog" aria-label="Mais páginas">
     <h3>Mais páginas</h3>
     <div class="folha-grade">
+      <button type="button" onclick="irParaAbaFolha('checklist')"><i class="ph ph-list-checks"></i>Checklist do mês</button>
       <button type="button" onclick="irParaAbaFolha('lancamentos')"><i class="ph ph-list-bullets"></i>Lançamentos</button>
       <button type="button" onclick="irParaAbaFolha('cartoes')"><i class="ph ph-credit-card"></i>Cartões</button>
       <button type="button" onclick="irParaAbaFolha('terceiros')"><i class="ph ph-users-three"></i>Cartão de terceiros</button>
@@ -2345,18 +2563,17 @@ function relatorioPagos(mes){
   rel.efetivoVanny = efetivoVanny; rel.efetivoTami = efetivoTami;
   const diff = efetivoVanny - efetivoTami;
   rel.acertoValor = Math.abs(diff)/2;
-  rel.acertoTxt = Math.abs(diff) <= 0.01
-    ? 'Acerto 50/50 do que já foi pago: equilibrado, ninguém deve nada.'
-    : (diff > 0
-        ? `Acerto 50/50 do que já foi pago: a Tami transfere ${fmt(rel.acertoValor)} para a Vanny.`
-        : `Acerto 50/50 do que já foi pago: a Vanny transfere ${fmt(rel.acertoValor)} para a Tami.`);
+  const metadePagos = rel.previsto / 2;
+  rel.acertoTxt = 'Sem transferência entre vocês: o que cada uma já pagou já está descontado — ' +
+    `${nomeExibido('Vanny')} ainda precisa pagar ${fmt(Math.max(0, metadePagos - efetivoVanny))} ` +
+    `e ${nomeExibido('Tami')} ${fmt(Math.max(0, metadePagos - efetivoTami))} nas contas que restam.`;
   return rel;
 }
 // ===== Relatório do casal + empréstimos =====
 // Empréstimo em aberto = valor - devolvido. Quitado não abate.
 // liquidoEmprestimo > 0 significa: a Tami deve esse valor à Vanny.
-// Acerto líquido (Tami -> Vanny) = metade da diferença do efetivo pago nas
-// contas + liquidoEmprestimo. Assim o empréstimo abate sem dupla contagem.
+// O empréstimo abate/soma na falta líquida de cada uma, sem dupla
+// contagem e sem transferência entre elas: cada uma paga a sua falta.
 function emprestimoAberto(e){ return Math.max(0, (e.valor||0) - (e.devolvido||0)); }
 function emprestimosDoMes(mes){
   const fimMes = mes + '-31';
@@ -2383,16 +2600,17 @@ function relatorioCasal(mes){
   const faltaLiquidaTami = faltaTami + tamiRecebeu - tamiEmprestou;
   const acertoContas = (rel.efetivoVanny - rel.efetivoTami) / 2;
   const acertoLiquido = acertoContas + liquido;
-  const txtTransferencia = (valor, rotulo) => Math.abs(valor) <= 0.01
-    ? `${rotulo}: equilibrado, ninguém transfere nada.`
-    : (valor > 0 ? `${rotulo}: a Tami transfere ${fmt(Math.abs(valor))} para a Vanny.`
-                 : `${rotulo}: a Vanny transfere ${fmt(Math.abs(valor))} para a Tami.`);
+  const rotuloFalta = valor => valor < -0.005 ? `saldo a favor de ${fmt(-valor)}` : `falta ${fmt(Math.max(0, valor))}`;
   return { ...rel, metade, faltaVanny, faltaTami, faltaLiquidaVanny, faltaLiquidaTami,
     emprestimos: emps, liquidoEmprestimo: liquido,
     vannyRecebeu, vannyEmprestou, tamiRecebeu, tamiEmprestou,
     acertoContas, acertoLiquido,
-    acertoContasTxt: txtTransferencia(acertoContas, 'Acerto só das contas já pagas'),
-    acertoLiquidoTxt: txtTransferencia(acertoLiquido, 'Acerto final (contas + empréstimos em aberto)') };
+    acertoContasTxt: `Sem transferência entre vocês: o que cada uma já pagou já está descontado — ` +
+      `${nomeExibido('Vanny')}: ${rotuloFalta(faltaVanny)} · ${nomeExibido('Tami')}: ${rotuloFalta(faltaTami)} nas contas que restam.`,
+    acertoLiquidoTxt: `Sem transferência entre vocês: o que cada uma já pagou e o empréstimo já estão descontados — ` +
+      `falta líquida da ${nomeExibido('Vanny')}: ${fmt(Math.max(0, faltaLiquidaVanny))} · ` +
+      `falta líquida da ${nomeExibido('Tami')}: ${fmt(Math.max(0, faltaLiquidaTami))}. ` +
+      'Cada uma só precisa pagar a sua falta líquida nas contas que restam.' };
 }
 function direcaoEmprestimoPadrao(){
   try {
@@ -3148,6 +3366,7 @@ auth.onAuthStateChanged(user => {
     $('login-screen').style.display = 'none';
     $('app-screen').style.display = 'block';
     if(document.body && document.body.classList) document.body.classList.add('logado');
+    aplicarRotaHash();
     loadStateFromFirebase();
   } else {
     currentUser = null;
@@ -4816,195 +5035,855 @@ function delMeta(id){
   });
 }
 
-function copiarResumo() {
+// Próximas contas ainda em aberto no mês (para WhatsApp e PDF),
+// na ordem do vencimento, com o restante de cada uma.
+function proximasContasRelatorio(mes, m, limite){
+  const hoje = new Date(new Date().toDateString());
+  return fixasDoMes(mes, m)
+    .map(f => ({ nome: f.nome, tipo: f.tipo, venc: vencimentoFixa(f, mes, m),
+      restante: restanteFixa(f, mes, m), frequencia: labelFrequencia(f, mes) }))
+    .filter(c => c.restante > 0.005)
+    .sort((a, b) => a.venc.localeCompare(b.venc))
+    .slice(0, limite || 4)
+    .map(c => ({ ...c, vencida: new Date(c.venc + 'T12:00:00') < hoje }));
+}
+function explicacaoSemTransferencia(comEmprestimo){
+  return comEmprestimo
+    ? 'Sem transferência entre vocês: o que cada uma já pagou e o empréstimo já estão descontados — cada uma só precisa pagar a sua falta líquida nas contas que restam.'
+    : 'Sem transferência entre vocês: o que cada uma já pagou já está descontado — cada uma só precisa pagar a sua falta nas contas que restam.';
+}
+
+// ============================================================
+// Checklist do mês + compartilhamento (WhatsApp texto/imagem)
+// O checklist lê o mesmo state sincronizado (Firebase): pagou em
+// qualquer aparelho, a lista atualiza para as duas. O link com
+// #checklist é estável mês a mês e só abre depois do login —
+// nenhum valor aparece sem entrar na conta.
+// ============================================================
+let filtroChecklist = 'todas';
+function setFiltroChecklist(filtro){
+  filtroChecklist = ['pendentes','pagas'].includes(filtro) ? filtro : 'todas';
+  renderChecklist($('mes').value);
+}
+function dadosChecklist(mes, hojeISO){
+  const m = getMes(mes);
+  const hoje = hojeISO || ymd(new Date());
+  const itens = fixasDoMes(mes, m).map(f => {
+    const previsto = getValorFixa(f, m, mes);
+    const pago = totalPagoFixa(m, f.id);
+    const restante = Math.max(0, previsto - pago);
+    const venc = vencimentoFixa(f, mes, m);
+    const status = statusFixa(f, mes, m, hoje);
+    return {
+      id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', venc, previsto, pago, restante,
+      status, pagamentos: getPagamentos(m, f.id),
+      frequencia: labelFrequencia(f, mes),
+      adiada: !!(m.adiadas && m.adiadas[f.id]),
+      pulada: !!(m.puladas && m.puladas[f.id]),
+      diasAtraso: status === 'vencida'
+        ? Math.max(0, Math.round((new Date(hoje + 'T12:00:00') - new Date(venc + 'T12:00:00')) / 86400000)) : 0
+    };
+  }).sort((a, b) => {
+    const grupo = x => x.status === 'vencida' ? 0 : x.status === 'paga' ? 2 : 1;
+    return grupo(a) - grupo(b) || a.venc.localeCompare(b.venc) || a.nome.localeCompare(b.nome);
+  });
+  const pagas = itens.filter(i => i.status === 'paga').length;
+  const previsto = itens.reduce((s, i) => s + i.previsto, 0);
+  const pago = itens.reduce((s, i) => s + i.pago, 0);
+  const falta = itens.reduce((s, i) => s + i.restante, 0);
+  return {
+    mes, itens, total: itens.length, pagas, pendentes: itens.length - pagas,
+    pctContas: itens.length ? Math.round(pagas / itens.length * 100) : 0,
+    previsto, pago, falta,
+    pctValor: previsto > 0 ? Math.min(100, Math.round(pago / previsto * 100)) : 0
+  };
+}
+function renderChecklist(mes){
+  const listaEl = $('checklistLista');
+  if(!listaEl) return;
+  const dados = dadosChecklist(mes);
+  [['chkFiltroTodas','todas'],['chkFiltroPendentes','pendentes'],['chkFiltroPagas','pagas']]
+    .forEach(([id, valor]) => marcarSegmentado(id, filtroChecklist === valor));
+  if($('checklistTituloMes')) $('checklistTituloMes').textContent = 'Checklist de ' + mesPorExtenso(mes);
+  if($('checklistResumo')){
+    $('checklistResumo').innerHTML = `
+      <div class="chk-hero-topo">
+        <div class="chk-avatares">${avatarHTML('Casal', 46)}
+          <div><strong>${escHtml(nomeExibido('Vanny'))} &amp; ${escHtml(nomeExibido('Tami'))}</strong>
+          <span>Contas da casa · atualiza sozinho para as duas</span></div>
+        </div>
+        <span class="chk-selo-ao-vivo"><span class="chk-ponto"></span> Ao vivo</span>
+      </div>
+      <div class="chk-hero-numeros">
+        <div class="chk-anel" style="--pct:${dados.pctContas}" role="img"
+          aria-label="${dados.pctContas}% das contas pagas"><strong>${dados.pctContas}%</strong>
+          <span>${dados.pagas} de ${dados.total} contas pagas</span></div>
+        <div class="chk-hero-valores">
+          <span class="lbl">Falta pagar</span>
+          <strong>${fmt(dados.falta)}</strong>
+          <span>${dados.pendentes === 0 ? 'tudo pago neste mês 🎉'
+            : dados.pendentes + (dados.pendentes === 1 ? ' conta pendente' : ' contas pendentes') + ' em ' + mesPorExtenso(mes)}</span>
+          <span>Já pago: ${fmt(dados.pago)} de ${fmt(dados.previsto)} (${dados.pctValor}%)</span>
+        </div>
+      </div>
+      <div class="chk-barra" aria-hidden="true"><div style="width:${dados.pctValor}%"></div></div>`;
+  }
+  const visiveis = dados.itens.filter(i =>
+    filtroChecklist === 'todas' ? true
+    : filtroChecklist === 'pagas' ? i.status === 'paga'
+    : i.status !== 'paga');
+  if(!visiveis.length){
+    listaEl.innerHTML = `<p class="empty">${dados.total
+      ? 'Nenhuma conta neste filtro em ' + mesPorExtenso(mes) + '.'
+      : 'Nenhuma conta ou cartão em ' + mesPorExtenso(mes) + '.'}</p>`;
+    return;
+  }
+  listaEl.innerHTML = visiveis.map(i => {
+    const paga = i.status === 'paga';
+    const parcial = i.pago > 0.005 && !paga;
+    const quemPagou = i.pagamentos.length
+      ? i.pagamentos.map(pg => `${avatarHTML(pg.quem, 20)} ${escHtml(pg.quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(pg.quem))} ${fmt(pg.valor)}${pg.data ? ' · ' + dataBR(pg.data) : ''}`).join('<br>')
+      : '';
+    let selo;
+    if(paga) selo = '<span class="badge pago">✓ Paga</span>';
+    else if(i.status === 'vencida') selo = `<span class="badge vencido">Vencida há ${i.diasAtraso} dia(s)${parcial ? ' · parcial' : ''}</span>`;
+    else if(parcial) selo = `<span class="badge parcial">Parcial · falta ${fmt(i.restante)}</span>`;
+    else if(i.adiada) selo = '<span class="badge pendente">Rolada</span>';
+    else if(i.pulada) selo = '<span class="badge pendente">Pulada</span>';
+    else selo = '<span class="badge pendente">Pendente</span>';
+    const pctPago = i.previsto > 0 ? Math.min(100, i.pago / i.previsto * 100) : 0;
+    return `<div class="chk-row ${paga ? 'paga' : ''} ${i.status === 'vencida' ? 'vencida' : ''}">
+      <button type="button" class="chk-box ${paga ? 'marcada' : parcial ? 'parcial' : ''}"
+        role="checkbox" aria-checked="${paga ? 'true' : parcial ? 'mixed' : 'false'}"
+        aria-label="${paga ? 'Desmarcar' : 'Marcar como paga'}: ${escHtml(i.nome)}"
+        title="${paga ? 'Desmarcar pagamento' : parcial ? 'Pagar o restante' : 'Marcar como paga'}"
+        onclick="alternarChecklist('${i.id}')">${paga ? '✓' : parcial ? '−' : ''}</button>
+      <div class="chk-main">
+        <div class="chk-nome"><span>${escHtml(i.nome)}</span>
+          <span class="badge ${i.tipo === 'Cartão' ? 'tipo-cartao' : 'tipo-conta'}">${escHtml(i.tipo)}</span>
+          ${i.frequencia ? `<span class="badge frequencia">${escHtml(i.frequencia)}</span>` : ''}${selo}
+        </div>
+        <div class="chk-meta"><span>Vence <b>${dataBR(i.venc)}</b></span>
+          ${quemPagou ? `<span class="chk-quem">${quemPagou}</span>` : '<span>nada pago ainda</span>'}
+        </div>
+        ${i.pago > 0.005 ? `<div class="conta-progresso"><div style="width:${pctPago}%"></div></div>` : ''}
+      </div>
+      <div class="chk-valores">
+        <div class="chk-valor">${fmt(paga ? i.pago : i.restante)}</div>
+        <div class="chk-detalhe">${paga ? 'pago' : parcial ? `falta de ${fmt(i.previsto)}` : 'a pagar'}</div>
+        ${i.pagamentos.length && !paga ? `<button type="button" class="icon-btn" title="Desfazer último pagamento"
+          aria-label="Desfazer último pagamento de ${escHtml(i.nome)}"
+          onclick="desfazerPgto('${i.id}')"><i class="ph ph-arrow-counter-clockwise"></i></button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+// Marcar reaproveita o modal de pagamento (quem pagou/valor/data).
+// Desmarcar pede confirmação no modal próprio e remove os pagamentos
+// do mês; pagamento parcial marcado de novo paga só o restante.
+function alternarChecklist(id){
   const mes = $('mes').value;
   const m = getMes(mes);
-  const recTotal = receitasDoMes(mes).total;
-  
+  const f = state.fixas.find(x => String(x.id) === String(id));
+  if(!f) return;
+  const status = statusFixa(f, mes, m);
+  if(status !== 'paga'){
+    if((m.adiadas && m.adiadas[id]) || (m.puladas && m.puladas[id])){
+      toast(`"${f.nome}" está ${m.puladas && m.puladas[id] ? 'pulada' : 'rolada'} neste mês. Ajuste em Contas e Cartões para pagar.`, 'erro');
+      return;
+    }
+    abrirModalPgto(id);
+    return;
+  }
+  const pagamentos = getPagamentos(m, id).slice();
+  const total = pagamentos.reduce((s, p) => s + (p.valor || 0), 0);
+  confirmarAcao({
+    titulo: 'Desmarcar conta paga?',
+    mensagem: pagamentos.length === 1
+      ? `Remover o pagamento de ${fmt(total)} em "${f.nome}"? Ela volta a ficar pendente em ${mesPorExtenso(mes)}.`
+      : `Remover os ${pagamentos.length} pagamentos de "${f.nome}" (${fmt(total)} no total)? Ela volta a ficar pendente em ${mesPorExtenso(mes)}.`,
+    textoConfirmar: 'Desmarcar pagamento',
+    toastSucesso: `"${f.nome}" desmarcada.`,
+    onConfirm: () => { gravarPagamentos(m, f, mes, []); save(); return true; }
+  });
+}
+function linkChecklist(){
+  const href = (typeof location !== 'undefined' && location.href) ? String(location.href) : '';
+  return href.split('#')[0] + '#checklist';
+}
+async function copiarTextoArea(texto, mensagem){
+  try {
+    await navigator.clipboard.writeText(texto);
+    toast(mensagem || 'Copiado! Agora é só colar onde quiser.', 'sucesso');
+    return true;
+  } catch(e) {
+    toast('Não consegui copiar automaticamente neste navegador.', 'erro');
+    return false;
+  }
+}
+// Compartilha pelo menu do aparelho quando existe; senão copia.
+// Cancelar o menu não é erro e não copia nada por trás.
+async function compartilharTexto(texto, titulo){
+  if(typeof navigator !== 'undefined' && navigator.share){
+    try { await navigator.share({ title: titulo || 'Finanças Vanny & Tami', text: texto }); return 'compartilhado'; }
+    catch(e){ if(e && e.name === 'AbortError') return 'cancelado'; }
+  }
+  return (await copiarTextoArea(texto, 'Texto copiado! Agora é só colar no WhatsApp.')) ? 'copiado' : 'erro';
+}
+function textoChecklist(mes){
+  const dados = dadosChecklist(mes);
+  const linhas = [
+    `✅ *Checklist de ${mesPorExtenso(mes)} — Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}*`,
+    `*${dados.pagas} de ${dados.total} contas pagas* (${dados.pctContas}%) · falta pagar *${fmt(dados.falta)}*`,
+    ''
+  ];
+  const LIMITE = 30;
+  dados.itens.slice(0, LIMITE).forEach(i => {
+    if(i.status === 'paga'){
+      const quem = i.pagamentos.length === 1
+        ? ` (${i.pagamentos[0].quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(i.pagamentos[0].quem)})` : '';
+      linhas.push(`✅ ${i.nome} — ${fmt(i.pago)}${quem}`);
+    } else if(i.pago > 0.005){
+      linhas.push(`⏳ ${i.nome} — falta ${fmt(i.restante)} de ${fmt(i.previsto)} · vence ${dataBR(i.venc)}`);
+    } else {
+      linhas.push(`${i.status === 'vencida' ? '🔴' : '⏳'} ${i.nome} — ${fmt(i.restante)} · vence ${dataBR(i.venc)}${i.status === 'vencida' ? ' (vencida)' : ''}`);
+    }
+  });
+  if(dados.itens.length > LIMITE) linhas.push(`… e mais ${dados.itens.length - LIMITE} conta(s) no checklist ao vivo.`);
+  linhas.push('', `🔗 Checklist ao vivo (atualiza sozinho, pede login): ${linkChecklist()}`);
+  return linhas.join('\n');
+}
+function copiarChecklistTexto(){
+  return copiarTextoArea(textoChecklist($('mes').value), 'Checklist copiado! Agora é só colar no grupo.');
+}
+function compartilharChecklistWhatsApp(){
+  return compartilharTexto(textoChecklist($('mes').value), 'Checklist do mês');
+}
+function copiarLinkChecklist(){
+  return copiarTextoArea(linkChecklist(),
+    'Link ao vivo copiado! Cole uma vez no grupo e fixe a mensagem — ele sempre abre o mês atual.');
+}
+
+function textoRelatorioWhatsApp(mes) {
+  mes = mes || $('mes').value;
+  const m = getMes(mes);
+  const rel = relatorioCasal(mes);
+  const modo = modoRelatorio(rel);
+  const comEmprestimo = modo === 'com';
+  const temEmprestimo = Math.abs(rel.liquidoEmprestimo) > 0.01;
+  const rec = receitasDoMes(mes);
   const gastoCasa = somaComputavel(m.outros) + fixasDoMes(mes, m).reduce((s,f)=>s+getValorFixa(f, m),0);
   const gastoVanny = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Vanny'));
   const gastoTami = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Tami'));
-  const relPagos = relatorioCasal(mes);
-  const terWhats = resumoTerceiros(mes);
-  const saldo = recTotal - (gastoCasa + gastoVanny + gastoTami);
+  const saldo = rec.total - (gastoCasa + gastoVanny + gastoTami);
+  const ter = resumoTerceiros(mes);
+  const proximas = proximasContasRelatorio(mes, m, 3);
+  const pctPago = rel.previsto > 0 ? Math.round(rel.total / rel.previsto * 100) : 0;
+  const mesNome = mesPorExtenso(mes);
+  const SEP = '━━━━━━━━━━━━━━━';
 
-  const texto = `*Resumo Financeiro - ${mes.split('-').reverse().join('/')}*\n\n` +
-                `💰 *Receita:* ${fmt(recTotal)}\n` +
-                `🏠 *Contas + Cartões:* ${fmt(gastoCasa)}\n` +
-                `💅 *Gastos Vanny:* ${fmt(gastoVanny)}\n` +
-                `🌸 *Gastos Tami:* ${fmt(gastoTami)}\n\n` +
-                `✅ *Já pago nas contas/cartões:* ${fmt(relPagos.total)}\n` +
-                `   • Pago pela Vanny: ${fmt(relPagos.vanny)}\n` +
-                `   • Pago pela Tami: ${fmt(relPagos.tami)}\n` +
-                `   • Pago pelo Casal: ${fmt(relPagos.casal)}\n` +
-                `   • Falta pagar: ${fmt(relPagos.falta)} (Vanny: ${fmt(Math.max(0, relPagos.faltaVanny))} · Tami: ${fmt(Math.max(0, relPagos.faltaTami))})\n` +
-                (Math.abs(relPagos.liquidoEmprestimo) > 0.01 ? `   • Empréstimo em aberto entre vocês: ${fmt(Math.abs(relPagos.liquidoEmprestimo))}\n` +
-                `   • Falta líquida já contando o empréstimo: Vanny ${fmt(Math.max(0, relPagos.faltaLiquidaVanny))} · Tami ${fmt(Math.max(0, relPagos.faltaLiquidaTami))}\n` : '') +
-                `🤝 ${relPagos.acertoLiquidoTxt}\n` +
-                (terWhats.doMes > 0 ? `💳 Cartão de terceiros neste mês: ${fmt(terWhats.doMes)} a pagar ao(s) dono(s)\n` : '') +
-                `\n` +
-                `*Saldo em Conta:* ${fmt(saldo)}`;
+  const blocoPessoa = (emoji, pessoa, pago, falta, faltaLiquida, recebeu, emprestou) => {
+    const linhas = [
+      `${emoji} *${nomeExibido(pessoa).toUpperCase()}*`,
+      `• Metade das contas: ${fmt(rel.metade)}`,
+      `• Pago pela ${nomeExibido(pessoa)}: ${fmt(pago)}`,
+      `• Metade do casal junto: ${fmt(rel.casal/2)}`,
+      falta >= 0
+        ? `• Falta nas contas: ${fmt(falta)}`
+        : `• Pagou a mais nas contas: ${fmt(-falta)}`
+    ];
+    if(comEmprestimo && (recebeu > 0.005 || emprestou > 0.005)){
+      if(emprestou > 0.005) linhas.push(`• (-) Empréstimo a receber: ${fmt(emprestou)}`);
+      if(recebeu > 0.005) linhas.push(`• (+) Empréstimo a devolver: ${fmt(recebeu)}`);
+      linhas.push(faltaLiquida >= 0
+        ? `➡️ *Falta líquida já contando o empréstimo: ${fmt(faltaLiquida)}*`
+        : `➡️ *Saldo a favor já contando o empréstimo: ${fmt(-faltaLiquida)}*`);
+    }
+    return linhas.join('\n');
+  };
 
+  const partes = [
+    `💜 *Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}*`,
+    `*Relatório do casal — ${mesNome}*` + (comEmprestimo && temEmprestimo ? '\n_(contas + empréstimo)_' : '\n_(só contas)_'),
+    SEP,
+    `📋 *RESUMO DO MÊS*`,
+    `• Total previsto: *${fmt(rel.previsto)}*`,
+    `• Já pago: *${fmt(rel.total)}* (${pctPago}% do total)`,
+    `   Pago pela ${nomeExibido('Vanny')}: ${fmt(rel.vanny)}`,
+    `   Pago pela ${nomeExibido('Tami')}: ${fmt(rel.tami)}`,
+    `   Pago pelo Casal: ${fmt(rel.casal)}`,
+    `• Falta pagar: *${fmt(rel.falta)}*`,
+    SEP,
+    blocoPessoa('🔵', 'Vanny', rel.vanny, rel.faltaVanny, rel.faltaLiquidaVanny, rel.vannyRecebeu, rel.vannyEmprestou),
+    '',
+    blocoPessoa('🌸', 'Tami', rel.tami, rel.faltaTami, rel.faltaLiquidaTami, rel.tamiRecebeu, rel.tamiEmprestou),
+    SEP
+  ];
+
+  if(comEmprestimo && temEmprestimo){
+    partes.push(
+      `🤝 *SEM TRANSFERÊNCIA ENTRE VOCÊS*`,
+      `🔵 Falta líquida da ${nomeExibido('Vanny')}: *${fmt(Math.max(0, rel.faltaLiquidaVanny))}*`,
+      `🌸 Falta líquida da ${nomeExibido('Tami')}: *${fmt(Math.max(0, rel.faltaLiquidaTami))}*`,
+      `_${explicacaoSemTransferencia(true)}_`
+    );
+  } else {
+    partes.push(
+      `🤝 *SEM TRANSFERÊNCIA ENTRE VOCÊS*`,
+      `🔵 Falta da ${nomeExibido('Vanny')} nas contas: *${fmt(Math.max(0, rel.faltaVanny))}*`,
+      `🌸 Falta da ${nomeExibido('Tami')} nas contas: *${fmt(Math.max(0, rel.faltaTami))}*`,
+      `_${explicacaoSemTransferencia(false)}_`
+    );
+    if(temEmprestimo) partes.push(`_(empréstimo em aberto de ${fmt(Math.abs(rel.liquidoEmprestimo))} fora desta visão — toque em “Contas + empréstimo” para ver a falta líquida)_`);
+  }
+
+  const checklist = dadosChecklist(mes);
+  const pagasChk = checklist.itens.filter(i => i.status === 'paga');
+  const pendentesChk = checklist.itens.filter(i => i.status !== 'paga');
+  const LIMITE_CHK = 10;
+  partes.push(SEP, `✅ *CHECKLIST — ${checklist.pagas} de ${checklist.total} pagas*`);
+  pagasChk.slice(0, LIMITE_CHK).forEach(i => partes.push(`✅ ${i.nome} — ${fmt(i.pago)}`));
+  if(pagasChk.length > LIMITE_CHK) partes.push(`✅ … e mais ${pagasChk.length - LIMITE_CHK} paga(s)`);
+  pendentesChk.slice(0, LIMITE_CHK).forEach(i => {
+    partes.push(i.pago > 0.005
+      ? `⏳ ${i.nome} — falta ${fmt(i.restante)} de ${fmt(i.previsto)} · vence ${dataBR(i.venc)}`
+      : `${i.status === 'vencida' ? '🔴' : '⏳'} ${i.nome} — ${fmt(i.restante)} · vence ${dataBR(i.venc)}${i.status === 'vencida' ? ' (vencida)' : ''}`);
+  });
+  if(pendentesChk.length > LIMITE_CHK) partes.push(`⏳ … e mais ${pendentesChk.length - LIMITE_CHK} pendente(s)`);
+
+  if(proximas.length){
+    partes.push(SEP, `⏰ *PRÓXIMAS CONTAS A VENCER*`);
+    proximas.forEach(c => {
+      partes.push(`${c.vencida ? '🔴' : '🗓️'} ${dataBR(c.venc)} · ${c.nome} — *${fmt(c.restante)}*${c.vencida ? ' (vencida)' : ''}`);
+    });
+  }
+
+  partes.push(
+    SEP,
+    `💰 *Receitas do mês:* ${fmt(rec.total)}`,
+    `🏠 *Contas + cartões:* ${fmt(gastoCasa)}`
+  );
+  if(gastoVanny > 0 || gastoTami > 0){
+    partes.push(`🛍️ *Gastos pessoais:* ${nomeExibido('Vanny')} ${fmt(gastoVanny)} · ${nomeExibido('Tami')} ${fmt(gastoTami)}`);
+  }
+  if(ter.doMes > 0) partes.push(`💳 *Cartão de terceiros no mês:* ${fmt(ter.doMes)} a pagar ao(s) dono(s)`);
+  partes.push(`${saldo >= 0 ? '✅' : '⚠️'} *Saldo previsto:* *${fmt(saldo)}*`);
+
+  return partes.join('\n');
+}
+function copiarResumo() {
+  const texto = textoRelatorioWhatsApp($('mes').value);
   navigator.clipboard.writeText(texto).then(() => { toast('Resumo copiado! Agora é só colar no WhatsApp.', 'sucesso'); })
   .catch(err => { toast('Erro ao copiar. Seu navegador pode não suportar essa função.', 'erro'); });
   return texto;
 }
+function enviarRelatorioTexto() {
+  return compartilharTexto(textoRelatorioWhatsApp($('mes').value), 'Relatório do casal');
+}
 
-// --- RELATÓRIO PROFISSIONAL ---
+
+// ============================================================
+// Relatório em imagem (canvas no aparelho, sem biblioteca nova).
+// Retrato compartilhável para o WhatsApp; respeita o modo
+// Só contas x Contas + empréstimo escolhido na tela.
+// ============================================================
+function selecionarContasImagem(itens, limite){
+  const max = limite || 16;
+  if(itens.length <= max) return { mostrar: itens.slice(), restantes: 0, restantesPagas: 0, restantesPendentes: 0 };
+  const pendentes = itens.filter(i => i.status !== 'paga');
+  const pagas = itens.filter(i => i.status === 'paga');
+  const mostrarPendentes = pendentes.slice(0, Math.min(pendentes.length, 10));
+  const mostrarPagas = pagas.slice(0, Math.max(0, max - mostrarPendentes.length));
+  const mostrar = [...mostrarPendentes, ...mostrarPagas];
+  return {
+    mostrar,
+    restantes: itens.length - mostrar.length,
+    restantesPagas: pagas.length - mostrarPagas.length,
+    restantesPendentes: pendentes.length - mostrarPendentes.length
+  };
+}
+function planoImagemRelatorio(mes){
+  const rel = relatorioCasal(mes);
+  const modo = modoRelatorio(rel);
+  const comEmprestimo = modo === 'com';
+  const temEmprestimo = Math.abs(rel.liquidoEmprestimo) > 0.01;
+  const checklist = dadosChecklist(mes);
+  const selecao = selecionarContasImagem(checklist.itens, 16);
+  const pessoa = (chave, pago, falta, faltaLiquida, recebeu, emprestou) => ({
+    chave, nome: nomeExibido(chave), pago, falta, faltaLiquida, recebeu, emprestou,
+    destaque: comEmprestimo && temEmprestimo ? faltaLiquida : falta,
+    rotuloDestaque: comEmprestimo && temEmprestimo ? 'Falta líquida' : 'Falta nas contas'
+  });
+  return {
+    mes, mesNome: mesPorExtenso(mes), modo, comEmprestimo, temEmprestimo,
+    previsto: rel.previsto, pago: rel.total, falta: rel.falta, metade: rel.metade,
+    pctPago: rel.previsto > 0 ? Math.min(100, Math.round(rel.total / rel.previsto * 100)) : 0,
+    vanny: pessoa('Vanny', rel.vanny, rel.faltaVanny, rel.faltaLiquidaVanny, rel.vannyRecebeu, rel.vannyEmprestou),
+    tami: pessoa('Tami', rel.tami, rel.faltaTami, rel.faltaLiquidaTami, rel.tamiRecebeu, rel.tamiEmprestou),
+    casalPago: rel.casal,
+    acerto: comEmprestimo && temEmprestimo ? rel.acertoLiquido : rel.acertoContas,
+    semTransferenciaTxt: explicacaoSemTransferencia(comEmprestimo && temEmprestimo),
+    checklist, contasMostrar: selecao.mostrar,
+    contasRestantes: selecao.restantes,
+    contasRestantesPagas: selecao.restantesPagas,
+    contasRestantesPendentes: selecao.restantesPendentes
+  };
+}
+function carregarImagemAvatar(pessoa){
+  return new Promise(resolve => {
+    const foto = fotoAvatar(pessoa);
+    if(!foto || typeof Image === 'undefined'){ resolve(null); return; }
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = foto;
+  });
+}
+async function desenharImagemRelatorio(mes){
+  const plano = planoImagemRelatorio(mes);
+  const W = 1080, PAD = 56, CW = W - PAD * 2;
+  const linhasContas = plano.contasMostrar.length + (plano.contasRestantes ? 1 : 0);
+  const H = 252 + 196 + 352 + 186 + 92 + Math.max(1, linhasContas) * 64 + 96;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const [imgVanny, imgTami] = await Promise.all([carregarImagemAvatar('Vanny'), carregarImagemAvatar('Tami')]);
+  const NAVY = '#101a33', INDIGO = '#4456c8', ROSA = '#b02a5e', TEXTO = '#17203a',
+    MUTED = '#64748b', BORDA = '#dde3ea', VERDE = '#12805c', AMBAR = '#b45309', VERMELHO = '#c2332b';
+  const fonte = (peso, tam) => `${peso} ${tam}px Inter, "Segoe UI", Arial, sans-serif`;
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+  const cartao = (x, y, w, h, fundo) => {
+    ctx.save(); ctx.shadowColor = 'rgba(16,24,40,.10)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 4;
+    rr(x, y, w, h, 24); ctx.fillStyle = fundo || '#ffffff'; ctx.fill(); ctx.restore();
+    rr(x, y, w, h, 24); ctx.strokeStyle = BORDA; ctx.lineWidth = 1.5; ctx.stroke();
+  };
+  const truncar = (txt, maxLargura) => {
+    let t = String(txt || '');
+    if(ctx.measureText(t).width <= maxLargura) return t;
+    while(t.length > 1 && ctx.measureText(t + '…').width > maxLargura) t = t.slice(0, -1);
+    return t.trimEnd() + '…';
+  };
+  const avatar = (img, pessoa, cx, cy, raio, cor) => {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, raio, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+    if(img){
+      const lado = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado,
+        cx - raio, cy - raio, raio * 2, raio * 2);
+    } else {
+      ctx.fillStyle = cor; ctx.fillRect(cx - raio, cy - raio, raio * 2, raio * 2);
+      ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, raio * 0.95);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(nomeExibido(pessoa).charAt(0).toUpperCase(), cx, cy + 2);
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, raio, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.stroke();
+  };
+
+  ctx.fillStyle = '#eef1f7'; ctx.fillRect(0, 0, W, H);
+  // Cabeçalho
+  ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 252);
+  rr(PAD, 52, 104, 104, 26); ctx.fillStyle = '#1b294d'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, 42); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('V&T', PAD + 52, 96);
+  rr(PAD + 24, 126, 56, 8, 4); ctx.fillStyle = INDIGO; ctx.fill();
+  rr(PAD + 52, 126, 28, 8, 4); ctx.fillStyle = '#e05b8f'; ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, 47);
+  ctx.fillText(truncar(`Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}`, 600), PAD + 132, 92);
+  ctx.fillStyle = '#b9c4de'; ctx.font = fonte(500, 31);
+  ctx.fillText(`Relatório do casal · ${plano.mesNome}`, PAD + 132, 146);
+  ctx.font = fonte(600, 25); ctx.fillStyle = '#8ea2d8';
+  ctx.fillText(plano.comEmprestimo && plano.temEmprestimo ? 'contas + empréstimo' : 'só contas', PAD + 132, 190);
+  avatar(imgVanny, 'Vanny', W - PAD - 118, 104, 54, INDIGO);
+  avatar(imgTami, 'Tami', W - PAD - 42, 104, 54, ROSA);
+
+  let y = 252 + 30;
+  // Resumo
+  cartao(PAD, y, CW, 166);
+  const colunas = [
+    ['Total previsto', fmt(plano.previsto), TEXTO],
+    ['Já pago', `${fmt(plano.pago)} (${plano.pctPago}%)`, VERDE],
+    ['Falta pagar', fmt(plano.falta), AMBAR]
+  ];
+  colunas.forEach(([rotulo, valor, cor], idx) => {
+    const x = PAD + 36 + idx * (CW / 3);
+    ctx.fillStyle = MUTED; ctx.font = fonte(700, 24); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(rotulo.toUpperCase(), x, y + 52);
+    ctx.fillStyle = cor; ctx.font = fonte(800, 40);
+    if(ctx.measureText(valor).width > CW / 3 - 44) ctx.font = fonte(800, 33);
+    ctx.fillText(truncar(valor, CW / 3 - 44), x, y + 102);
+  });
+  rr(PAD + 36, y + 126, CW - 72, 16, 8); ctx.fillStyle = '#e3e8f2'; ctx.fill();
+  if(plano.pctPago > 0){
+    rr(PAD + 36, y + 126, Math.max(16, (CW - 72) * plano.pctPago / 100), 16, 8);
+    ctx.fillStyle = INDIGO; ctx.fill();
+  }
+  y += 196;
+  // Cards por pessoa
+  const larguraPessoa = (CW - 24) / 2;
+  [[plano.vanny, imgVanny, INDIGO, '#eef0fc'], [plano.tami, imgTami, ROSA, '#fbeef4']]
+  .forEach(([p, img, cor, fundo], idx) => {
+    const x = PAD + idx * (larguraPessoa + 24);
+    cartao(x, y, larguraPessoa, 322, '#ffffff');
+    rr(x, y, larguraPessoa, 10, 5); ctx.fillStyle = cor; ctx.fill();
+    avatar(img, p.chave, x + 66, y + 76, 42, cor);
+    ctx.textAlign = 'left'; ctx.fillStyle = TEXTO; ctx.font = fonte(800, 38);
+    ctx.fillText(truncar(p.nome, larguraPessoa - 150), x + 126, y + 66);
+    ctx.fillStyle = MUTED; ctx.font = fonte(600, 24);
+    ctx.fillText(p.rotuloDestaque, x + 126, y + 100);
+    rr(x + 28, y + 132, larguraPessoa - 56, 62, 16); ctx.fillStyle = fundo; ctx.fill();
+    ctx.fillStyle = cor; ctx.font = fonte(800, 44);
+    ctx.fillText(p.destaque >= 0 ? fmt(p.destaque) : fmt(-p.destaque) + ' a favor', x + 48, y + 176);
+    ctx.font = fonte(500, 25); ctx.fillStyle = MUTED;
+    ctx.fillText(truncar(`metade ${fmt(plano.metade)}`, larguraPessoa - 56), x + 28, y + 228);
+    ctx.fillText(truncar(`pago ${fmt(p.pago)}`, larguraPessoa - 56), x + 28, y + 260);
+    const detalhe2 = plano.comEmprestimo && plano.temEmprestimo && (p.emprestou > 0.005 || p.recebeu > 0.005)
+      ? `empréstimo ${p.emprestou > 0.005 ? 'a receber −' : 'a devolver +'} ${fmt(Math.max(p.emprestou, p.recebeu))}`
+      : `casal junto ${fmt(plano.casalPago)} (metade p/ cada uma)`;
+    ctx.fillText(truncar(detalhe2, larguraPessoa - 56), x + 28, y + 292);
+  });
+  y += 352;
+  // Sem transferência: só a falta de cada uma
+  rr(PAD, y, CW, 156, 24); ctx.fillStyle = NAVY; ctx.fill();
+  ctx.fillStyle = '#9fb0d8'; ctx.font = fonte(700, 24); ctx.textAlign = 'left';
+  ctx.fillText('SEM TRANSFERÊNCIA ENTRE VOCÊS', PAD + 36, y + 44);
+  ctx.fillStyle = '#ffffff';
+  const rotuloFaltaImg = plano.comEmprestimo && plano.temEmprestimo ? 'Falta líquida' : 'Falta nas contas';
+  const linhaFaltas = `${rotuloFaltaImg} — ${plano.vanny.nome}: ${fmt(Math.max(0, plano.vanny.destaque))} · ${plano.tami.nome}: ${fmt(Math.max(0, plano.tami.destaque))}`;
+  let tamFalta = 38;
+  ctx.font = fonte(800, tamFalta);
+  while(tamFalta > 26 && ctx.measureText(linhaFaltas).width > CW - 72){ tamFalta -= 2; ctx.font = fonte(800, tamFalta); }
+  ctx.fillText(truncar(linhaFaltas, CW - 72), PAD + 36, y + 94);
+  ctx.fillStyle = '#b9c4de'; ctx.font = fonte(500, 25);
+  ctx.fillText(truncar('O que cada uma já pagou' + (plano.comEmprestimo && plano.temEmprestimo ? ' e o empréstimo' : '') + ' já estão descontados.', CW - 72), PAD + 36, y + 132);
+  y += 186;
+  // Contas detalhadas
+  cartao(PAD, y, CW, 62 + Math.max(1, linhasContas) * 64 + 18);
+  ctx.fillStyle = TEXTO; ctx.font = fonte(800, 32);
+  ctx.fillText(`Contas de ${plano.mesNome.split(' de ')[0]}`, PAD + 36, y + 48);
+  ctx.fillStyle = MUTED; ctx.font = fonte(600, 25); ctx.textAlign = 'right';
+  ctx.fillText(`${plano.checklist.pagas} de ${plano.checklist.total} pagas`, W - PAD - 36, y + 48);
+  ctx.textAlign = 'left';
+  let ly = y + 62;
+  if(!plano.contasMostrar.length){
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 28);
+    ctx.fillText('Nenhuma conta neste mês.', PAD + 36, ly + 42);
+    ly += 64;
+  }
+  plano.contasMostrar.forEach(i => {
+    const paga = i.status === 'paga';
+    const parcial = i.pago > 0.005 && !paga;
+    const cor = paga ? VERDE : i.status === 'vencida' ? VERMELHO : AMBAR;
+    ctx.beginPath(); ctx.arc(PAD + 58, ly + 32, 21, 0, Math.PI * 2);
+    ctx.fillStyle = cor; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if(paga){ ctx.moveTo(PAD + 47, ly + 32); ctx.lineTo(PAD + 55, ly + 41); ctx.lineTo(PAD + 70, ly + 23); }
+    else if(parcial){ ctx.moveTo(PAD + 48, ly + 32); ctx.lineTo(PAD + 68, ly + 32); }
+    else { ctx.moveTo(PAD + 58, ly + 21); ctx.lineTo(PAD + 58, ly + 32); ctx.lineTo(PAD + 67, ly + 37); }
+    ctx.stroke();
+    ctx.fillStyle = TEXTO; ctx.font = fonte(650, 30);
+    ctx.fillText(truncar(i.nome, 500), PAD + 100, ly + 30);
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 24);
+    const sub = paga
+      ? `paga${i.pagamentos.length === 1 && i.pagamentos[0].data ? ' em ' + dataBR(i.pagamentos[0].data) : ''}`
+      : parcial ? `parcial · falta ${fmt(i.restante)} · vence ${dataBR(i.venc)}`
+      : `${i.status === 'vencida' ? 'vencida' : 'pendente'} · vence ${dataBR(i.venc)}`;
+    ctx.fillText(truncar(sub, 500), PAD + 100, ly + 58);
+    ctx.textAlign = 'right'; ctx.font = fonte(750, 31); ctx.fillStyle = TEXTO;
+    ctx.fillText(fmt(paga ? i.pago : i.restante), W - PAD - 150, ly + 42);
+    ctx.font = fonte(700, 23); ctx.fillStyle = cor;
+    ctx.fillText(paga ? 'Paga' : parcial ? 'Parcial' : i.status === 'vencida' ? 'Vencida' : 'Pendente', W - PAD - 36, ly + 42);
+    ctx.textAlign = 'left';
+    ly += 64;
+    if(ly < y + 62 + linhasContas * 64){
+      ctx.strokeStyle = '#edf0f5'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(PAD + 36, ly); ctx.lineTo(W - PAD - 36, ly); ctx.stroke();
+    }
+  });
+  if(plano.contasRestantes){
+    ctx.fillStyle = MUTED; ctx.font = fonte(600, 26);
+    const partes = [];
+    if(plano.contasRestantesPendentes) partes.push(`${plano.contasRestantesPendentes} pendente(s)`);
+    if(plano.contasRestantesPagas) partes.push(`${plano.contasRestantesPagas} paga(s)`);
+    ctx.fillText(`+ ${plano.contasRestantes} conta(s) no checklist ao vivo (${partes.join(' · ')})`, PAD + 100, ly + 42);
+    ly += 64;
+  }
+  y = ly + 30;
+  ctx.fillStyle = MUTED; ctx.font = fonte(600, 24); ctx.textAlign = 'center';
+  ctx.fillText(`Gerado pelo Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')} · ${dataBR(ymd(new Date()))}`, W / 2, y + 28);
+  return canvas;
+}
+function canvasParaBlob(canvas){
+  return new Promise((resolve, reject) => {
+    if(canvas.toBlob) canvas.toBlob(b => b ? resolve(b) : reject(new Error('sem blob')), 'image/png');
+    else reject(new Error('canvas sem toBlob'));
+  });
+}
+async function enviarRelatorioImagem(){
+  const mes = $('mes').value;
+  try {
+    toast('Gerando a imagem do relatório…', 'sucesso');
+    const canvas = await desenharImagemRelatorio(mes);
+    const blob = await canvasParaBlob(canvas);
+    const arquivo = new File([blob], `relatorio-${mes}.png`, { type: 'image/png' });
+    if(typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [arquivo] })){
+      try {
+        await navigator.share({ files: [arquivo], title: 'Relatório do casal',
+          text: `Relatório de ${mesPorExtenso(mes)} — Finanças ${nomeExibido('Vanny')} & ${nomeExibido('Tami')}` });
+        return 'compartilhado';
+      } catch(e){ if(e && e.name === 'AbortError') return 'cancelado'; throw e; }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = arquivo.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Imagem baixada! Agora é só anexar no WhatsApp.', 'sucesso');
+    return 'baixado';
+  } catch(e) {
+    toast('Não consegui gerar a imagem neste navegador. Use Enviar texto ou o PDF.', 'erro');
+    return 'erro';
+  }
+}
+
+// --- RELATÓRIO PARA IMPRESSÃO / PDF ---
+// Documento A4 dedicado (não reaproveita a tela): cabeçalho com
+// monograma, resumo, cards por pessoa com avatar, faixa do acerto,
+// pagamentos detalhados, contas do mês e balanço.
 function gerarRelatorio() {
   const mes = $('mes').value;
   const m = getMes(mes);
-  const mesFormatado = mes.split('-').reverse().join('/');
-  
-  let contasArr = [];
-  let cartoesArr = [];
-  let totalContas = 0;
-  let totalCartoes = 0;
-  
-  const fixasAtivas = fixasDoMes(mes, m);
-  const relPagos = relatorioCasal(mes);
-  const terPdf = resumoTerceiros(mes);
-  let pagoContas = 0, pagoCartoes = 0;
+  const rel = relatorioCasal(mes);
+  const modo = modoRelatorio(rel);
+  const comEmprestimo = modo === 'com';
+  const temEmprestimo = Math.abs(rel.liquidoEmprestimo) > 0.01;
+  const ter = resumoTerceiros(mes);
+  const rec = receitasDoMes(mes);
+  const hoje = new Date();
+  const emissao = hoje.toLocaleDateString('pt-BR') + ' às ' +
+    hoje.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const mesNome = mesPorExtenso(mes);
+  const pctPago = rel.previsto > 0 ? Math.min(100, Math.round(rel.total / rel.previsto * 100)) : 0;
 
-  fixasAtivas.forEach(f => {
-    let vencStr = vencimentoFixa(f, mes, m);
-    const vencFormatado = vencStr.split('-').reverse().join('/');
-    const pagoNum = totalPagoFixa(m, f.id);
-    const valorPrev = getValorFixa(f, m);
-    const restante = Math.max(0, valorPrev - pagoNum);
-    let status = pagoNum <= 0 ? 'Pendente' : (restante > 0 ? 'Parcial' : 'Pago');
-    if(restante > 0 && new Date(vencStr + 'T12:00:00') < new Date(new Date().toDateString())) status += ' (vencido)';
-    let valorPago = pagoNum > 0 ? fmt(pagoNum) : '-';
-
-    const item = { nome: escHtml(f.nome) + (labelFrequencia(f, mes) ? ` (${labelFrequencia(f, mes)})` : ''), venc: vencFormatado, previsto: fmt(valorPrev), previstoNum: valorPrev, status: status, pago: valorPago, pagoNum };
-    
-    if (f.tipo === 'Cartão') {
-        cartoesArr.push(item);
-        totalCartoes += valorPrev;
-        pagoCartoes += pagoNum;
-    } else {
-        contasArr.push(item);
-        totalContas += valorPrev;
-        pagoContas += pagoNum;
-    }
-  });
+  // Contas e cartões do mês, na ordem do vencimento.
+  const hojeZerado = new Date(hoje.toDateString());
+  let totalContas = 0, totalCartoes = 0, pagoContas = 0, pagoCartoes = 0;
+  const itensMes = fixasDoMes(mes, m).map(f => {
+    const venc = vencimentoFixa(f, mes, m);
+    const previsto = getValorFixa(f, m);
+    const pago = totalPagoFixa(m, f.id);
+    const restante = Math.max(0, previsto - pago);
+    const vencida = restante > 0.005 && new Date(venc + 'T12:00:00') < hojeZerado;
+    const status = restante <= 0.005 ? ['pago', 'Pago']
+      : vencida ? ['vencido', 'Vencido']
+      : pago > 0.005 ? ['parcial', 'Parcial'] : ['pendente', 'Pendente'];
+    if(f.tipo === 'Cartão'){ totalCartoes += previsto; pagoCartoes += pago; }
+    else { totalContas += previsto; pagoContas += pago; }
+    return { nome: f.nome, tipo: f.tipo, frequencia: labelFrequencia(f, mes),
+      venc, previsto, pago, restante, status };
+  }).sort((a, b) => a.venc.localeCompare(b.venc) || a.nome.localeCompare(b.nome));
 
   const gastosOutros = somaComputavel(m.outros);
-  const recTotal = receitasDoMes(mes).total;
   const totalDespesas = totalContas + totalCartoes + gastosOutros;
-  const saldoFinal = recTotal - totalDespesas;
+  const saldoFinal = rec.total - totalDespesas;
 
-  let html = `
-    <div class="pdf-header">
-      <h1>Relatório Financeiro Mensal</h1>
-      <p>Referente a: <strong>${mesFormatado}</strong> | Emitido em: ${new Date().toLocaleDateString('pt-BR')}</p>
-    </div>
+  const linha = (rotulo, valor, classe, sub) =>
+    `<div class="pdf-linha ${classe || ''}"><span>${rotulo}${sub ? `<span class="pdf-sub">${sub}</span>` : ''}</span><strong>${valor}</strong></div>`;
 
-    <!-- Resumo Executivo -->
-    <div class="pdf-summary-box">
-      <div class="pdf-card">
-        <div class="lbl">Receita Total</div>
-        <div class="val text-green">${fmt(recTotal)}</div>
-      </div>
-      <div class="pdf-card">
-        <div class="lbl">Total Contas + Cartões</div>
-        <div class="val text-red">${fmt(totalContas + totalCartoes)}</div>
-      </div>
-      <div class="pdf-card">
-        <div class="lbl">Outros Gastos</div>
-        <div class="val text-red">${fmt(gastosOutros)}</div>
-      </div>
-      <div class="pdf-card">
-        <div class="lbl">Saldo Previsto</div>
-        <div class="val ${saldoFinal >= 0 ? 'text-green' : 'text-red'}">${fmt(saldoFinal)}</div>
-      </div>
-    </div>
+  const cardPessoa = (pessoa, pago, efetivo, falta, faltaLiquida, recebeu, emprestou) => {
+    const classe = pessoa === 'Tami' ? 'tami' : 'vanny';
+    const temEmpPessoa = recebeu > 0.005 || emprestou > 0.005;
+    let linhas = linha('Metade das contas do mês', fmt(rel.metade))
+      + linha(`Pago pela ${escHtml(nomeExibido(pessoa))}`, fmt(pago))
+      + linha('Metade do que o casal pagou junto', fmt(rel.casal/2))
+      + linha('Total efetivo já pago por ela', fmt(efetivo))
+      + (falta >= 0 ? linha('Falta ela pagar nas contas', fmt(falta))
+                    : linha('Pagou a mais nas contas', fmt(-falta)));
+    let destaque;
+    if(comEmprestimo && temEmpPessoa){
+      if(emprestou > 0.005) linhas += linha('(-) Empréstimo a receber', '- ' + fmt(emprestou), 'emprestimo',
+        'Ela já adiantou esse dinheiro, por isso ele abate da falta dela.');
+      if(recebeu > 0.005) linhas += linha('(+) Empréstimo a devolver', '+ ' + fmt(recebeu), 'emprestimo',
+        'Ela pegou esse valor emprestado e precisa devolver.');
+      const rotulo = faltaLiquida < -0.005 ? 'Saldo a favor dela<br>(líquido, com empréstimo)'
+        : emprestou > recebeu ? 'Falta líquida<br>(já abatendo o empréstimo)'
+        : recebeu > emprestou ? 'Falta líquida<br>(incluindo devolver o empréstimo)'
+        : 'Falta líquida<br>(com empréstimos em aberto)';
+      destaque = `<div class="pdf-falta-liquida"><span class="lbl">${rotulo}</span><span class="val">${fmt(Math.abs(faltaLiquida))}</span></div>`;
+    } else {
+      destaque = `<div class="pdf-falta-liquida"><span class="lbl">${falta >= 0 ? 'Falta ela pagar' : 'Saldo a favor dela'}<br>(${comEmprestimo ? 'sem empréstimo em aberto' : 'só contas'})</span><span class="val">${fmt(Math.abs(falta))}</span></div>`;
+    }
+    return `<div class="pdf-pessoa ${classe}">
+      <div class="pdf-pessoa-topo">${avatarHTML(pessoa, 46)}
+        <div><h2>${escHtml(nomeExibido(pessoa))}</h2><p>Metade das contas da casa · 50/50</p></div>
+      </div>${linhas}${destaque}</div>`;
+  };
 
-    <div class="pdf-section-title">1. Contas da Casa</div>
-    <table class="pdf-table">
-      <thead><tr><th>Conta</th><th>Vencimento</th><th>Status</th><th>Valor Previsto</th><th>Valor Pago</th></tr></thead>
-      <tbody>`;
-  contasArr.forEach(c => { html += `<tr><td>${c.nome}</td><td>${c.venc}</td><td>${c.status}</td><td>${c.previsto}</td><td>${c.pago}</td></tr>`; });
-  if(contasArr.length === 0) html += `<tr><td colspan="5" style="text-align:center;">Nenhuma conta lançada.</td></tr>`;
-  html += `<tr class="subtotal"><td colspan="3">Subtotal Contas da Casa</td><td>${fmt(totalContas)}</td><td>${fmt(pagoContas)}</td></tr>
-      </tbody></table>`;
+  const faltaDestaqueVanny = comEmprestimo && temEmprestimo ? rel.faltaLiquidaVanny : rel.faltaVanny;
+  const faltaDestaqueTami = comEmprestimo && temEmprestimo ? rel.faltaLiquidaTami : rel.faltaTami;
+  const rotuloFaltaPdf = comEmprestimo && temEmprestimo ? 'Falta líquida' : 'Falta nas contas';
+  const fraseFaltas = `${rotuloFaltaPdf} da ${escHtml(nomeExibido('Vanny'))}: <span class="valor">${fmt(Math.max(0, faltaDestaqueVanny))}</span>` +
+    ` · ${rotuloFaltaPdf} da ${escHtml(nomeExibido('Tami'))}: <span class="valor">${fmt(Math.max(0, faltaDestaqueTami))}</span>.`;
+  let acertoDetalhe = escHtml(explicacaoSemTransferencia(comEmprestimo && temEmprestimo));
+  if(comEmprestimo && temEmprestimo){
+    acertoDetalhe += ` O empréstimo em aberto de ${fmt(Math.abs(rel.liquidoEmprestimo))} já está
+      descontado na falta líquida de cada uma — ninguém paga duas vezes.`;
+  }
+  if(!comEmprestimo && temEmprestimo){
+    acertoDetalhe += ` Visão só das contas: o empréstimo em aberto de ${fmt(Math.abs(rel.liquidoEmprestimo))}
+      ficou fora deste relatório — na visão “Contas + empréstimo” ele entra na falta líquida de cada uma.`;
+  }
 
-  html += `
-    <div class="pdf-section-title">2. Faturas de Cartão</div>
-    <table class="pdf-table">
-      <thead><tr><th>Cartão</th><th>Vencimento</th><th>Status</th><th>Valor Previsto</th><th>Valor Pago</th></tr></thead>
-      <tbody>`;
-  cartoesArr.forEach(c => { html += `<tr><td>${c.nome}</td><td>${c.venc}</td><td>${c.status}</td><td>${c.previsto}</td><td>${c.pago}</td></tr>`; });
-  if(cartoesArr.length === 0) html += `<tr><td colspan="5" style="text-align:center;">Nenhum cartão lançado.</td></tr>`;
-  html += `<tr class="subtotal"><td colspan="3">Subtotal Faturas</td><td>${fmt(totalCartoes)}</td><td>${fmt(pagoCartoes)}</td></tr>
-      </tbody></table>`;
+  const detalhes = rel.detalhes.slice()
+    .sort((a, b) => (a.data || '').localeCompare(b.data || '') || a.nome.localeCompare(b.nome));
+  const linhasPagamentos = detalhes.map(d => `<tr>
+      <td>${escHtml(d.nome)}${d.arquivada ? ' <span style="color:#7a8499">(cadastro excluído)</span>' : ''}</td>
+      <td>${pessoaComAvatar(d.quem, 22)}</td>
+      <td class="centro">${d.data ? dataBR(d.data) : '-'}</td>
+      <td class="dir">${fmt(d.valor)}</td></tr>`).join('')
+    || '<tr><td class="vazio" colspan="4">Nenhum pagamento registrado neste mês.</td></tr>';
 
-  html += `
-    <div class="pdf-section-title">3. Quanto já foi pago, por pessoa</div>
-    <table class="pdf-table">
-      <thead><tr><th>Conta</th><th>Quem pagou</th><th>Data</th><th>Valor pago</th></tr></thead>
-      <tbody>`;
-  relPagos.detalhes.forEach(d => { html += `<tr><td>${escHtml(d.nome)}${d.arquivada ? ' (cadastro excluído)' : ''}</td><td>${escHtml(d.quem)}</td><td>${d.data ? d.data.split('-').reverse().join('/') : '-'}</td><td>${fmt(d.valor)}</td></tr>`; });
-  if(relPagos.detalhes.length === 0) html += `<tr><td colspan="4" style="text-align:center;">Nenhum pagamento registrado neste mês.</td></tr>`;
-  html += `
-      <tr class="subtotal"><td colspan="3">Pago pela Vanny</td><td>${fmt(relPagos.vanny)}</td></tr>
-      <tr class="subtotal"><td colspan="3">Pago pela Tami</td><td>${fmt(relPagos.tami)}</td></tr>
-      <tr class="subtotal"><td colspan="3">Pago pelo Casal (dividir)</td><td>${fmt(relPagos.casal)}</td></tr>
-      <tr class="subtotal"><td colspan="3">Total pago</td><td>${fmt(relPagos.total)}</td></tr>
-      <tr class="subtotal"><td colspan="3">Falta pagar nas contas/cartões do mês</td><td>${fmt(relPagos.falta)}</td></tr>
-      <tr class="subtotal"><td colspan="3">Falta a Vanny pagar (metade de ${fmt(relPagos.metade)})</td><td>${fmt(Math.max(0, relPagos.faltaVanny))}</td></tr>
-      <tr class="subtotal"><td colspan="3">Falta a Tami pagar (metade de ${fmt(relPagos.metade)})</td><td>${fmt(Math.max(0, relPagos.faltaTami))}</td></tr>
-      ${Math.abs(relPagos.liquidoEmprestimo) > 0.01 ? `<tr class="subtotal"><td colspan="3">Empréstimo em aberto entre vocês</td><td>${fmt(Math.abs(relPagos.liquidoEmprestimo))}</td></tr>
-      <tr class="subtotal"><td colspan="3">Falta líquida da Vanny (já contando o empréstimo)</td><td>${fmt(Math.max(0, relPagos.faltaLiquidaVanny))}</td></tr>
-      <tr class="subtotal"><td colspan="3">Falta líquida da Tami (já contando o empréstimo)</td><td>${fmt(Math.max(0, relPagos.faltaLiquidaTami))}</td></tr>` : ''}
-      ${terPdf.doMes > 0 ? `<tr class="subtotal"><td colspan="3">Cartão de terceiros a pagar neste mês (separado das contas da casa)</td><td>${fmt(terPdf.doMes)}</td></tr>` : ''}
-      </tbody></table>
-    <p style="font-size:13px;"><strong>${escHtml(relPagos.acertoLiquidoTxt)}</strong></p>`;
+  const linhasItens = itensMes.map(c => `<tr>
+      <td><strong>${escHtml(c.nome)}${c.frequencia ? ` (${escHtml(c.frequencia)})` : ''}</strong></td>
+      <td class="centro">${escHtml(c.tipo || 'Conta')}</td>
+      <td class="centro">${dataBR(c.venc)}</td>
+      <td class="centro"><span class="pdf-badge ${c.status[0]}">${c.status[1]}</span></td>
+      <td class="dir">${fmt(c.previsto)}</td>
+      <td class="dir">${c.pago > 0.005 ? fmt(c.pago) : '-'}</td>
+      <td class="dir">${c.restante > 0.005 ? fmt(c.restante) : '-'}</td></tr>`).join('')
+    || '<tr><td class="vazio" colspan="7">Nenhuma conta ou cartão lançado neste mês.</td></tr>';
 
-  html += `
-    <div class="pdf-section-title">4. Balanço Financeiro</div>
-    <div class="pdf-balance-box">
-      <div class="pdf-balance-row">
-        <span>(+) Receita Total (Salários + Extras)</span>
-        <span class="text-green">${fmt(recTotal)}</span>
+  const html = `<div class="pdf-doc">
+    <div class="pdf-topo">
+      <div class="pdf-logo">V&amp;T<small></small></div>
+      <div class="pdf-topo-txt">
+        <div class="marca">Finanças ${escHtml(nomeExibido('Vanny'))} &amp; ${escHtml(nomeExibido('Tami'))}</div>
+        <h1>Relatório do casal</h1>
+        <p>Contas e cartões de <strong>${escHtml(mesNome)}</strong>, divididos meio a meio.</p>
       </div>
-      <div class="pdf-balance-row">
-        <span>(-) Contas da Casa</span>
-        <span class="text-red">${fmt(totalContas)}</span>
-      </div>
-      <div class="pdf-balance-row">
-        <span>(-) Faturas de Cartão</span>
-        <span class="text-red">${fmt(totalCartoes)}</span>
-      </div>
-      <div class="pdf-balance-row">
-        <span>(-) Outros Gastos Variáveis</span>
-        <span class="text-red">${fmt(gastosOutros)}</span>
-      </div>
-      <div class="pdf-balance-row total">
-        <span>(=) Saldo Final Previsto</span>
-        <span class="${saldoFinal >= 0 ? 'text-green' : 'text-red'}">${fmt(saldoFinal)}</span>
+      <div class="pdf-topo-meta">
+        Emitido em ${emissao}<br>
+        <span class="pdf-modo">${comEmprestimo && temEmprestimo ? 'Contas + empréstimo' : 'Só contas'}</span>
       </div>
     </div>
 
-    <div style="margin-top: 40px; text-align: center; font-size: 12px; color: #777;">
-      <p>_______________________________________________________<br>Assinatura do Casal</p>
+    <div class="pdf-resumo">
+      <div class="pdf-kpi"><div class="lbl">Total previsto</div><div class="val">${fmt(rel.previsto)}</div>
+        <div class="sub">metade de cada uma: ${fmt(rel.metade)}</div></div>
+      <div class="pdf-kpi vanny"><div class="lbl">Pago pela ${escHtml(nomeExibido('Vanny'))}</div><div class="val">${fmt(rel.vanny)}</div>
+        <div class="sub">pagou sozinha</div></div>
+      <div class="pdf-kpi tami"><div class="lbl">Pago pela ${escHtml(nomeExibido('Tami'))}</div><div class="val">${fmt(rel.tami)}</div>
+        <div class="sub">pagou sozinha</div></div>
+      <div class="pdf-kpi casal"><div class="lbl">Pago pelo casal</div><div class="val">${fmt(rel.casal)}</div>
+        <div class="sub">junto, meio a meio</div></div>
+      <div class="pdf-kpi falta"><div class="lbl">Falta pagar</div><div class="val">${fmt(rel.falta)}</div>
+        <div class="sub">já pago: ${fmt(rel.total)}</div></div>
     </div>
-  `;
+    <div class="pdf-progresso">
+      <span><strong>${pctPago}%</strong> das contas do mês já pagas</span>
+      <div class="trilho"><div class="preenche" style="width:${pctPago}%"></div></div>
+      <span class="pdf-num">${fmt(rel.total)} de ${fmt(rel.previsto)}</span>
+    </div>
+
+    <div class="pdf-pessoas">
+      ${cardPessoa('Vanny', rel.vanny, rel.efetivoVanny, rel.faltaVanny, rel.faltaLiquidaVanny, rel.vannyRecebeu, rel.vannyEmprestou)}
+      ${cardPessoa('Tami', rel.tami, rel.efetivoTami, rel.faltaTami, rel.faltaLiquidaTami, rel.tamiRecebeu, rel.tamiEmprestou)}
+    </div>
+
+    <div class="pdf-acerto">
+      <div class="lbl">Sem transferência entre vocês</div>
+      <div class="frase">${fraseFaltas}</div>
+      <div class="detalhe">${acertoDetalhe}</div>
+    </div>
+
+    <div class="pdf-secao">
+      <div class="pdf-secao-titulo"><h2>Pagamentos do mês, um a um</h2>
+        <span>${detalhes.length} pagamento(s) · total ${fmt(rel.total)}</span></div>
+      <table class="pdf-table">
+        <thead><tr><th>Conta / cartão</th><th>Quem pagou</th><th class="centro">Data</th><th class="dir">Valor pago</th></tr></thead>
+        <tbody>${linhasPagamentos}</tbody>
+        <tfoot><tr><td colspan="3">Total pago no mês</td><td class="dir">${fmt(rel.total)}</td></tr></tfoot>
+      </table>
+      <p class="pdf-nota">Pagamento feito pelo casal conta metade para cada uma. É por isso que o
+        “total efetivo” de cada card soma o que ela pagou sozinha com a metade do que pagaram juntas.</p>
+    </div>
+
+    <div class="pdf-secao">
+      <div class="pdf-secao-titulo"><h2>Contas e cartões de ${escHtml(mesNome)}</h2>
+        <span>previsto ${fmt(totalContas + totalCartoes)} · falta ${fmt(rel.falta)}</span></div>
+      <table class="pdf-table">
+        <thead><tr><th>Conta / cartão</th><th class="centro">Tipo</th><th class="centro">Vencimento</th>
+          <th class="centro">Status</th><th class="dir">Previsto</th><th class="dir">Pago</th><th class="dir">Falta</th></tr></thead>
+        <tbody>${linhasItens}</tbody>
+        <tfoot><tr><td colspan="4">Total do mês</td><td class="dir">${fmt(totalContas + totalCartoes)}</td>
+          <td class="dir">${fmt(pagoContas + pagoCartoes)}</td><td class="dir">${fmt(rel.falta)}</td></tr></tfoot>
+      </table>
+    </div>
+
+    ${(ter.doMes > 0 || ter.doMesPago > 0) ? `<div class="pdf-terceiros">
+      <strong>Cartão de terceiros (separado das contas da casa):</strong>
+      ${fmt(ter.doMes)} a pagar ao(s) dono(s) do cartão neste mês${ter.doMesPago > 0 ? ` e ${fmt(ter.doMesPago)} já pago(s)` : ''}.
+      Esse valor não entra na divisão meio a meio nem no acerto acima.</div>` : ''}
+
+    <div class="pdf-secao">
+      <div class="pdf-secao-titulo"><h2>Balanço do mês</h2><span>receitas contra despesas previstas</span></div>
+      <div class="pdf-balanco">
+        ${linha('(+) Receitas do mês', fmt(rec.total))}
+        ${linha('(-) Contas da casa', fmt(totalContas))}
+        ${linha('(-) Faturas de cartão', fmt(totalCartoes))}
+        ${linha('(-) Outros gastos variáveis', fmt(gastosOutros))}
+        <div class="pdf-balanco-total"><span>(=) Saldo previsto</span>
+          <span class="val ${saldoFinal >= 0 ? 'positivo' : 'negativo'}">${fmt(saldoFinal)}</span></div>
+      </div>
+    </div>
+
+    <div class="pdf-assinatura">
+      <div>${escHtml(nomeExibido('Vanny'))}</div>
+      <div>${escHtml(nomeExibido('Tami'))}</div>
+    </div>
+    <p class="pdf-rodape-doc">Gerado pelo Finanças ${escHtml(nomeExibido('Vanny'))} &amp; ${escHtml(nomeExibido('Tami'))} em ${emissao} ·
+      valores conferidos com o relatório na tela (${comEmprestimo && temEmprestimo ? 'contas + empréstimo' : 'só contas'}).</p>
+  </div>`;
 
   $('print-section').innerHTML = html;
-  
-  setTimeout(() => {
-    window.print();
-  }, 100);
+  setTimeout(() => { window.print(); }, 100);
   return html;
 }
 
 // ===== Renderização: Relatório, Cartões e Terceiros =====
-function irParaAba(aba){
+const ABAS_SISTEMA = ['dash','lancamentos','fixas','relatorio','checklist','cartoes','terceiros','receitas','metas','config'];
+function irParaAba(aba, semHash){
+  if(!ABAS_SISTEMA.includes(aba)) aba = 'dash';
   document.querySelectorAll('.tab').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.dataset.tab === aba); });
   document.querySelectorAll('.panel').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.id === 'panel-' + aba); });
+  if(!semHash && typeof history !== 'undefined' && history.replaceState){
+    try { history.replaceState(null, '', '#' + aba); } catch(e) {}
+  }
   render();
   if(aba === 'config') renderConfig(true);
+}
+// Link direto (ex.: #checklist fixado no grupo): abre na página certa
+// depois do login; o checklist sempre abre no mês atual.
+function aplicarRotaHash(){
+  const hash = (typeof location !== 'undefined' && location.hash)
+    ? String(location.hash).replace(/^#\/?/, '').split(/[?&]/)[0] : '';
+  if(!ABAS_SISTEMA.includes(hash)) return false;
+  if(hash === 'checklist' && $('mes')) $('mes').value = ym(new Date());
+  irParaAba(hash, true);
+  return true;
+}
+if(typeof window !== 'undefined' && window.addEventListener){
+  window.addEventListener('hashchange', () => aplicarRotaHash());
 }
 function linhaRel(rotulo, valor, classe, sub){
   const txt = typeof valor === 'string' ? valor : fmt(valor);
@@ -5098,15 +5977,12 @@ function renderRelatorio(mes){
   if($('relTituloTami')) $('relTituloTami').innerHTML = pessoaComAvatar('Tami', 34);
   $('relCardVanny').innerHTML = card('Vanny', rel.vanny, rel.efetivoVanny, rel.faltaVanny, rel.faltaLiquidaVanny, rel.vannyRecebeu, rel.vannyEmprestou);
   $('relCardTami').innerHTML = card('Tami', rel.tami, rel.efetivoTami, rel.faltaTami, rel.faltaLiquidaTami, rel.tamiRecebeu, rel.tamiEmprestou);
-  $('relAcertoTxt').innerHTML = comEmprestimo
-    ? escHtml(rel.acertoLiquidoTxt) +
-      (Math.abs(rel.liquidoEmprestimo) > 0.01
-        ? `<br><span style="font-weight:500">Só das contas, o acerto seria: ${escHtml(rel.acertoContasTxt.replace(/^Acerto só das contas já pagas: /, ''))} O empréstimo em aberto de ${fmt(Math.abs(rel.liquidoEmprestimo))} já está contado no acerto final e na falta líquida de cada uma.</span>`
-        : '')
-    : escHtml(rel.acertoContasTxt) +
-      (Math.abs(rel.liquidoEmprestimo) > 0.01
-        ? `<br><span style="font-weight:500">Empréstimo em aberto de ${fmt(Math.abs(rel.liquidoEmprestimo))} fora desta visão. Toque em “Contas + empréstimo” para ver a falta líquida e o acerto final.</span>`
-        : '');
+  $('relAcertoTxt').innerHTML = (comEmprestimo && Math.abs(rel.liquidoEmprestimo) > 0.01
+      ? escHtml(rel.acertoLiquidoTxt)
+      : escHtml(rel.acertoContasTxt)) +
+    (!comEmprestimo && Math.abs(rel.liquidoEmprestimo) > 0.01
+      ? `<br><span style="font-weight:500">Empréstimo em aberto de ${fmt(Math.abs(rel.liquidoEmprestimo))} fora desta visão. Toque em “Contas + empréstimo” para ver a falta líquida de cada uma.</span>`
+      : '');
   const ter = resumoTerceiros(mes);
   $('relTerceirosLinha').innerHTML = (ter.doMes > 0 || ter.doMesPago > 0)
     ? `Cartão de terceiros neste mês (separado das contas da casa): <strong>${fmt(ter.doMes)}</strong> a pagar ao(s) dono(s) do cartão` +
@@ -5533,8 +6409,8 @@ function renderDashboard(mes){
         <span class="hero-status ${statusClasse}"><span class="ponto"></span>${escHtml(statusTxt)}</span>
       </div>
       <div class="hero-acerto">
-        <div class="ttl"><i class="ph-fill ph-handshake"></i> Acerto do casal</div>
-        <div class="transferencia">${escHtml(rel.acertoLiquidoTxt.replace(/^Acerto final \(contas \+ empréstimos em aberto\): /, ''))}</div>
+        <div class="ttl"><i class="ph-fill ph-handshake"></i> Falta de cada uma</div>
+        <div class="hero-explicacao">Sem transferência entre vocês — cada uma só paga a sua falta nas contas que restam.</div>
         <div class="hero-faltas">
           <div class="hero-falta"><span>${avatarHTML('Vanny', 20)} Falta ${escHtml(c.nomes.vanny)}</span>
             <b>${fmt(Math.max(0, Math.abs(d.liquidoEmprestimo) > 0.01 ? d.faltaLiquidaVanny : d.faltaVanny))}</b></div>
@@ -6066,7 +6942,7 @@ function render(){
 
   // Alerta de despesas acima das receitas aparece uma vez só: na faixa do hero.
   if($('acertoContasBox')) $('acertoContasBox').innerHTML = `<div class="acerto-box"><i class="ph-fill ph-handshake"></i><div>
-    ${escHtml(relCasal.acertoLiquidoTxt)} · Falta pagar nas contas: <strong>${fmt(relCasal.falta)}</strong>
+    ${escHtml(Math.abs(relCasal.liquidoEmprestimo) > 0.01 ? relCasal.acertoLiquidoTxt : relCasal.acertoContasTxt)} · Falta pagar nas contas: <strong>${fmt(relCasal.falta)}</strong>
     ${Math.abs(relCasal.liquidoEmprestimo) > 0.01
       ? `(falta líquida já contando o empréstimo — ${escHtml(nomeExibido('Vanny'))}: ${fmt(Math.max(0, relCasal.faltaLiquidaVanny))} · ${escHtml(nomeExibido('Tami'))}: ${fmt(Math.max(0, relCasal.faltaLiquidaTami))})`
       : `(${escHtml(nomeExibido('Vanny'))}: ${fmt(Math.max(0, relCasal.faltaVanny))} · ${escHtml(nomeExibido('Tami'))}: ${fmt(Math.max(0, relCasal.faltaTami))})`}
@@ -6122,7 +6998,7 @@ function render(){
   if($('pagoCasal')) $('pagoCasal').textContent = fmt(relPagos.casal);
   if($('pagoTotal')) $('pagoTotal').textContent = fmt(relPagos.total);
   if($('pagoFalta')) $('pagoFalta').textContent = fmt(relPagos.falta);
-  if($('acertoFixasTxt')) $('acertoFixasTxt').textContent = relCasal.acertoLiquidoTxt;
+  if($('acertoFixasTxt')) $('acertoFixasTxt').textContent = Math.abs(relCasal.liquidoEmprestimo) > 0.01 ? relCasal.acertoLiquidoTxt : relCasal.acertoContasTxt;
   const prov = provisaoAnual();
   if($('provisaoAnualBox')){
     if(prov.qtd > 0 && cfgAtual().provisaoAnualAtiva !== false){
@@ -6160,6 +7036,7 @@ function render(){
   renderLancamentos(mes);
   renderReceitas(mes);
   renderRelatorio(mes);
+  renderChecklist(mes);
   renderCartoes(mes);
   renderTerceiros(mes);
   renderMetas(mes);

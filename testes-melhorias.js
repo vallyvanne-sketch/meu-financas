@@ -26,10 +26,25 @@ function criarAmbiente() {
       this.classList = { add() {}, remove() {}, contains: () => false, toggle() {} };
     }
     addEventListener() {} focus() {} click() {} remove() {} setAttribute() {} querySelectorAll() { return []; }
+    getContext() {
+      const textos = sandbox.__textosCanvas;
+      return new Proxy({}, {
+        get: (alvo, prop) => {
+          if (prop === 'measureText') return txt => ({ width: String(txt).length * 11 });
+          if (prop === 'fillText') return txt => { textos.push(String(txt)); };
+          if (prop === 'createLinearGradient') return () => ({ addColorStop() {} });
+          return () => {};
+        },
+        set: () => true
+      });
+    }
+    toBlob(cb) { cb(new Blob(['png'], { type: 'image/png' })); }
   }
   const storage = {};
   const sandbox = {
     console, setTimeout, Date, JSON, Math, Promise, Blob: class Blob { constructor(parts) { this.parts = parts; } },
+    File: class File { constructor(parts, name, opts) { this.parts = parts; this.name = name; this.type = opts && opts.type; } },
+    __textosCanvas: [],
     URL: { createObjectURL: () => 'blob:teste', revokeObjectURL: () => {} },
     navigator: { clipboard: { writeText: () => Promise.resolve() } },
     localStorage: {
@@ -45,7 +60,7 @@ function criarAmbiente() {
     document: {
       getElementById: id => (elementos[id] = elementos[id] || new El(id)),
       querySelectorAll: sel => sel === '.tab'
-        ? ['dash','lancamentos','fixas','relatorio','cartoes','terceiros','receitas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
+        ? ['dash','lancamentos','fixas','relatorio','checklist','cartoes','terceiros','receitas','metas','config'].map(t => { const e = new El('tab-' + t); e.dataset.tab = t; return e; })
         : [],
       createElement: () => new El('criado'),
       body: { appendChild: () => {} },
@@ -87,7 +102,11 @@ function criarAmbiente() {
       avatarHTML, definirAvatar, removerAvatar, fotoAvatar, validarAvatarDataURL, avataresAtual,
       devolverEmprestimo, abrirModalEmprestimo, pagarParcelaTerceiro, getValorFixa,
       nomeCartaoExibicao, direcaoEmprestimoPadrao, abrirModalReceita, abrirModalTerceiro, analiseCartoes,
-      coletarAlertas, abrirCentralAlertas, marcarAlertaVisto, atualizarSino, verificarNotificacoes, setNotificacaoTipo, appJaInstalado
+      coletarAlertas, abrirCentralAlertas, marcarAlertaVisto, atualizarSino, verificarNotificacoes, setNotificacaoTipo, appJaInstalado,
+      dadosChecklist, renderChecklist, alternarChecklist, setFiltroChecklist, textoChecklist, linkChecklist,
+      copiarLinkChecklist, compartilharChecklistWhatsApp, textoRelatorioWhatsApp, enviarRelatorioTexto,
+      planoImagemRelatorio, selecionarContasImagem, desenharImagemRelatorio, enviarRelatorioImagem,
+      aplicarRotaHash, irParaAba, compartilharTexto
     };`;
   vm.runInContext(script + hooks, sandbox, { filename: 'index-script.js' });
   return sandbox;
@@ -178,8 +197,8 @@ eq(rel.tami, 30, 'pago pela Tami = 30');
 eq(rel.casal, 20, 'pago pelo Casal = 20');
 eq(rel.total, 590, 'total pago = 590');
 eq(rel.falta, 110 - 90 + 999 + 1200 + 200, 'falta pagar soma restantes de todas as ativas (única com valor customizado 999)', 'falta=' + rel.falta);
-eq(rel.acertoValor, 255, 'acerto 50/50: efetivo Vanny 550 x Tami 40 -> transfere 255');
-ok(rel.acertoTxt.includes('Tami transfere'), 'acerto indica Tami -> Vanny', rel.acertoTxt);
+eq(rel.acertoValor, 255, 'calculo interno 50/50: efetivo Vanny 550 x Tami 40 (sem exibir transferencia)');
+ok(rel.acertoTxt.includes('Sem transferência entre vocês') && !rel.acertoTxt.includes('transfere'), 'sem faixa de transferencia: so falta de cada uma', rel.acertoTxt);
 eq(el('pagoVanny').textContent, t.fmt(540), 'card Pago pela Vanny na aba Contas');
 eq(el('pagoCasal').textContent, t.fmt(20), 'card Pago pelo Casal na aba Contas');
 
@@ -276,7 +295,7 @@ eq(t.state.fixas[0].nome, 'ALTERADO2', 'cancelar o modal nao substitui nada');
 console.log('\n[10] PDF e WhatsApp com pago por pessoa');
 t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
 const pdf = t.gerarRelatorio();
-ok(pdf.includes('Quanto já foi pago, por pessoa'), 'PDF tem seção pago por pessoa');
+ok(pdf.includes('Pagamentos do mês, um a um') && pdf.includes('Relatório do casal'), 'PDF tem cabeçalho e seção de pagamentos');
 ok(pdf.includes('Pago pela Vanny') && pdf.includes(t.fmt(500)), 'PDF mostra pago pela Vanny (500 formato antigo)');
 ok(pdf.includes('Parcela anual JOTA NUNES (Anual)'), 'PDF marca frequência anual');
 const whats = t.copiarResumo();
@@ -313,10 +332,10 @@ perto(rc.faltaVanny, 4814.965 - (2013.49 + 1749.31/2), 'falta Vanny = metade - e
 perto(rc.faltaTami, 4814.965 - (827.40 + 1749.31/2), 'falta Tami = metade - efetivo');
 perto(rc.faltaVanny + rc.faltaTami, 5039.73, 'falta das duas soma o total que falta');
 perto(rc.acertoContas, 593.05, 'acerto das contas = 593,05 (Tami -> Vanny)');
-ok(rc.acertoLiquidoTxt.includes('Tami transfere') && rc.acertoLiquidoTxt.includes(t.fmt(593.05)), 'texto do acerto final bate com o print', rc.acertoLiquidoTxt);
+ok(rc.acertoLiquidoTxt.includes('Sem transferência entre vocês') && !rc.acertoLiquidoTxt.includes('transfere'), 'texto sem transferencia entre elas', rc.acertoLiquidoTxt);
 ok(el('relCardVanny').innerHTML.includes('Falta ela pagar nas contas'), 'card da Vanny no Relatório mostra quanto falta');
 ok(el('relDetalhesBody').innerHTML.includes('Casal (Dividir)'), 'detalhe lista pagamento do casal junto');
-ok(el('acertoContasBox').innerHTML.includes('Acerto final'), 'Dash mostra acerto final resumido');
+ok(el('acertoContasBox').innerHTML.includes('Sem transferência entre vocês'), 'Dash mostra falta de cada uma sem transferencia');
 
 console.log('\n[12] Empréstimo entre elas abatendo no acerto');
 t.state = estadoPrint();
@@ -505,15 +524,15 @@ t.state = estadoPrint();
 t.state.emprestimos = [{ id: 1, de: 'Tami', para: 'Vanny', valor: 500, devolvido: 0, data: '2026-12-10', desc: '' }];
 el('mes').value = '2026-12'; t.render();
 const pdfNovo = t.gerarRelatorio();
-ok(pdfNovo.includes('Falta a Vanny pagar') && pdfNovo.includes('Falta a Tami pagar'), 'PDF mostra quanto falta para cada uma');
-ok(pdfNovo.includes('Empréstimo em aberto'), 'PDF mostra empréstimo abatido');
-ok(pdfNovo.includes(t.fmt(93.05)), 'PDF mostra acerto final de 93,05');
-ok(pdfNovo.includes('Falta líquida da Vanny') && pdfNovo.includes(t.fmt(2426.82)), 'PDF mostra falta líquida da Vanny com devolução');
-ok(pdfNovo.includes('Falta líquida da Tami') && pdfNovo.includes(t.fmt(2612.91)), 'PDF mostra falta líquida da Tami abatida');
+ok(pdfNovo.includes('Falta ela pagar nas contas') && pdfNovo.includes(t.fmt(1926.82)) && pdfNovo.includes(t.fmt(3112.91)), 'PDF mostra quanto falta para cada uma');
+ok(pdfNovo.includes('empréstimo em aberto de') && pdfNovo.includes('Contas + empréstimo'), 'PDF mostra empréstimo abatido');
+ok(!pdfNovo.includes('transfere') && pdfNovo.includes('Sem transferência entre vocês'), 'PDF sem transferencia, so falta liquida');
+ok(pdfNovo.includes('Falta líquida') && pdfNovo.includes('incluindo devolver o empréstimo') && pdfNovo.includes(t.fmt(2426.82)), 'PDF mostra falta líquida da Vanny com devolução');
+ok(pdfNovo.includes('já abatendo o empréstimo') && pdfNovo.includes(t.fmt(2612.91)), 'PDF mostra falta líquida da Tami abatida');
 ok(!pdfNovo.toLowerCase().includes('bolso'), 'PDF sem a linha antiga do bolso');
 const whatsNovo = t.copiarResumo();
-ok(whatsNovo.includes('Falta pagar') && whatsNovo.includes('Empréstimo em aberto'), 'WhatsApp mostra falta e empréstimo');
-ok(whatsNovo.includes(t.fmt(93.05)), 'WhatsApp mostra acerto final de 93,05');
+ok(whatsNovo.includes('Falta pagar') && whatsNovo.includes('SEM TRANSFERÊNCIA ENTRE VOCÊS'), 'WhatsApp mostra falta sem transferencia');
+ok(!whatsNovo.includes('transfere'), 'WhatsApp sem faixa de transferencia');
 ok(whatsNovo.includes('Falta líquida já contando o empréstimo') && whatsNovo.includes(t.fmt(2426.82)) && whatsNovo.includes(t.fmt(2612.91)), 'WhatsApp mostra faltas líquidas dos dois lados');
 ok(!whatsNovo.toLowerCase().includes('bolso'), 'WhatsApp sem a linha antiga do bolso');
 
@@ -701,7 +720,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   el('mes').value = '2026-12'; t.render();
   eq(t.modoRelatorio(t.relatorioCasal('2026-12')), 'com', 'com empréstimo em aberto, padrão é Contas + empréstimo');
   ok(el('relModoCom').className.includes('active'), 'botão Contas + empréstimo marcado como ativo');
-  ok(el('relAcertoTxt').innerHTML.includes(t.fmt(1138.05)), 'visão com empréstimo mostra acerto final 1.138,05');
+  ok(el('relAcertoTxt').innerHTML.includes('Sem transferência entre vocês') && el('relAcertoTxt').innerHTML.includes(t.fmt(1381.82)) && el('relAcertoTxt').innerHTML.includes(t.fmt(3657.91)), 'visao com emprestimo mostra falta liquida de cada uma');
   ok(el('relBtnDevolucao').style.display !== 'none', 'botão Registrar devolução visível com empréstimo em aberto');
   ok(html.includes("setRelatorioModo('contas')") && html.includes("setRelatorioModo('com')"), 'botões de alternância existem no Relatório');
   ok(html.includes('focarNovoEmprestimo()') && html.includes('registrarDevolucaoRelatorio()'), 'botões Registrar empréstimo/devolução existem no Relatório');
@@ -709,10 +728,10 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(el('relModoContas').className.includes('active'), 'botão Só contas marcado como ativo ao alternar');
   ok(el('relCardVanny').innerHTML.includes(t.fmt(1926.82)) && !el('relCardVanny').innerHTML.includes('Falta líquida'), 'Só contas: falta da Vanny sem empréstimo (1.926,82)');
   ok(el('relCardTami').innerHTML.includes(t.fmt(3112.91)) && !el('relCardTami').innerHTML.includes('Falta líquida'), 'Só contas: falta da Tami sem empréstimo (3.112,91)');
-  ok(el('relAcertoTxt').innerHTML.includes(t.fmt(593.05)) && !el('relAcertoTxt').innerHTML.includes(t.fmt(1138.05)), 'Só contas: acerto exibido é 593,05');
+  ok(el('relAcertoTxt').innerHTML.includes(t.fmt(1926.82)) && el('relAcertoTxt').innerHTML.includes(t.fmt(3112.91)) && !el('relAcertoTxt').innerHTML.includes('transfere'), 'So contas: falta nas contas de cada uma, sem transferencia');
   t.setRelatorioModo('com');
   ok(el('relCardVanny').innerHTML.includes(t.fmt(1381.82)), 'Contas + empréstimo: volta a falta líquida da Vanny');
-  ok(el('relAcertoTxt').innerHTML.includes(t.fmt(1138.05)), 'Contas + empréstimo: volta o acerto final');
+  ok(el('relAcertoTxt').innerHTML.includes(t.fmt(1381.82)), 'Contas + emprestimo: volta a falta liquida');
   t.setRelatorioFiltro('Vanny');
   ok(el('relFiltroVanny').className.includes('active'), 'filtro Vanny ativo');
   ok(el('relDetalhesBody').innerHTML.includes(t.fmt(2013.49)) && !el('relDetalhesBody').innerHTML.includes(t.fmt(827.40)), 'filtro Vanny lista só pagamentos dela');
@@ -1126,6 +1145,183 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(t.cfgAtual().notificacoes.proximas, false, 'interruptor de proximas desliga e persiste');
   t.setNotificacaoTipo('proximas', true);
   eq(t.cfgAtual().notificacoes.vencidas, true, 'padrao de notificacoes ligado por tipo');
+
+
+  console.log('\n[37] PDF e WhatsApp redesenhados (documento + texto bonito)');
+  t.state = estadoPrint();
+  t.state.emprestimos = [{ id: 545, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-09', desc: '' }];
+  t.relatorioModoEscolhido = null;
+  el('mes').value = '2026-12'; t.render();
+  const pdf37 = t.gerarRelatorio();
+  ok(pdf37.includes('pdf-logo') && pdf37.includes('Relatório do casal') && pdf37.includes('dezembro de 2026'), 'PDF: cabecalho com monograma, titulo e mes por extenso');
+  ok(pdf37.includes('Emitido em') && pdf37.includes('Contas + empréstimo'), 'PDF: data de emissao e modo escolhido');
+  ok(pdf37.includes('pdf-resumo') && pdf37.includes(t.fmt(9629.93)) && pdf37.includes(t.fmt(5039.73)), 'PDF: resumo com total previsto e falta');
+  ok(pdf37.includes('pdf-pessoa vanny') && pdf37.includes('pdf-pessoa tami'), 'PDF: cards por pessoa nas cores delas');
+  ok(pdf37.includes('avatar-inicial vanny') && pdf37.includes('avatar-inicial tami'), 'PDF: avatar inicial colorido sem foto');
+  ok(pdf37.includes(t.fmt(1381.82)) && pdf37.includes(t.fmt(3657.91)), 'PDF: faltas liquidas exatas 1.381,82 / 3.657,91');
+  ok(pdf37.includes('pdf-acerto') && pdf37.includes('Sem transferência entre vocês') && !pdf37.includes('transfere'), 'PDF: faixa sem transferencia com falta liquida');
+  ok(pdf37.includes('<thead>') && pdf37.includes('Pagamentos do mês, um a um') && pdf37.includes('pdf-badge'), 'PDF: tabelas com cabecalho repetido e selos de status');
+  ok(html.includes('@page') && html.includes('size: A4 portrait') && html.includes('counter(page)'), 'PDF: A4 retrato com rodape e numero de pagina');
+  ok(html.includes('break-inside: avoid') && html.includes('display: table-header-group'), 'PDF: quebras sem cortar card e cabecalho repetido');
+  const whats37 = t.copiarResumo();
+  ok(whats37.includes('*Relatório do casal — dezembro de 2026*') && whats37.includes('_(contas + empréstimo)_'), 'WhatsApp: titulo com mes e modo');
+  ok(whats37.includes('*RESUMO DO MÊS*') && whats37.includes('*SEM TRANSFERÊNCIA ENTRE VOCÊS*'), 'WhatsApp: secoes em negrito');
+  ok(whats37.includes(t.fmt(1381.82)) && whats37.includes(t.fmt(3657.91)) && !whats37.includes('transfere'), 'WhatsApp: faltas liquidas exatas sem transferencia');
+  ok(whats37.includes('PRÓXIMAS CONTAS A VENCER') && whats37.includes('Contas e faturas'), 'WhatsApp: proximas contas a vencer');
+  ok(whats37.length < 2200, 'WhatsApp: comprimento razoavel para colar e ler', whats37.length + ' caracteres');
+  ok(!/prompt\(|confirm\(|alert\(/.test(html.replace(/evento\.prompt\(\)/g, '')), 'zero caixa nativa do navegador');
+  // Modo So contas respeitado nos dois relatorios
+  t.setRelatorioModo('contas');
+  const pdfContas37 = t.gerarRelatorio();
+  const whatsContas37 = t.copiarResumo();
+  ok(pdfContas37.includes('>Só contas<') && pdfContas37.includes(t.fmt(1926.82)) && pdfContas37.includes(t.fmt(3112.91)), 'PDF so contas: faltas das contas sem emprestimo');
+  ok(!pdfContas37.includes('Falta líquida<br>'), 'PDF so contas: sem destaque de falta liquida');
+  ok(whatsContas37.includes('_(só contas)_') && whatsContas37.includes('*SEM TRANSFERÊNCIA ENTRE VOCÊS*') && whatsContas37.includes(t.fmt(1926.82)), 'WhatsApp so contas: falta nas contas sem transferencia');
+  ok(!whatsContas37.includes('Falta líquida já contando'), 'WhatsApp so contas: sem falta liquida');
+  t.relatorioModoEscolhido = null;
+
+
+
+  console.log('\n[38] Checklist ao vivo + WhatsApp imagem/texto');
+  ok(html.includes('data-tab="checklist"') && html.includes('id="panel-checklist"'), 'checklist na navegacao desktop e painel proprio');
+  ok(html.includes("irParaAbaFolha('checklist')"), 'checklist na folha Mais do celular');
+  ok(html.includes('Copiar link ao vivo') && html.includes('Compartilhar no WhatsApp') && html.includes('Copiar texto'), 'checklist com botoes de compartilhar/copiar');
+  ok(html.includes('Enviar imagem') && html.includes('Enviar texto'), 'relatorio com escolha clara imagem x texto');
+  ok(html.includes("location.hash") && html.includes("'#checklist'"), 'link direto #checklist tratado na rota');
+  // Estado com paga, parcial, vencida e pendente
+  const estadoChecklist = () => ({
+    cfg: { comprasCartaoNaFatura: false },
+    fixas: [
+      { id: 'cond', nome: 'Condomínio', tipo: 'Conta', valor: 620, dia: 10, startMonth: '2026-12' },
+      { id: 'energia', nome: 'Energia', tipo: 'Conta', valor: 200, dia: 20, startMonth: '2026-12' },
+      { id: 'agua', nome: 'Água', tipo: 'Conta', valor: 98.26, dia: 8, startMonth: '2026-12' },
+      { id: 'caixa', nome: 'Caixa', tipo: 'Conta', valor: 2180, dia: 28, startMonth: '2026-12' }
+    ],
+    dividas: [], metas: [], emprestimos: [], terceiros: [],
+    meses: { '2026-12': {
+      salarios: { eu: 3000, esp: 3000 }, extras: [], ifood: [], outros: [], pessoais: [],
+      fixasPago: {
+        cond: { pagamentos: [{ valor: 620, data: '2026-12-10', quem: 'Tami' }], valor: 620 },
+        energia: { pagamentos: [{ valor: 80, data: '2026-12-15', quem: 'Vanny' }], valor: 80 }
+      },
+      adiadas: {}, puladas: {}, vencimentos: {}, valoresFixos: {}, ocultas: {}, faturas: {}
+    } }
+  });
+  t.state = estadoChecklist(); el('mes').value = '2026-12'; t.render();
+  const dadosChk = t.dadosChecklist('2026-12', '2026-12-17');
+  eq(dadosChk.total, 4, 'checklist lista as 4 contas do mes');
+  eq(dadosChk.pagas, 1, 'checklist conta 1 paga de 4');
+  eq(dadosChk.pctContas, 25, 'checklist progresso 25% das contas');
+  perto(dadosChk.falta, 120 + 98.26 + 2180, 'checklist falta = restante parcial + vencida + pendente');
+  eq(dadosChk.itens[0].nome, 'Água', 'vencida vem primeiro no checklist');
+  eq(dadosChk.itens[0].status, 'vencida', 'agua vencida em 17/12');
+  eq(dadosChk.itens[dadosChk.itens.length - 1].nome, 'Condomínio', 'paga vai para o fim do checklist');
+  ok(el('checklistResumo').innerHTML.includes('1 de 4 contas pagas'), 'resumo do checklist com X de Y pagas');
+  ok(el('checklistResumo').innerHTML.includes(t.fmt(dadosChk.falta)), 'resumo do checklist com falta pagar');
+  ok(el('checklistLista').innerHTML.includes('role="checkbox"') && el('checklistLista').innerHTML.includes('aria-checked="true"'), 'caixa marcada acessivel na conta paga');
+  ok(el('checklistLista').innerHTML.includes('aria-checked="mixed"'), 'parcial com caixa mista');
+  ok(el('checklistLista').innerHTML.includes('Vencida há 9 dia(s)'), 'vencida destacada com dias de atraso');
+  ok(el('checklistLista').innerHTML.includes('Tami') && el('checklistLista').innerHTML.includes('10/12/2026'), 'quem pagou com data no checklist');
+  t.setFiltroChecklist('pendentes');
+  ok(!el('checklistLista').innerHTML.includes('Condomínio'), 'filtro pendentes esconde a paga');
+  t.setFiltroChecklist('pagas');
+  ok(el('checklistLista').innerHTML.includes('Condomínio') && !el('checklistLista').innerHTML.includes('Caixa'), 'filtro pagas mostra so a paga');
+  t.setFiltroChecklist('todas');
+  // Marcar pendente reaproveita modal de pagamento
+  t.alternarChecklist('caixa');
+  ok(!!t.modalAtual && t.modalAtual.titulo.includes('Pagar Caixa'), 'marcar pendente abre o modal de pagamento existente');
+  t.modalEscolher('quem', 'Vanny');
+  t.confirmarModalAtual();
+  eq(t.dadosChecklist('2026-12', '2026-12-17').itens.find(i => i.id === 'caixa').status, 'paga', 'confirmar pagamento marca a conta no checklist');
+  // Desmarcar pede confirmacao; cancelar mantem
+  t.alternarChecklist('caixa');
+  ok(!!t.modalAtual && t.modalAtual.titulo.includes('Desmarcar'), 'desmarcar pede confirmacao em modal proprio');
+  t.fecharModalSistema();
+  eq(t.dadosChecklist('2026-12', '2026-12-17').itens.find(i => i.id === 'caixa').status, 'paga', 'cancelar desmarcar mantem o pagamento');
+  t.alternarChecklist('caixa'); t.confirmarModalAtual();
+  eq(t.dadosChecklist('2026-12', '2026-12-17').itens.find(i => i.id === 'caixa').status, 'pendente', 'confirmar desmarcar volta a pendente');
+  // Parcial: marcar de novo paga so o restante
+  t.alternarChecklist('energia');
+  ok(!!t.modalAtual && t.modalAtual.titulo.includes('Pagar Energia'), 'parcial abre pagamento do restante');
+  t.confirmarModalAtual();
+  const energiaChk = t.dadosChecklist('2026-12', '2026-12-17').itens.find(i => i.id === 'energia');
+  eq(energiaChk.status, 'paga', 'pagar restante quita a parcial');
+  perto(energiaChk.pago, 200, 'parcial + restante = valor da conta, sem duplicar');
+  eq(energiaChk.pagamentos.length, 2, 'historico parcial preservado (2 pagamentos)');
+  // Texto do checklist + link ao vivo
+  sb.window.location.href = 'https://vallyvanne-sketch.github.io/meu-financas/#relatorio';
+  eq(t.linkChecklist(), 'https://vallyvanne-sketch.github.io/meu-financas/#checklist', 'link ao vivo estavel com #checklist');
+  const textoChk = t.textoChecklist('2026-12');
+  ok(textoChk.includes('✅ Condomínio') && textoChk.includes('🔴 Água') && textoChk.includes('⏳ Caixa'), 'texto do checklist com paga/vencida/pendente');
+  ok(textoChk.includes('#checklist') && textoChk.includes('pede login'), 'texto do checklist leva o link ao vivo com aviso de login');
+  // Limite de lista longa no texto
+  t.state = estadoChecklist();
+  t.state.fixas = Array.from({ length: 35 }, (_, i) => ({ id: 'c' + i, nome: 'Conta ' + i, tipo: 'Conta', valor: 10, dia: 5, startMonth: '2026-12' }));
+  t.state.meses['2026-12'].fixasPago = {};
+  ok(t.textoChecklist('2026-12').includes('mais 5 conta(s)'), 'texto do checklist limita lista longa com +N');
+  // Rota #checklist abre no mes atual; hash invalido nao mexe
+  sb.window.location.hash = '#checklist'; el('mes').value = '2020-01';
+  eq(t.aplicarRotaHash(), true, 'hash #checklist reconhecido');
+  eq(el('mes').value, new Date().toISOString().slice(0, 7), '#checklist abre no mes atual (link fixado serve todo mes)');
+  sb.window.location.hash = '#nada-a-ver';
+  eq(t.aplicarRotaHash(), false, 'hash desconhecido nao troca de pagina');
+  // Texto do relatorio com secao checklist e valores conhecidos
+  t.state = estadoPrint();
+  t.state.emprestimos = [{ id: 545, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-09', desc: '' }];
+  t.relatorioModoEscolhido = null; el('mes').value = '2026-12'; t.render();
+  const whatsChk = t.textoRelatorioWhatsApp('2026-12');
+  ok(whatsChk.includes('*CHECKLIST — 0 de 1 pagas*'), 'texto do relatorio tem secao checklist');
+  ok(whatsChk.includes('⏳ Contas e faturas') && whatsChk.includes(t.fmt(5039.73)), 'checklist do texto com pendente e restante exato');
+  ok(whatsChk.includes(t.fmt(1381.82)) && whatsChk.includes(t.fmt(3657.91)) && !whatsChk.includes('transfere'), 'texto com checklist mantem faltas liquidas sem transferencia');
+  ok(whatsChk.length < 2600, 'texto com checklist continua colavel', whatsChk.length + ' caracteres');
+  // Plano da imagem com valores conhecidos e modos
+  const planoImg = t.planoImagemRelatorio('2026-12');
+  perto(planoImg.vanny.destaque, 1381.82, 'imagem: destaque Vanny = falta liquida 1.381,82');
+  perto(planoImg.tami.destaque, 3657.91, 'imagem: destaque Tami = falta liquida 3.657,91');
+  perto(planoImg.acerto, 1138.05, 'imagem: acerto final 1.138,05');
+  eq(planoImg.contasMostrar.length, 1, 'imagem: contas detalhadas entram no plano');
+  t.setRelatorioModo('contas');
+  const planoContasImg = t.planoImagemRelatorio('2026-12');
+  perto(planoContasImg.vanny.destaque, 1926.82, 'imagem so contas: destaque sem emprestimo');
+  perto(planoContasImg.acerto, 593.05, 'imagem so contas: acerto das contas');
+  t.relatorioModoEscolhido = null;
+  // Selecao de contas da imagem: pendentes primeiro, +N honesto
+  const muitas = [
+    ...Array.from({ length: 14 }, (_, i) => ({ nome: 'Paga ' + i, status: 'paga' })),
+    ...Array.from({ length: 12 }, (_, i) => ({ nome: 'Pendente ' + i, status: 'pendente' }))
+  ];
+  const selecaoImg = t.selecionarContasImagem(muitas, 16);
+  eq(selecaoImg.mostrar.length, 16, 'imagem limita a 16 contas sem cortar texto');
+  eq(selecaoImg.restantes, 10, 'imagem conta as restantes para o +N');
+  eq(selecaoImg.restantesPendentes, 2, 'imagem prioriza pendentes e declara as que faltam');
+  // Canvas de verdade (stub gravando textos desenhados)
+  t.state = estadoChecklist(); el('mes').value = '2026-12'; t.render();
+  sb.__textosCanvas.length = 0;
+  const canvasImg = await t.desenharImagemRelatorio('2026-12');
+  eq(canvasImg.width, 1080, 'imagem em retrato 1080 de largura');
+  ok(canvasImg.height >= 1200 && canvasImg.height <= 2200, 'imagem altura proporcional as contas', canvasImg.height + 'px');
+  const desenhado = sb.__textosCanvas.join(' | ');
+  ok(desenhado.includes('Relatório do casal') && desenhado.includes('Condomínio') && desenhado.includes('Água'), 'imagem desenha cabecalho e contas detalhadas');
+  ok(desenhado.includes('SEM TRANSFERÊNCIA ENTRE VOCÊS') && !desenhado.includes('transfere') && desenhado.includes('1 de 4 pagas'), 'imagem sem transferencia, com falta e progresso');
+  // Enviar imagem: sem Web Share baixa PNG; com Web Share compartilha arquivo
+  delete sb.navigator.share; delete sb.navigator.canShare;
+  eq(await t.enviarRelatorioImagem(), 'baixado', 'sem Web Share, imagem baixa em PNG para anexar');
+  let arquivoCompartilhado = null;
+  sb.navigator.canShare = dados => !!(dados && dados.files && dados.files.length);
+  sb.navigator.share = async dados => { arquivoCompartilhado = dados.files[0]; };
+  eq(await t.enviarRelatorioImagem(), 'compartilhado', 'com Web Share, imagem vai pelo menu do aparelho');
+  ok(arquivoCompartilhado && arquivoCompartilhado.type === 'image/png' && arquivoCompartilhado.name === 'relatorio-2026-12.png', 'arquivo compartilhado e PNG do mes');
+  sb.navigator.share = async () => { const e = new Error('cancelou'); e.name = 'AbortError'; throw e; };
+  eq(await t.enviarRelatorioImagem(), 'cancelado', 'cancelar o compartilhamento nao baixa nada por tras');
+  delete sb.navigator.share; delete sb.navigator.canShare;
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas');
+  // Totais intactos depois de tudo
+  t.state = estadoPrint();
+  t.state.emprestimos = [{ id: 545, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-09', desc: '' }];
+  const rcChk = t.relatorioCasal('2026-12');
+  perto(rcChk.faltaLiquidaVanny, 1381.82, 'checklist/imagem nao mudam falta liquida da Vanny');
+  perto(rcChk.faltaLiquidaTami, 3657.91, 'checklist/imagem nao mudam falta liquida da Tami');
+  perto(rcChk.acertoLiquido, 1138.05, 'checklist/imagem nao mudam o acerto final');
 
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
