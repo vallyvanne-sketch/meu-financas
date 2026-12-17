@@ -654,6 +654,27 @@ input.invalido,select.invalido{border-color:var(--danger);box-shadow:0 0 0 3px c
 .compras-grupo-titulo{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);margin:0 2px 8px}
 .compras-grupo-titulo::after{content:"";flex:1;height:1px;background:var(--border)}
 .compras-grupo-titulo b{color:var(--text-main);letter-spacing:0;text-transform:none;font-size:12px}
+.categoria-corrigir{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;position:relative;z-index:1}
+.categoria-corrigir label{font-size:11px;font-weight:750;color:var(--text-muted)}
+.categoria-corrigir select,.fatura-previa-categoria select{max-width:100%;min-height:34px;padding:6px 9px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text-main);font-size:12px;font-weight:650}
+.sem-classificacao{margin-top:14px;border:1px dashed color-mix(in srgb,var(--warning) 55%,transparent);background:var(--warning-light);border-radius:12px;padding:13px}
+.sem-classificacao h3{margin:0 0 4px;font-size:13.5px;display:flex;align-items:center;gap:7px}
+.sem-classificacao p{margin:0 0 10px;font-size:12px;color:var(--text-muted);line-height:1.5}
+.creditos-fatura{margin-top:12px;border:1px solid color-mix(in srgb,var(--success) 35%,transparent);background:var(--success-light);border-radius:11px;padding:11px 13px;font-size:12.5px;line-height:1.55}
+.creditos-fatura b{color:var(--success)}
+.fatura-previa-categoria{margin-top:8px;position:relative;z-index:1}
+.fatura-previa-categoria label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px}
+.relatorio-exato-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.relatorio-exato-grid h3{margin:0 0 8px;font-size:13.5px}
+.relatorio-exato-linha{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.relatorio-exato-linha:last-child{border-bottom:0}
+.relatorio-exato-linha .info{min-width:0}.relatorio-exato-linha .info b{display:block;overflow-wrap:anywhere}
+.relatorio-exato-linha .info span{color:var(--text-muted);font-size:12px;line-height:1.45}
+.relatorio-exato-linha .valor{font-weight:780;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.relatorio-exato-linha .valor small{display:block;font-weight:600;color:var(--text-muted);font-size:11.5px}
+.conferencia-soma{margin-top:12px;border-radius:11px;padding:11px 13px;font-size:12.5px;line-height:1.55;background:var(--success-light);border:1px solid color-mix(in srgb,var(--success) 35%,transparent)}
+.conferencia-soma.erro{background:var(--danger-light);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+@media(max-width:860px){.relatorio-exato-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
   .cartao-detalhe-hero{gap:12px;padding:14px}.cartao-detalhe-stats{grid-template-columns:1fr 1fr;flex-basis:100%}
   .categorias-cartao{grid-template-columns:1fr;gap:16px}.categoria-donut{width:158px;height:158px}.categoria-donut-inner{width:112px;height:112px}
@@ -2659,6 +2680,7 @@ function cfgAtual(){
   c.notificacoes = c.notificacoes || {};
   ['vencidas','proximas','terceiros','limite'].forEach(t => { if(c.notificacoes[t] === undefined) c.notificacoes[t] = true; });
   if(!Array.isArray(c.categoriasPersonalizadas)) c.categoriasPersonalizadas = [];
+  if(!c.regrasCategoriaEstabelecimento || typeof c.regrasCategoriaEstabelecimento !== 'object' || Array.isArray(c.regrasCategoriaEstabelecimento)) c.regrasCategoriaEstabelecimento = {};
   if(!Array.isArray(c.categoriasReceitaPersonalizadas)) c.categoriasReceitaPersonalizadas = [];
   return c;
 }
@@ -3977,9 +3999,19 @@ function atualizarItemPreviaFatura(idx, valor){
   if(!faturaPreview || !faturaPreview.itens[idx]) return;
   const v = parseValorInput(valor);
   if(v !== null && !isNaN(v)) faturaPreview.itens[idx].valor = v;
-  const soma = faturaPreview.itens.reduce((somaItens, i) => somaItens + (i.valor || 0), 0);
+  const soma = faturaPreview.itens.reduce((somaItens, i) => somaItens + valorAnaliseItem(i), 0);
   const el = $('faturaSomaItens');
   if(el) el.textContent = 'Soma dos gastos: ' + fmt(soma);
+}
+function atualizarCategoriaPreviaFatura(idx, categoria){
+  if(!faturaPreview || !faturaPreview.itens[idx]) return false;
+  const item = faturaPreview.itens[idx];
+  item.categoria = normalizarCategoriaExibicao(categoria);
+  item.categoriaManual = true;
+  aprenderCategoriaEstabelecimento(item.desc, item.categoria, item);
+  renderFaturaPreview();
+  toast('Categoria corrigida na prévia. Ao confirmar, o sistema aprende esse estabelecimento para todos os cartões.', 'sucesso');
+  return true;
 }
 
 // ===== Divergência da fatura: o sistema PERGUNTA o porquê =====
@@ -3991,7 +4023,7 @@ function atualizarItemPreviaFatura(idx, valor){
 function divergenciaFatura(previa, total){
   const m = getMes(previa.mes);
   const cartao = state.fixas.find(f => String(f.id) === String(previa.cartaoId));
-  const soma = (previa.itens || []).reduce((acc, i) => acc + (i.valor || 0), 0);
+  const soma = (previa.itens || []).reduce((acc, i) => acc + valorAnaliseItem(i), 0);
   const valorLancado = cartao ? getValorFixa(cartao, m, previa.mes) : 0;
   const pago = totalPagoFixa(m, previa.cartaoId);
   const diferencaItens = total - soma;
@@ -4071,7 +4103,7 @@ function renderFaturaPreview(){
   if(!faturaPreview){ box.innerHTML = ''; return; }
   const cartao = state.fixas.find(f => String(f.id) === String(faturaPreview.cartaoId));
   const itens = faturaPreview.itens || [];
-  const soma = itens.reduce((somaItens, i) => somaItens + (i.valor || 0), 0);
+  const soma = itens.reduce((somaItens, i) => somaItens + valorAnaliseItem(i), 0);
   const duplicada = detectarFaturaDuplicada(faturaPreview);
   const limiteLido = faturaPreview.limiteTotal
     || (faturaPreview.limiteDisponivel ? faturaPreview.limiteDisponivel + faturaPreview.total : null);
@@ -4080,14 +4112,22 @@ function renderFaturaPreview(){
     : faturaPreview.limiteDisponivel ? `calculado: disponível ${fmt(faturaPreview.limiteDisponivel)} + total da fatura`
     : cartao && cartao.limite ? 'limite já cadastrado (a fatura não trouxe)' : 'a fatura não trouxe limite — informe se quiser acompanhar';
   const linhas = itens.map((i, idx) => {
-    const categoria = i.categoria || categorizarGasto(i.desc);
+    const categoria = categoriaEfetivaItem(i);
     const item = { ...i, categoria, exibicao: limparDescricaoFatura(i.desc, i) };
+    item.nomeLimpo = item.exibicao.nome;
     const meta = metaCategoriaGasto(categoria);
+    const opcoesCategoria = categoriasAnaliseGasto();
+    if(categoria && !opcoesCategoria.includes(categoria)) opcoesCategoria.push(categoria);
     return `<div class="fatura-previa-item" style="--cat-cor:${meta.cor}">
       ${iconeCategoriaHTML(categoria)}
       <div class="gasto-main">
         <div class="gasto-nome">${escHtml(item.exibicao.nome)}</div>
-        <div class="gasto-meta">${selosGastoHTML(item)}</div>
+        <div class="gasto-meta">${selosGastoHTML(item)}${naturezaItemFatura(i) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}</div>
+        ${naturezaItemFatura(i) === 'gasto' ? `<div class="fatura-previa-categoria">
+          <label for="faturaItemCategoria${idx}">${categoria === 'Outros' ? 'Sem classificação — corrija e eu aprendo' : 'Categoria'}</label>
+          <select id="faturaItemCategoria${idx}" onchange="atualizarCategoriaPreviaFatura(${idx}, this.value)">
+            ${opcoesCategoria.map(c => `<option value="${escHtml(c)}"${c === categoria ? ' selected' : ''}>${escHtml(c)}</option>`).join('')}
+          </select></div>` : ''}
         ${originalGastoHTML(item)}
       </div>
       <div class="fatura-previa-valor">
@@ -4195,6 +4235,9 @@ async function confirmarFatura(){
     if(vencimento) m.vencimentos[previa.cartaoId] = vencimento;
     m.faturas = m.faturas || {};
     const itensFinais = (previa.itens || []).slice();
+    itensFinais.forEach(i => {
+      if(i.categoriaManual && i.categoria) aprenderCategoriaEstabelecimento(i.desc, i.categoria, i);
+    });
     // Crédito/estorno, fatura anterior, juros ou outro: item de
     // ajuste fecha a soma dos gastos com o total da fatura.
     if(motivo && motivo !== 'ja-pago' && motivo !== 'conferir-depois' &&
@@ -4287,30 +4330,81 @@ const NOMES_CONHECIDOS_FATURA = [
   [/assai.*atacadista|atacadista.*assai/, 'Assaí Atacadista'],
   [/\bassai\b/, 'Assaí'],
   [/pague menos/, 'Pague Menos'],
+  [/drogasil/, 'Drogasil'],
+  [/droga raia|drogaraia/, 'Droga Raia'],
   [/calcadao\s*h?orti|calcadaohorti/, 'Calçadão Horti'],
   [/imarket\s*mini|imarketmini/, 'iMarket Mini'],
   [/\bwvmontagem\b|\bwv montagem\b/, 'WV Montagem'],
   [/\bmega top\b/, 'Mega Top'],
   [/\b2496\b.*petrolina\s*ii/, '2496 Petrolina II'],
-  [/\bifood\b/, 'iFood'],
+  [/apple\.com\/bill|applecombill/, 'Apple'],
+  [/google\s*\*?\s*play|googleplay/, 'Google Play'],
   [/\bnetflix\b/, 'Netflix'],
   [/\bspotify\b/, 'Spotify'],
   [/\bshopee\b|\bshoppe\b/, 'Shopee'],
-  [/\bamazon prime\b/, 'Amazon Prime'],
+  [/amazon prime|prime video/, 'Amazon Prime'],
   [/\bamazon\b/, 'Amazon'],
-  [/\bdrogasil\b/, 'Drogasil'],
   [/\bcarrefour\b/, 'Carrefour'],
   [/\batacadao\b/, 'Atacadão'],
-  [/\bpao de acucar\b/, 'Pão de Açúcar']
+  [/pao de acucar|paodeacucar/, 'Pão de Açúcar'],
+  [/mix mateus|mateus supermercado/, 'Mix Mateus'],
+  [/novo atacarejo|atacarejo/, 'Novo Atacarejo'],
+  [/gbarbosa|g barbosa/, 'GBarbosa'],
+  [/bestlaser|best laser/, 'BestLaser']
 ];
+// Prefixo de adquirente/processador não é a loja: "MP * SHOPEE",
+// "PG *99FOOD", "EBN*ASSAI", "PAGSEGURO *LOJA". IFD é o prefixo do
+// iFood, então ele vira o próprio iFood em vez de sumir.
+const PREFIXOS_ADQUIRENTE = ['mercado pago','mercadopago','mercpago','pagseguro','pag seguro',
+  'stone','cielo','rede','getnet','safrapay','vero','bin','sumup','infinitepay','ton','picpay',
+  'ebn','mp','pg','pag'];
+function removerPrefixoAdquirente(txt){
+  let s = String(txt || '').trim();
+  for(let vez = 0; vez < 3; vez++){
+    const norm = normalizarTexto(s);
+    if(/^(ifd|ifood)\s*[*•·-]/.test(norm)){
+      s = 'iFood ' + s.replace(/^\s*(ifd|ifood)\s*[*•·-]\s*/i, '');
+      break;
+    }
+    const prefixo = PREFIXOS_ADQUIRENTE.find(p =>
+      new RegExp('^' + p.replace(/ /g, '\\s+') + '\\s*[*•·-]').test(norm) ||
+      new RegExp('^' + p.replace(/ /g, '\\s+') + '\\s+(?=[a-z0-9])').test(norm) && p.length <= 3);
+    if(!prefixo) break;
+    s = s.replace(new RegExp('^\\s*' + prefixo.replace(/ /g, '\\s+') + '\\s*(?:[*•·-]\\s*)?', 'i'), '').trim();
+    if(!s) break;
+  }
+  return s;
+}
+// Texto comparável para classificar: sem acento/caixa, sem prefixo de
+// adquirente, sem parcela/data/final/cidade/UF — só o estabelecimento.
+function textoClassificacao(desc){
+  let s = normalizarTexto(removerPrefixoAdquirente(desc));
+  s = s.replace(/\(\s*\)/g, ' ')
+    .replace(/\bparcela\s*\d{1,2}\s*(?:\/|de)\s*\d{1,2}\b/g, ' ')
+    .replace(/\bparc\.?\s*\d{1,2}\s*\/\s*\d{1,2}\b/g, ' ')
+    .replace(/\b\d{2}\/\d{2}(?:\/\d{2,4})?\b/g, ' ')
+    .replace(/\b\d{1,2}\/\d{1,2}\b/g, ' ')
+    .replace(/\bfinal\s*\d{4}\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  CIDADES_FATURA.forEach(cidade => {
+    s = s.replace(new RegExp('\\b' + cidade.replace(/ /g, '\\s+') + '\\b', 'g'), ' ');
+  });
+  s = s.replace(/\b(virtual|fisico|presencial|online|br)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const tokens = s.split(' ').filter(Boolean);
+  while(tokens.length > 1 && UFS_FATURA.includes(tokens[tokens.length - 1])) tokens.pop();
+  return tokens.join(' ');
+}
 function tituloEstabelecimento(txt){
   const acentos = { assai:'Assaí', calcadao:'Calçadão', farmacia:'Farmácia', sao:'São', joao:'João',
     acai:'Açaí', acucar:'Açúcar', pao:'Pão', otica:'Ótica', clinica:'Clínica', laboratorio:'Laboratório',
-    combustivel:'Combustível', petroleo:'Petróleo', magazine:'Magazine' };
+    combustivel:'Combustível', petroleo:'Petróleo', ifood:'iFood', '99food':'99Food',
+    bestlaser:'BestLaser', shopee:'Shopee', netflix:'Netflix', spotify:'Spotify' };
   const siglas = { wv:'WV', ii:'II', iii:'III', iv:'IV', mp:'MP', tv:'TV', ii2:'II' };
   const minusculas = new Set(['de','da','do','das','dos','e','em','a','o']);
   return String(txt || '').trim().split(/\s+/).filter(Boolean).map((palavra, idx) => {
-    const limpa = palavra.replace(/^[*•·-]+|[*•·-]+$/g, '');
+    const limpa = palavra.replace(/^[*•·()[\]-]+|[*•·()[\]-]+$/g, '');
     if(!limpa) return '';
     const norm = normalizarTexto(limpa);
     if(acentos[norm]) return acentos[norm];
@@ -4324,35 +4418,28 @@ function tituloEstabelecimento(txt){
 }
 function limparDescricaoFatura(desc, item){
   const original = String(desc || '').trim().replace(/\s+/g, ' ');
-  let s = ' ' + original + ' ';
+  let s = ' ' + removerPrefixoAdquirente(original) + ' ';
   let parcelaAtual = item && item.parcelaAtual ? Number(item.parcelaAtual) : null;
   let parcelaTotal = item && item.parcelaTotal ? Number(item.parcelaTotal) : null;
-  // Parcela na descrição: "2/2", "02/02", "parcela 2 de 10", "parc 2/10"
   const mParc = s.match(/\bparcela\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\b/i)
     || s.match(/\bparc\.?\s*(\d{1,2})\s*\/\s*(\d{1,2})\b/i)
     || s.match(/\b(\d{1,2})\/(\d{1,2})\b/);
   if(mParc && Number(mParc[2]) > 1 && Number(mParc[1]) >= 1 && Number(mParc[1]) <= Number(mParc[2])){
     if(!parcelaTotal){ parcelaAtual = Number(mParc[1]); parcelaTotal = Number(mParc[2]); }
     s = s.replace(mParc[0], ' ');
-    // Repetição comum da Neon: "2/2 02/02" — remove a segunda igual.
     s = s.replace(new RegExp('\\b0?' + parcelaAtual + '\\/0?' + parcelaTotal + '\\b'), ' ');
   }
-  // Canal de compra vira selo
   let canal = '';
   if(/\bvirtual\b/i.test(s)) canal = 'Virtual';
   else if(/\b(f[ií]sico|presencial)\b/i.test(s)) canal = 'Físico';
   else if(/\bonline\b/i.test(s)) canal = 'Online';
   s = s.replace(/\b(virtual|f[ií]sico|presencial|online)\b/gi, ' ');
-  // Final do cartão na descrição vira selo (não é nome de loja)
   let finalCartao = '';
   const mFinal = s.match(/(?:final|cart[aã]o)?\s*[-•·]\s*(\d{4})\s*(?:[-•·]|$)/i)
     || s.match(/\bfinal\s*(\d{4})\b/i);
   if(mFinal){ finalCartao = mFinal[1]; s = s.replace(mFinal[0], ' '); }
-  // Data embutida não é nome
   s = s.replace(/\b\d{2}\/\d{2}(?:\/\d{2,4})?\b/g, ' ');
-  // Prefixos de adquirente que não são a loja
-  s = s.replace(/^\s*(mp|pag|pg|mercpago|mercado pago)\s*\*\s*/i, ' ');
-  // Cidade/UF/BR no fim (ou antes do BR) saem do nome
+  s = s.replace(/\(\s*\)/g, ' ').replace(/\s@\s*\d+\b/g, ' ');
   let norm = normalizarTexto(s);
   CIDADES_FATURA.forEach(cidade => {
     const re = new RegExp('\\b' + cidade.replace(/ /g, '\\s+') + '\\b(\\s+(ii|iii|iv))?', 'g');
@@ -4361,57 +4448,120 @@ function limparDescricaoFatura(desc, item){
   s = norm;
   s = s.replace(/\bbr\b/g, ' ');
   UFS_FATURA.forEach(uf => { s = s.replace(new RegExp('\\s' + uf + '\\s*$'), ' '); });
-  // Segmentos separados por hífen: descarta código solto e resíduo
   let partes = s.split(/\s+-\s+/).map(x => x.trim()).filter(Boolean)
     .filter(x => !/^\d{4,}$/.test(x) && !/^(br|virtual|fisico|online)$/.test(x));
   s = partes.join(' ');
-  // Código longo solto no meio/fim não é nome (mantém número curto inicial, ex.: "2496")
-  s = s.replace(/\s\d{5,}\b/g, ' ').replace(/[*•·]+/g, ' ').replace(/\s+/g, ' ').trim();
-  // Nome conhecido tem grafia certa
-  const normFinal = normalizarTexto(original);
+  s = s.replace(/\s\d{5,}\b/g, ' ').replace(/[*•·()]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const normFinal = normalizarTexto(removerPrefixoAdquirente(original));
   const conhecido = NOMES_CONHECIDOS_FATURA.find(([re]) => re.test(normFinal));
-  let nome = conhecido ? conhecido[1] : tituloEstabelecimento(s);
+  let nome;
+  // Delivery: o restaurante faz parte da identidade ("99Food Bebelu..."),
+  // não vira só "99Food" nem some no nome do app.
+  const mDelivery = normFinal.match(/^(99\s*food|99food|ifood)\b\s*(.*)$/);
+  if(mDelivery){
+    const app = mDelivery[1].startsWith('99') ? '99Food' : 'iFood';
+    const resto = tituloEstabelecimento(textoClassificacao(mDelivery[2] || '')
+      .replace(/^(99food|ifood)\b\s*/, ''));
+    nome = resto && !/^(app|delivery|pedido)$/i.test(resto) ? app + ' ' + resto : app;
+  } else {
+    nome = conhecido ? conhecido[1] : tituloEstabelecimento(s);
+  }
   if(!nome) nome = tituloEstabelecimento(original.replace(/\d{4,}/g, ' ')) || 'Compra no cartão';
   return { nome, original, parcelaAtual, parcelaTotal, canal, finalCartao };
 }
-const ASSINATURAS_CONHECIDAS = ['netflix','spotify','disney plus','disney+','hbo','max.com','youtube premium',
-  'amazon prime','prime video','globoplay','deezer','paramount','apple.com/bill','icloud','google one',
-  'microsoft 365','adobe','canva','chatgpt','openai','claro tv','vivo play','tim music','kindle unlimited',
-  'audible','crunchyroll','star plus','star+','uol','folha de s.paulo'];
-function ehAssinaturaConhecida(desc){
-  const norm = normalizarTexto(desc);
-  return ASSINATURAS_CONHECIDAS.some(p => norm.includes(normalizarTexto(p)));
+const ASSINATURAS_CONHECIDAS = ['netflix','spotify','disney plus','disney+','hbo max','max.com','youtube premium',
+  'amazon prime','prime video','globoplay','deezer','paramount','apple.com/bill','applecombill','icloud','google one',
+  'google play','microsoft 365','adobe','canva','chatgpt','openai','claro tv','vivo play','tim music','kindle unlimited',
+  'audible','crunchyroll','star plus','star+','uol','folha de s paulo','xbox game pass','playstation plus',
+  'nintendo switch online','duolingo plus','notion','dropbox','github','linkedin premium'];
+function contemTermoClassificacao(norm, termo){
+  const t = normalizarTexto(termo).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if(!t || !norm) return false;
+  const acolchoado = ' ' + norm + ' ';
+  if(acolchoado.includes(' ' + t + ' ')) return true;
+  const compacto = norm.replace(/ /g, '');
+  // Marca colada na fatura: "paodeacucar", "mercadolivre", "calcadaohorti".
+  if(t.includes(' ') && t.replace(/ /g, '').length >= 6 && compacto.includes(t.replace(/ /g, ''))) return true;
+  const tokens = norm.split(' ');
+  return tokens.some(token =>
+    (t.length >= 5 && token.startsWith(t)) ||
+    (['horti','montagem','laser','food','shop','store','market'].includes(t) && token.endsWith(t) && token.length > t.length));
 }
-// Ordem importa: compras online e assinaturas ANTES de Mercado,
-// para "Mercado Livre" não cair em Mercado e "Amazon Prime" não
-// cair em compras. Regra transparente, sem inventar categoria.
+function ehAssinaturaConhecida(desc){
+  const norm = textoClassificacao(desc);
+  return ASSINATURAS_CONHECIDAS.some(p => contemTermoClassificacao(norm, p));
+}
+// Dicionário amplo de fatura brasileira. Ordem importa: crédito e
+// juros primeiro; assinatura antes da loja (Amazon Prime ≠ Amazon);
+// delivery antes de mercado; Mercado Livre antes de "mercado";
+// farmácia/pets/transporte antes das genéricas de loja.
 const REGRAS_CATEGORIA = [
-  ['Juros e multas', ['juros','multa','encargo','iof','anuidade','mora']],
-  ['Assinaturas e streaming', ASSINATURAS_CONHECIDAS.concat(['assinatura','streaming'])],
-  ['Compras online', ['mercadolivre','mercado livre','shopee','shoppe','amazon','magalu','magazine luiza',
-    'shein','aliexpress','americanas','casas bahia','netshoes','centauro','mercado pago compras']],
-  ['Delivery', ['ifood','rappi','uber eats','restaurante','lanchonete','pizzaria','hamburguer',
-    'padaria','acai','delivery','lanche','espetinho','marmita']],
-  ['Alimentação (feira do mês)', ['assai','atacadista','atacadao','horti','imarket','supermercado','hipermercado','carrefour',
-    'pao de acucar','guanabara','mini mercado','mercadinho','sacolao','feira','mercado']],
-  ['Saúde e farmácia', ['pague menos','farmacia','drogaria','drogasil','raia','panvel','hospital','clinica',
-    'laboratorio','odonto','dentista','unimed','hapvida','otica']],
-  ['Transporte e combustível', ['posto','combustivel','gasolina','etanol','shell','ipiranga','petrobras',
-    'uber','99app','taxi','estacionamento','pedagio','oficina','pneu']],
-  ['Contas e serviços', ['energia','internet','telefone','vivo','claro','fibra','condominio','aluguel',
-    'seguro','consorcio','montagem','manutencao','assistencia tecnica','encanador','eletricista','chaveiro']],
-  ['Beleza e cuidados', ['salao','barbearia','cosmeticos','boticario','natura','perfumaria','estetica']],
-  ['Pets', ['petshop','pet shop','cobasi','petz','veterinario','racao']],
-  ['Educação', ['escola','faculdade','curso','udemy','alura','livraria','papelaria']],
-  ['Lazer', ['cinema','teatro','ingresso','show','balada','parque','viagem','hotel','passagem']],
-  ['Compras e lojas', ['renner','riachuelo','zara','loja','shopping','roupa','calcado','eletronico','celular']]
+  ['Crédito e estorno', ['credito estorno','credito na fatura','estorno','reversao','chargeback',
+    'devolucao','reembols','credito de fatura','pagamento de fatura','pagamento da fatura',
+    'pagamento fatura','pagamento recebido','pagamento efetuado','pagamento manual']],
+  ['Juros e multas', ['juros','multa','encargos','encargo','iof','anuidade','mora','tarifa de atraso',
+    'rotativo','parcelamento de fatura juros']],
+  ['Assinaturas e streaming', ASSINATURAS_CONHECIDAS.concat(['assinatura','streaming','mensalidade app'])],
+  ['Compras online', ['mercadolivre','mercado livre','shopee','shoppe','shein','aliexpress','amazon',
+    'magalu','magazine luiza','americanas','casas bahia','netshoes','centauro','dafiti','kabum','pichau',
+    'terabyte','enjoei','olx','temu','wish','submarino','extra com br','ponto frio','fast shop']],
+  ['Delivery', ['ifood','99food','99 food','rappi','uber eats','aiqfome','delivery much','james delivery',
+    'restaurante','lanchonete','pizzaria','hamburgueria','hamburguer','burger','sushi','churrascaria',
+    'marmita','espetinho','pastelaria','doceria','sorveteria','cafeteria','lanche','delivery',
+    'comida pronta','acai','tapiocaria','creperia','esfiharia']],
+  ['Alimentação (feira do mês)', ['assai','atacadista','atacadao','atacarejo','novo atacarejo','mix mateus',
+    'mateus supermercado','gbarbosa','carrefour','pao de acucar','extra supermercado','hipermercado',
+    'supermercado','mini mercado','minimercado','mercadinho','mercearia','hortifruti','horti','sacolao',
+    'calcadao horti','imarket','guanabara','prezunic','mundial supermercado','zona sul supermercado',
+    'st marche','mambo','dia supermercado','bretas','comper','fort atacadista','tenda atacado','roldao',
+    'spani atacadista','makro','sams club','bompreco','mercantil rodrigues','armazem paraiba mercado',
+    'quitanda','acougue','padaria','panificadora','emporio','feira','mercado']],
+  ['Saúde e farmácia', ['pague menos','drogasil','droga raia','drogaria','farmacia','panvel','nissei',
+    'extrafarma','pacheco','sao paulo drogaria','santa lucia drogaria','hospital','clinica','laboratorio',
+    'odonto','dentista','fisioterapia','psicologia','psicologo','unimed','hapvida','amil','sulamerica saude',
+    'plano de saude','otica','exame medico','academia','smart fit','panobianco','wellhub','gympass']],
+  ['Pets', ['petz','cobasi','petlove','petshop','pet shop','veterinaria','veterinario','racao','banho e tosa']],
+  ['Transporte e combustível', ['posto de combustivel','posto','combustivel','gasolina','etanol','diesel',
+    'shell','ipiranga','petrobras','br distribuidora','ale combustiveis','raizen','uber','99app','99pop',
+    '99 taxi','cabify','indrive','taxi','onibus','metro','pedagio','estacionamento','oficina','autopecas',
+    'pneu','mecanica','locadora de veiculos','sem parar','veloe','conectcar','bilhete unico']],
+  ['Vestuário', ['renner','riachuelo','c&a','zara','hering','marisa','pernambucanas','nike','adidas',
+    'vestuario','roupa','roupas','calcado','calcados','boutique','moda','lingerie','joalheria','relogio']],
+  ['Casa e utilidades', ['leroy merlin','telhanorte','ferreira costa','tok stok','tok&stok','etna','camicado',
+    'havan','utilidades','moveis','eletrodomestico','material de construcao','construcao','ferragens',
+    'decoracao','enxoval','cama mesa banho','colchao','eletro','eletronico','eletronicos','celular','informatica']],
+  ['Beleza e cuidados', ['bestlaser','depilacao','laser','boticario','natura','avon','eudora','sephora',
+    'beleza na web','salao','barbearia','estetica','cosmeticos','perfumaria','manicure','cabeleireiro',
+    'sobrancelha','cilios','maquiagem','skincare']],
+  ['Educação', ['escola','colegio','faculdade','universidade','curso','udemy','alura','coursera','livraria',
+    'papelaria','kumon','wizard','cna','fisk','material escolar','mensalidade escolar']],
+  ['Lazer', ['cinema','cinemark','uci cinemas','teatro','ingresso','sympla','eventim','show','parque',
+    'hotel','airbnb','booking','decolar','latam','gol linhas aereas','azul linhas aereas','passagem aerea',
+    'viagem','clube','balada','museu','zoologico']],
+  ['Contas e serviços', ['neoenergia','celpe','coelba','energia eletrica','compesa','saneamento','internet',
+    'fibra','vivo','claro','tim','oi fibra','telefone','condominio','aluguel','seguro','consorcio','montagem',
+    'manutencao','assistencia tecnica','encanador','eletricista','chaveiro','lavanderia','correios','cartorio',
+    'contabilidade','advocacia','servicos','servico']],
+  ['Compras e lojas', ['shopping','departamento','variedades','presentes','brinquedo','papelaria loja']]
 ];
 function categorizarGasto(desc){
-  const norm = normalizarTexto(desc);
+  const norm = textoClassificacao(desc);
+  if(!norm) return 'Outros';
+  // Processador sozinho não diz o que foi comprado: fica para ela corrigir.
+  if(['mp','pg','pag','ebn','mercado pago','pagseguro','stone','cielo','rede','getnet'].includes(norm))
+    return 'Outros';
   for(const [categoria, palavras] of REGRAS_CATEGORIA){
-    if(palavras.some(p => norm.includes(normalizarTexto(p)))) return categoria;
+    if(palavras.some(p => contemTermoClassificacao(norm, p))) return categoria;
   }
   return 'Outros';
+}
+const CATEGORIAS_GASTO_ANALISE = ['Alimentação (feira do mês)','Delivery','Compras online','Compras e lojas',
+  'Vestuário','Casa e utilidades','Saúde e farmácia','Transporte e combustível','Assinaturas e streaming',
+  'Beleza e cuidados','Pets','Educação','Lazer','Contas e serviços','Juros e multas','Outros'];
+function categoriasAnaliseGasto(){
+  const extras = (typeof cfgAtual === 'function' ? cfgAtual().categoriasPersonalizadas || [] : [])
+    .filter(c => c && !CATEGORIAS_GASTO_ANALISE.includes(c));
+  return [...CATEGORIAS_GASTO_ANALISE, ...extras];
 }
 const META_CATEGORIA_GASTO = {
   'Alimentação (feira do mês)': { icone: 'ph-shopping-cart', cor: '#12805c' },
@@ -4422,6 +4572,8 @@ const META_CATEGORIA_GASTO = {
   'Ajuste da fatura': { icone: 'ph-scales', cor: '#64748b' },
   'Compras online': { icone: 'ph-shopping-bag-open', cor: '#7c3aed' },
   'Compras e lojas': { icone: 'ph-shopping-bag', cor: '#b02a5e' },
+  'Vestuário': { icone: 'ph-t-shirt', cor: '#9333ea' },
+  'Casa e utilidades': { icone: 'ph-house-line', cor: '#0f766e' },
   'Saúde e farmácia': { icone: 'ph-heartbeat', cor: '#0e7490' },
   'Transporte e combustível': { icone: 'ph-gas-pump', cor: '#9a6a00' },
   'Assinaturas e streaming': { icone: 'ph-play-circle', cor: '#4456c8' },
@@ -4434,12 +4586,128 @@ const META_CATEGORIA_GASTO = {
   'Alimentação': { icone: 'ph-fork-knife', cor: '#c2332b' },
   'Outros': { icone: 'ph-dots-three-circle', cor: '#64748b' }
 };
-// Exibição retroativa: categoria antiga/manual equivalente aparece
-// no nome novo sem apagar nem reescrever o dado guardado.
+// Categoria antiga/manual equivalente aparece no nome novo sem
+// apagar nem reescrever o dado guardado.
 function normalizarCategoriaExibicao(categoria){
-  if(categoria === 'Mercado' || categoria === 'Alimentação') return 'Alimentação (feira do mês)';
-  if(categoria === 'Delivery e alimentação') return 'Delivery';
-  return categoria;
+  const mapa = {
+    'Mercado': 'Alimentação (feira do mês)',
+    'Alimentação': 'Alimentação (feira do mês)',
+    'Delivery e alimentação': 'Delivery',
+    'Transporte': 'Transporte e combustível',
+    'Combustível': 'Transporte e combustível',
+    'Saúde': 'Saúde e farmácia',
+    'Assinaturas': 'Assinaturas e streaming',
+    'Compras': 'Compras e lojas',
+    'Casa': 'Casa e utilidades'
+  };
+  return mapa[categoria] || categoria;
+}
+// Natureza do item: gasto, crédito que abate ou ajuste de divergência.
+// Crédito/estorno/pagamento de fatura NUNCA é categoria de gasto,
+// mesmo se o valor tiver sido gravado positivo em importação antiga.
+function naturezaItemFatura(item){
+  const i = item || {};
+  const cat = normalizarCategoriaExibicao(i.categoria || '');
+  const norm = textoClassificacao(i.desc || '');
+  if(i.ajusteDivergencia === 'juros-encargos') return 'gasto';
+  if(i.ajusteDivergencia === 'credito-estorno' || i.ajusteDivergencia === 'fatura-anterior') return 'credito';
+  if(i.ajusteDivergencia) return 'ajuste';
+  if(cat === 'Crédito e estorno') return 'credito';
+  if(cat === 'Ajuste da fatura') return 'ajuste';
+  if(categorizarGasto(i.desc || '') === 'Crédito e estorno') return 'credito';
+  if(/\bajuste\b/.test(norm) && /\bfatura|divergencia|importacao\b/.test(norm)) return 'ajuste';
+  if(Number(i.valor) < 0) return 'credito';
+  return 'gasto';
+}
+function valorAnaliseItem(item){
+  const valor = Number(item && item.valor) || 0;
+  const natureza = naturezaItemFatura(item);
+  if(natureza === 'credito') return -Math.abs(valor);
+  return valor;
+}
+const NOMES_GENERICOS_ESTABELECIMENTO = new Set(['mp','pg','pag','ebn','ifd','compra','compra no cartao',
+  'cartao','loja','pagamento','credito','estorno','ajuste','outros','']);
+function chaveEstabelecimento(desc, item){
+  const ex = (item && item.exibicao) || limparDescricaoFatura(desc, item);
+  let chave = textoClassificacao(ex.nome);
+  if(/\bassai\b/.test(chave)) chave = 'assai atacadista';
+  else if(/\batacadao\b/.test(chave)) chave = 'atacadao';
+  else if(/mercado livre|mercadolivre/.test(chave)) chave = 'mercado livre';
+  else if(/\bshopee\b|\bshoppe\b/.test(chave)) chave = 'shopee';
+  else if(/\bnetflix\b/.test(chave)) chave = 'netflix';
+  else if(/\bspotify\b/.test(chave)) chave = 'spotify';
+  else if(/\bapple\b/.test(chave)) chave = 'apple';
+  if(NOMES_GENERICOS_ESTABELECIMENTO.has(chave) || /^loja [a-z0-9]$/.test(chave) || /^\d+$/.test(chave)){
+    const original = textoClassificacao(desc).replace(/\b\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
+    chave = NOMES_GENERICOS_ESTABELECIMENTO.has(original) ? '' : original;
+  }
+  return chave;
+}
+function regrasCategoriaAprendidas(){
+  const c = typeof cfgAtual === 'function' ? cfgAtual() : (state.cfg = state.cfg || {});
+  if(!c.regrasCategoriaEstabelecimento || typeof c.regrasCategoriaEstabelecimento !== 'object')
+    c.regrasCategoriaEstabelecimento = {};
+  return c.regrasCategoriaEstabelecimento;
+}
+function categoriaAprendida(desc, item){
+  const regras = regrasCategoriaAprendidas();
+  const chave = chaveEstabelecimento(desc, item);
+  if(chave && regras[chave]) return normalizarCategoriaExibicao(regras[chave]);
+  const norm = textoClassificacao(desc);
+  const candidatas = Object.keys(regras)
+    .filter(k => k && contemTermoClassificacao(norm, k))
+    .sort((a, b) => b.length - a.length);
+  return candidatas.length ? normalizarCategoriaExibicao(regras[candidatas[0]]) : '';
+}
+function aprenderCategoriaEstabelecimento(desc, categoria, item){
+  const cat = normalizarCategoriaExibicao(String(categoria || '').trim());
+  if(!cat || cat === 'Crédito e estorno' || cat === 'Ajuste da fatura') return '';
+  const chave = chaveEstabelecimento(desc, item);
+  if(!chave) return '';
+  regrasCategoriaAprendidas()[chave] = cat;
+  return chave;
+}
+function corrigirCategoriaEstabelecimento(chaveCodificada, categoria){
+  let chave = '';
+  try { chave = decodeURIComponent(String(chaveCodificada || '')); } catch(e) { chave = String(chaveCodificada || ''); }
+  const cat = normalizarCategoriaExibicao(String(categoria || '').trim());
+  if(!chave || !cat) return false;
+  regrasCategoriaAprendidas()[chave] = cat;
+  save();
+  toast(`Categoria aprendida: "${tituloEstabelecimento(chave)}" agora é ${cat} em todos os cartões e nas próximas faturas.`, 'sucesso');
+  return true;
+}
+// Categoria que vale na análise, retroativa para todos os cartões:
+// crédito/ajuste separados; regra aprendida dela primeiro; manual
+// explícita preservada; dicionário corrige categoria automática
+// antiga (ex.: Assaí gravado como Outros); específica antiga só
+// fica se o dicionário não reconhecer o estabelecimento.
+function categoriaEfetivaItem(item){
+  const i = item || {};
+  const natureza = naturezaItemFatura(i);
+  if(natureza === 'credito') return 'Crédito e estorno';
+  if(natureza === 'ajuste') return 'Ajuste da fatura';
+  const aprendida = categoriaAprendida(i.desc, i);
+  if(aprendida) return aprendida;
+  const gravada = normalizarCategoriaExibicao(String(i.categoria || '').trim());
+  if(i.categoriaManual && gravada && gravada !== 'Outros' && gravada !== 'Outro') return gravada;
+  const doDicionario = categorizarGasto(i.desc || '');
+  if(doDicionario !== 'Outros') return doDicionario;
+  if(gravada && !['Outros','Outro','Individual','Dívida',''].includes(gravada)) return gravada;
+  return 'Outros';
+}
+function seletorCategoriaGastoHTML(item, rotulo){
+  if(!item || naturezaItemFatura(item) !== 'gasto') return '';
+  const chave = item.chaveEstabelecimento || chaveEstabelecimento(item.desc, item);
+  if(!chave) return '';
+  const atual = item.categoria || categoriaEfetivaItem(item);
+  const opcoes = categoriasAnaliseGasto();
+  if(atual && !opcoes.includes(atual)) opcoes.push(atual);
+  return `<div class="categoria-corrigir"><label>${escHtml(rotulo || 'Categoria certa:')}</label>
+    <select aria-label="Corrigir categoria de ${escHtml(item.nomeLimpo || item.desc || 'gasto')}"
+      onchange="corrigirCategoriaEstabelecimento('${encodeURIComponent(chave)}', this.value)">
+      ${opcoes.map(c => `<option value="${escHtml(c)}"${c === atual ? ' selected' : ''}>${escHtml(c)}</option>`).join('')}
+    </select></div>`;
 }
 function metaCategoriaGasto(categoria){
   return META_CATEGORIA_GASTO[categoria] || { icone: 'ph-tag', cor: '#4456c8' };
@@ -4705,42 +4973,132 @@ function nomeCartaoExibicao(nome){
     n = n.toLowerCase().replace(/(^|\s)([a-zà-ú])/g, (m0, sep, letra) => sep + letra.toUpperCase());
   return n;
 }
-function agruparRecorrentesCartao(itens){
+function agruparEstabelecimentosCartao(itens){
   const mapa = {};
   (itens || []).forEach(i => {
+    if(naturezaItemFatura(i) !== 'gasto' || !(valorAnaliseItem(i) > 0)) return;
     const ex = i.exibicao || limparDescricaoFatura(i.desc, i);
-    const chave = normalizarTexto(ex.nome).trim();
+    const chave = i.chaveEstabelecimento || chaveEstabelecimento(i.desc, i);
     if(!chave) return;
-    const grupo = mapa[chave] = mapa[chave] || { nome: ex.nome, desc: ex.nome, qtd: 0, total: 0,
-      categoria: i.categoria, assinatura: ehAssinaturaConhecida(i.desc) || ehAssinaturaConhecida(ex.nome),
-      cartaoIds: new Set(), originais: [] };
-    grupo.qtd++; grupo.total += i.valor;
+    const grupo = mapa[chave] = mapa[chave] || { chave, nome: ex.nome, desc: ex.nome, qtd: 0, total: 0,
+      categoria: i.categoria || categoriaEfetivaItem(i),
+      assinatura: ehAssinaturaConhecida(i.desc) || ehAssinaturaConhecida(ex.nome),
+      cartaoIds: new Set(), cartoes: new Set(), originais: [], categorias: {} };
+    grupo.qtd++; grupo.total += valorAnaliseItem(i);
+    grupo.categorias[grupo.categoria] = (grupo.categorias[grupo.categoria] || 0) + valorAnaliseItem(i);
     if(i.cartaoId) grupo.cartaoIds.add(String(i.cartaoId));
+    if(i.cartao) grupo.cartoes.add(i.cartao);
     if(ex.original && !grupo.originais.includes(ex.original)) grupo.originais.push(ex.original);
     if(ehAssinaturaConhecida(i.desc)) grupo.assinatura = true;
   });
-  return Object.values(mapa)
+  return Object.values(mapa).map(r => {
+    const categoriaPrincipal = Object.entries(r.categorias).sort((a,b) => b[1] - a[1])[0];
+    return { ...r, categoria: categoriaPrincipal ? categoriaPrincipal[0] : r.categoria,
+      cartaoIds: [...r.cartaoIds], cartoes: [...r.cartoes],
+      media: r.qtd ? r.total / r.qtd : 0,
+      tipo: r.assinatura ? 'Assinatura conhecida' : 'Comprado mais de uma vez' };
+  }).sort((a,b) => b.total - a.total || b.qtd - a.qtd);
+}
+function agruparRecorrentesCartao(itens){
+  return agruparEstabelecimentosCartao(itens)
     .filter(r => r.qtd >= 2 || r.assinatura)
-    .map(r => ({ ...r, cartaoIds: [...r.cartaoIds], media: r.qtd ? r.total / r.qtd : 0,
-      tipo: r.assinatura ? 'Assinatura conhecida' : 'Comprado mais de uma vez' }))
     .sort((a,b) => (b.assinatura - a.assinatura) || b.total - a.total);
+}
+// Relatório exato de TODOS os cartões: categoria somando todos,
+// quebra por cartão dentro da categoria, estabelecimentos nomeados
+// e conferência da soma. Crédito/estorno e ajuste ficam fora das
+// categorias e só abatem no total líquido detalhado.
+function relatorioCartoesExato(itens){
+  const despesas = (itens || []).filter(i => naturezaItemFatura(i) === 'gasto' && valorAnaliseItem(i) > 0);
+  const creditosItens = (itens || []).filter(i => naturezaItemFatura(i) === 'credito');
+  const ajustesItens = (itens || []).filter(i => naturezaItemFatura(i) === 'ajuste');
+  const totalGastos = despesas.reduce((s,i) => s + valorAnaliseItem(i), 0);
+  const totalCreditos = Math.abs(creditosItens.reduce((s,i) => s + valorAnaliseItem(i), 0));
+  const totalAjustes = ajustesItens.reduce((s,i) => s + valorAnaliseItem(i), 0);
+  const totalLiquido = totalGastos - totalCreditos + totalAjustes;
+  const porCategoriaMapa = {};
+  const porCartaoMapa = {};
+  despesas.forEach(i => {
+    const cat = i.categoria || categoriaEfetivaItem(i);
+    const valor = valorAnaliseItem(i);
+    const grupoCat = porCategoriaMapa[cat] = porCategoriaMapa[cat] ||
+      { nome: cat, total: 0, qtd: 0, porCartaoMapa: {}, itens: [] };
+    grupoCat.total += valor; grupoCat.qtd++; grupoCat.itens.push(i);
+    const chaveCartao = String(i.cartaoId || i.cartao || 'sem-cartao');
+    const noCartao = grupoCat.porCartaoMapa[chaveCartao] = grupoCat.porCartaoMapa[chaveCartao] ||
+      { cartaoId: i.cartaoId || '', cartao: i.cartao || 'Cartão', total: 0, qtd: 0 };
+    noCartao.total += valor; noCartao.qtd++;
+    const grupoCartao = porCartaoMapa[chaveCartao] = porCartaoMapa[chaveCartao] ||
+      { cartaoId: i.cartaoId || '', cartao: i.cartao || 'Cartão', totalGastos: 0, creditos: 0,
+        ajustes: 0, qtd: 0 };
+    grupoCartao.totalGastos += valor; grupoCartao.qtd++;
+  });
+  [...creditosItens, ...ajustesItens].forEach(i => {
+    const chaveCartao = String(i.cartaoId || i.cartao || 'sem-cartao');
+    const grupoCartao = porCartaoMapa[chaveCartao] = porCartaoMapa[chaveCartao] ||
+      { cartaoId: i.cartaoId || '', cartao: i.cartao || 'Cartão', totalGastos: 0, creditos: 0,
+        ajustes: 0, qtd: 0 };
+    if(naturezaItemFatura(i) === 'credito') grupoCartao.creditos += Math.abs(valorAnaliseItem(i));
+    else grupoCartao.ajustes += valorAnaliseItem(i);
+  });
+  const categorias = Object.values(porCategoriaMapa).map(c => ({
+    nome: c.nome, total: c.total, valor: c.total, qtd: c.qtd,
+    pct: totalGastos > 0 ? c.total / totalGastos * 100 : 0,
+    porCartao: Object.values(c.porCartaoMapa).sort((a,b) => b.total - a.total),
+    estabelecimentos: agruparEstabelecimentosCartao(c.itens).slice(0, 5)
+  })).sort((a,b) => b.total - a.total);
+  const somaCategorias = categorias.reduce((s,c) => s + c.total, 0);
+  const estabelecimentos = agruparEstabelecimentosCartao(despesas);
+  const semClassificacaoItens = despesas.filter(i => (i.categoria || categoriaEfetivaItem(i)) === 'Outros')
+    .slice().sort((a,b) => valorAnaliseItem(b) - valorAnaliseItem(a));
+  const semEstabelecimento = despesas.filter(i => !(i.chaveEstabelecimento || chaveEstabelecimento(i.desc, i)));
+  return {
+    categorias, estabelecimentos,
+    maioresEstabelecimentos: estabelecimentos.slice(0, 10),
+    porCartao: Object.values(porCartaoMapa).map(c => ({
+      ...c, totalLiquido: c.totalGastos - c.creditos + c.ajustes,
+      pct: totalGastos > 0 ? c.totalGastos / totalGastos * 100 : 0
+    })).sort((a,b) => b.totalGastos - a.totalGastos),
+    totalGastos, totalCreditos, totalAjustes, totalLiquido,
+    qtdCompras: despesas.length,
+    creditosItens, ajustesItens,
+    semClassificacao: {
+      total: semClassificacaoItens.reduce((s,i) => s + valorAnaliseItem(i), 0),
+      qtd: semClassificacaoItens.length,
+      pct: totalGastos > 0 ? semClassificacaoItens.reduce((s,i) => s + valorAnaliseItem(i), 0) / totalGastos * 100 : 0,
+      itens: semClassificacaoItens,
+      estabelecimentos: agruparEstabelecimentosCartao(semClassificacaoItens)
+    },
+    semEstabelecimento: {
+      total: semEstabelecimento.reduce((s,i) => s + valorAnaliseItem(i), 0),
+      qtd: semEstabelecimento.length, itens: semEstabelecimento
+    },
+    conferencia: {
+      somaCategorias, totalGastos,
+      diferenca: Math.round((somaCategorias - totalGastos) * 100) / 100,
+      fecha: Math.abs(somaCategorias - totalGastos) <= 0.005,
+      totalLiquido, totalCreditos, totalAjustes
+    }
+  };
 }
 function linhaGastoCartaoHTML(item, opcoes){
   const o = opcoes || {};
   const meta = metaCategoriaGasto(item.categoria);
   const ex = item.exibicao || limparDescricaoFatura(item.desc, item);
-  const forca = o.maiorValor > 0 ? Math.max(3, Math.min(100, item.valor / o.maiorValor * 100)) : 0;
+  const valor = valorAnaliseItem(item);
+  const forca = o.maiorValor > 0 ? Math.max(3, Math.min(100, Math.abs(valor) / o.maiorValor * 100)) : 0;
   return `<div class="gasto-linha" style="--cat-cor:${meta.cor};--forca:${forca}%">
     ${o.posicao ? `<span class="gasto-posicao" aria-label="Posição ${o.posicao}">${o.posicao}</span>` : ''}
     ${iconeCategoriaHTML(item.categoria)}
     <div class="gasto-main">
       <div class="gasto-nome">${escHtml(ex.nome)}</div>
-      <div class="gasto-meta">${selosGastoHTML(item, { cartao: !!o.mostrarCartao })}</div>
+      <div class="gasto-meta">${selosGastoHTML(item, { cartao: !!o.mostrarCartao })}${naturezaItemFatura(item) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}</div>
       ${o.barra ? `<div class="gasto-barra" aria-hidden="true"><div style="width:${forca}%"></div></div>` : ''}
+      ${o.corrigirCategoria ? seletorCategoriaGastoHTML(item, item.categoria === 'Outros' ? 'Sem classificação — corrija e eu aprendo:' : 'Categoria certa:') : ''}
       ${originalGastoHTML(item)}
     </div>
-    <div class="gasto-valor"><b class="${item.valor < 0 ? 'pos' : ''}">${fmt(item.valor)}</b>
-      ${o.percentual !== undefined ? `<span>${Math.round(o.percentual)}% do detalhado</span>` : ''}</div>
+    <div class="gasto-valor"><b class="${valor < 0 ? 'pos' : ''}">${fmt(valor)}</b>
+      ${o.percentual !== undefined ? `<span>${Math.round(o.percentual)}% dos gastos</span>` : ''}</div>
   </div>`;
 }
 function categoriasGastoHTML(ordenadas, total){
@@ -4772,66 +5130,97 @@ function categoriasGastoHTML(ordenadas, total){
 }
 function analiseCartoes(mes){
   const m = getMes(mes);
-  const nomeCartao = id => { const f = state.fixas.find(x => x.id === id); return f ? nomeCartaoExibicao(f.nome) : 'Cartão removido'; };
+  const nomeCartao = id => { const f = state.fixas.find(x => String(x.id) === String(id)); return f ? nomeCartaoExibicao(f.nome) : 'Cartão removido'; };
   const itens = [];
   const manuaisIgnorados = [];
-  const cartoesComFatura = new Set(Object.keys(m.faturas || {}));
+  const cartoesComFatura = new Set(Object.keys(m.faturas || {}).map(String));
   Object.entries(m.faturas || {}).forEach(([cartaoId, fatura]) => {
-    (fatura.itens || []).forEach(i => itens.push({ ...i, cartaoId, cartao: nomeCartao(cartaoId), origem: 'fatura', categoria: normalizarCategoriaExibicao(i.categoria || categorizarGasto(i.desc)) }));
+    (fatura.itens || []).forEach(i => itens.push({ ...i, cartaoId, cartao: nomeCartao(cartaoId), origem: 'fatura' }));
   });
   const manuais = [
-    ...(m.pessoais||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || i.tipo || '' })),
-    ...(m.outros||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: 'Casal', categoria: i.categoria || i.cat || '' })),
-    ...(m.ifood||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc || 'Alimentação (iFood antigo)', valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || 'Delivery' }))
+    ...(m.pessoais||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || i.tipo || '', categoriaManual: true })),
+    ...(m.outros||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: 'Casal', categoria: i.categoria || i.cat || '', categoriaManual: true })),
+    ...(m.ifood||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc || 'Alimentação (iFood antigo)', valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || 'Delivery', categoriaManual: true }))
   ];
   manuais.forEach(i => {
-    const item = { ...i, cartao: nomeCartao(i.cartaoId), origem: 'manual',
-      categoria: normalizarCategoriaExibicao(i.categoria || categorizarGasto(i.desc)), parcelaAtual: null, parcelaTotal: null };
-    if(cartoesComFatura.has(i.cartaoId)) manuaisIgnorados.push(item); else itens.push(item);
+    const item = { ...i, cartao: nomeCartao(i.cartaoId), origem: 'manual', parcelaAtual: null, parcelaTotal: null };
+    if(cartoesComFatura.has(String(i.cartaoId))) manuaisIgnorados.push(item); else itens.push(item);
   });
-  itens.forEach(i => { i.exibicao = limparDescricaoFatura(i.desc, i); i.nomeLimpo = i.exibicao.nome; });
-  itens.sort((a,b) => (b.data||'').localeCompare(a.data||'') || b.valor - a.valor);
-  const total = itens.reduce((s,i) => s + i.valor, 0);
-  const porCartao = {}, porCategoria = {};
+  // Reclassificação retroativa na exibição/análise de todos os
+  // cartões: o dado bruto guardado não é reescrito.
   itens.forEach(i => {
-    porCartao[i.cartao] = (porCartao[i.cartao]||0) + i.valor;
-    porCategoria[i.categoria] = (porCategoria[i.categoria]||0) + i.valor;
+    i.exibicao = limparDescricaoFatura(i.desc, i);
+    i.nomeLimpo = i.exibicao.nome;
+    i.natureza = naturezaItemFatura(i);
+    i.valorAnalise = valorAnaliseItem(i);
+    i.categoria = categoriaEfetivaItem(i);
+    i.chaveEstabelecimento = chaveEstabelecimento(i.desc, i);
   });
-  const maiores = itens.slice().sort((a,b) => b.valor - a.valor).slice(0, 5);
+  manuaisIgnorados.forEach(i => {
+    i.exibicao = limparDescricaoFatura(i.desc, i);
+    i.nomeLimpo = i.exibicao.nome;
+    i.natureza = naturezaItemFatura(i);
+    i.valorAnalise = valorAnaliseItem(i);
+    i.categoria = categoriaEfetivaItem(i);
+    i.chaveEstabelecimento = chaveEstabelecimento(i.desc, i);
+  });
+  itens.sort((a,b) => (b.data||'').localeCompare(a.data||'') || b.valorAnalise - a.valorAnalise);
+  const relatorio = relatorioCartoesExato(itens);
+  const despesas = itens.filter(i => i.natureza === 'gasto' && i.valorAnalise > 0);
+  const total = relatorio.totalLiquido;
+  const totalGastos = relatorio.totalGastos;
+  const porCartao = {}, porCategoria = {}, porCartaoId = {};
+  relatorio.porCartao.forEach(c => {
+    porCartao[c.cartao] = c.totalLiquido;
+    if(c.cartaoId) porCartaoId[c.cartaoId] = c.totalLiquido;
+  });
+  relatorio.categorias.forEach(c => { porCategoria[c.nome] = c.total; });
+  const maiores = despesas.slice().sort((a,b) => b.valorAnalise - a.valorAnalise).slice(0, 5);
   const recorrentes = agruparRecorrentesCartao(itens);
   let parcelasFuturasTotal = 0, parcelasFuturasQtd = 0;
-  itens.forEach(i => {
-    if(i.parcelaTotal && i.parcelaAtual && i.parcelaAtual < i.parcelaTotal){
-      parcelasFuturasTotal += i.valor * (i.parcelaTotal - i.parcelaAtual);
+  despesas.forEach(i => {
+    const parcelaAtual = i.parcelaAtual || i.exibicao.parcelaAtual;
+    const parcelaTotal = i.parcelaTotal || i.exibicao.parcelaTotal;
+    if(parcelaTotal && parcelaAtual && parcelaAtual < parcelaTotal){
+      parcelasFuturasTotal += i.valorAnalise * (parcelaTotal - parcelaAtual);
       parcelasFuturasQtd++;
     }
   });
   const sugestoes = [];
-  const catsOrdenadas = Object.entries(porCategoria).sort((a,b) => b[1] - a[1]);
-  if(total > 0 && catsOrdenadas.length){
-    const [cat, valor] = catsOrdenadas[0];
-    sugestoes.push({ tipo: 'warn', ttl: `Maior gasto: ${cat}`,
-      txt: `${fmt(valor)} (${Math.round(valor/total*100)}% dos ${fmt(total)} nos cartões). Cortar 20% aqui libera ${fmt(valor*0.2)} por mês — é onde o corte rende mais.` });
+  const maiorCat = relatorio.categorias.find(c => c.nome !== 'Outros');
+  if(maiorCat && totalGastos > 0){
+    const topEstab = maiorCat.estabelecimentos[0];
+    sugestoes.push({ tipo: 'warn', ttl: `Maior gasto: ${maiorCat.nome}`,
+      txt: `${fmt(maiorCat.total)} (${Math.round(maiorCat.pct)}% dos ${fmt(totalGastos)} de gastos nos cartões)${topEstab ? `, puxado por ${topEstab.nome} (${fmt(topEstab.total)} em ${topEstab.qtd}x)` : ''}. Cortar 20% aqui libera ${fmt(maiorCat.total*0.2)} por mês — é onde o corte rende mais.` });
   }
   const delivery = porCategoria['Delivery'] || 0;
-  const qtdDelivery = itens.filter(i => i.categoria === 'Delivery').length;
-  if(delivery > 0) sugestoes.push({ tipo: qtdDelivery >= 8 ? 'danger' : 'warn', ttl: 'Delivery fora de casa',
-    txt: `${qtdDelivery} gasto(s) somando ${fmt(delivery)} (média de ${fmt(delivery/Math.max(1,qtdDelivery))} por pedido). Definir um teto semanal ou trocar parte pela feira do mês ataca esse valor direto.` });
+  const itensDelivery = despesas.filter(i => i.categoria === 'Delivery');
+  const topDelivery = agruparEstabelecimentosCartao(itensDelivery)[0];
+  if(delivery > 0) sugestoes.push({ tipo: itensDelivery.length >= 8 ? 'danger' : 'warn', ttl: 'Delivery fora de casa',
+    txt: `${itensDelivery.length} gasto(s) somando ${fmt(delivery)} (média de ${fmt(delivery/Math.max(1,itensDelivery.length))} por pedido)${topDelivery ? `; maior: ${topDelivery.nome}, ${fmt(topDelivery.total)} em ${topDelivery.qtd}x` : ''}. Definir um teto semanal ou trocar parte pela feira do mês ataca esse valor direto.` });
   const assinaturas = porCategoria['Assinaturas e streaming'] || 0;
+  const nomesAssinaturas = agruparEstabelecimentosCartao(despesas.filter(i => i.categoria === 'Assinaturas e streaming'));
   if(assinaturas > 0) sugestoes.push({ tipo: 'warn', ttl: 'Assinaturas somadas',
-    txt: `${fmt(assinaturas)} em assinaturas/streaming neste mês. Revisem uma a uma: cancelar uma que ninguém usa é economia todo mês sem esforço.` });
+    txt: `${fmt(assinaturas)} em assinaturas/streaming neste mês${nomesAssinaturas.length ? ' (' + nomesAssinaturas.slice(0,4).map(a => `${a.nome} ${fmt(a.total)}`).join(', ') + ')' : ''}. Revisem uma a uma: cancelar uma que ninguém usa é economia todo mês sem esforço.` });
   const juros = porCategoria['Juros e multas'] || 0;
   if(juros > 0) sugestoes.push({ tipo: 'danger', ttl: 'Juros e multas: dinheiro jogado fora',
     txt: `${fmt(juros)} de juros/multa/encargos. Pagar a fatura cheia até o vencimento zera esse gasto no mês seguinte.` });
   if(parcelasFuturasTotal > 0) sugestoes.push({ tipo: 'warn', ttl: 'Parcelas já comprometidas',
     txt: `Previsão: ${parcelasFuturasQtd} compra(s) parcelada(s) ainda devem cobrar cerca de ${fmt(parcelasFuturasTotal)} nos próximos meses, repetindo o valor da parcela atual — a fatura real pode variar. Evitar parcela nova até essas caírem alivia a fatura.` });
-  if(maiores.length && total > 0 && maiores[0].valor / total >= 0.25)
-    sugestoes.push({ tipo: 'warn', ttl: 'Um gasto domina a fatura',
-      txt: `"${maiores[0].nomeLimpo || maiores[0].desc}" sozinho é ${fmt(maiores[0].valor)} (${Math.round(maiores[0].valor/total*100)}% do total). Vale conferir se era planejado e se cabe no mês que vem.` });
-  const porCartaoId = {};
-  itens.forEach(i => { porCartaoId[i.cartaoId] = (porCartaoId[i.cartaoId] || 0) + i.valor; });
-  return { itens, manuaisIgnorados, total, porCartao, porCartaoId, porCategoria, maiores, recorrentes,
-           qtdCompras: itens.length, ticketMedio: itens.length ? total / itens.length : 0,
+  if(maiores.length && totalGastos > 0 && maiores[0].valorAnalise / totalGastos >= 0.25)
+    sugestoes.push({ tipo: 'warn', ttl: 'Um gasto domina os cartões',
+      txt: `"${maiores[0].nomeLimpo || maiores[0].desc}" sozinho é ${fmt(maiores[0].valorAnalise)} (${Math.round(maiores[0].valorAnalise/totalGastos*100)}% dos gastos detalhados). Vale conferir se era planejado e se cabe no mês que vem.` });
+  if(relatorio.semClassificacao.total > 0){
+    const nomes = relatorio.semClassificacao.estabelecimentos.slice(0, 4)
+      .map(e => `${e.nome} (${fmt(e.total)})`).join(', ');
+    sugestoes.push({ tipo: 'warn', ttl: 'Falta classificar para a dica ser exata',
+      txt: `${fmt(relatorio.semClassificacao.total)} (${Math.round(relatorio.semClassificacao.pct)}% dos gastos) ainda está sem classificação${nomes ? ': ' + nomes : ''}. Corrija a categoria na lista de compras — o sistema aprende o estabelecimento e não pergunta de novo.` });
+  }
+  return { itens, despesas, manuaisIgnorados, total, totalLiquido: total, totalGastos,
+           totalCreditos: relatorio.totalCreditos, totalAjustes: relatorio.totalAjustes,
+           porCartao, porCartaoId, porCategoria, maiores, recorrentes, relatorio,
+           qtdCompras: despesas.length, qtdItens: itens.length,
+           ticketMedio: despesas.length ? totalGastos / despesas.length : 0,
            parcelasFuturasTotal, parcelasFuturasQtd, sugestoes, temFatura: cartoesComFatura.size > 0 };
 }
 
@@ -7216,37 +7605,70 @@ function categoriasDetalhadas(mes){
   const m = getMes(mes);
   const cartoes = analiseCartoes(mes);
   const porCategoria = { ...cartoes.porCategoria };
-  let totalManual = 0, qtdManual = 0;
+  let totalManual = 0, qtdManual = 0, totalCreditosManual = 0;
+  const itensManuais = [];
   const manuaisSemCartao = [
-    ...(m.pessoais || []).filter(i => !i.cartaoId),
-    ...(m.outros || []).filter(i => !i.cartaoId)
+    ...(m.pessoais || []).filter(i => !i.cartaoId).map(i => ({ ...i, categoria: i.categoria || i.tipo || '', categoriaManual: true })),
+    ...(m.outros || []).filter(i => !i.cartaoId).map(i => ({ ...i, categoria: i.categoria || i.cat || '', categoriaManual: true })),
+    ...(m.ifood || []).filter(i => !i.cartaoId).map(i => ({ ...i, desc: i.desc || 'Alimentação (iFood antigo)', categoria: i.categoria || 'Delivery', categoriaManual: true }))
   ];
   manuaisSemCartao.forEach(i => {
-    const valor = valorComputavel(i);
-    if(!valor) return;
-    const cat = normalizarCategoriaExibicao(i.categoria || i.cat || i.tipo || categorizarGasto(i.desc));
-    porCategoria[cat] = (porCategoria[cat] || 0) + valor;
-    totalManual += valor; qtdManual++;
+    const valorBruto = valorComputavel(i);
+    if(!valorBruto) return;
+    const item = { ...i, valor: valorBruto, origem: 'manual', cartao: 'Sem cartão' };
+    item.exibicao = limparDescricaoFatura(item.desc, item);
+    item.nomeLimpo = item.exibicao.nome;
+    item.natureza = naturezaItemFatura(item);
+    item.valorAnalise = valorAnaliseItem(item);
+    item.categoria = categoriaEfetivaItem(item);
+    item.chaveEstabelecimento = chaveEstabelecimento(item.desc, item);
+    itensManuais.push(item);
+    if(item.natureza === 'credito'){ totalCreditosManual += Math.abs(item.valorAnalise); return; }
+    if(item.natureza !== 'gasto' || !(item.valorAnalise > 0)) return;
+    porCategoria[item.categoria] = (porCategoria[item.categoria] || 0) + item.valorAnalise;
+    totalManual += item.valorAnalise; qtdManual++;
   });
-  (m.ifood || []).filter(i => !i.cartaoId).forEach(i => {
-    const valor = valorComputavel(i);
-    if(!valor) return;
-    const cat = normalizarCategoriaExibicao(i.categoria || 'Delivery');
-    porCategoria[cat] = (porCategoria[cat] || 0) + valor;
-    totalManual += valor; qtdManual++;
-  });
-  const total = cartoes.total + totalManual;
+  // Total detalhado = gastos brutos classificados. Crédito/estorno
+  // não infla categoria: aparece separado abatendo do líquido.
+  const total = cartoes.totalGastos + totalManual;
+  const totalCreditos = cartoes.totalCreditos + totalCreditosManual;
+  const totalAjustes = cartoes.totalAjustes;
+  const totalLiquido = total - totalCreditos + totalAjustes;
+  const relatorio = cartoes.relatorio;
   const ordenadas = Object.entries(porCategoria)
-    .map(([nome, valor]) => ({ nome, valor, pct: total > 0 ? valor / total * 100 : 0 }))
+    .map(([nome, valor]) => {
+      const doCartao = relatorio.categorias.find(c => c.nome === nome);
+      return { nome, valor, total: valor, pct: total > 0 ? valor / total * 100 : 0,
+        qtd: (doCartao ? doCartao.qtd : 0) + itensManuais.filter(i => i.categoria === nome && i.natureza === 'gasto').length,
+        porCartao: doCartao ? doCartao.porCartao : [],
+        estabelecimentos: doCartao ? doCartao.estabelecimentos : [] };
+    })
     .sort((a, b) => b.valor - a.valor);
-  // Faturas previstas sem detalhe compra a compra
-  const idsComDetalhe = new Set(cartoes.itens.map(i => i.cartaoId));
+  const somaCategorias = ordenadas.reduce((s,c) => s + c.valor, 0);
+  const semClassificacaoItens = [
+    ...relatorio.semClassificacao.itens,
+    ...itensManuais.filter(i => i.categoria === 'Outros' && i.natureza === 'gasto')
+  ].sort((a,b) => valorAnaliseItem(b) - valorAnaliseItem(a));
+  const semClassificacao = {
+    total: semClassificacaoItens.reduce((s,i) => s + valorAnaliseItem(i), 0),
+    qtd: semClassificacaoItens.length,
+    pct: total > 0 ? semClassificacaoItens.reduce((s,i) => s + valorAnaliseItem(i), 0) / total * 100 : 0,
+    itens: semClassificacaoItens,
+    estabelecimentos: agruparEstabelecimentosCartao(semClassificacaoItens)
+  };
+  const idsComDetalhe = new Set(cartoes.itens.map(i => String(i.cartaoId)));
   const faturasSemDetalhe = state.fixas
     .filter(f => f.tipo === 'Cartão' && !f.arquivada && fixaAtivaNoMes(f, mes))
     .map(f => ({ id: f.id, nome: nomeCartaoExibicao(f.nome), valor: getValorFixa(f, m, mes) }))
-    .filter(f => f.valor > 0.005 && !idsComDetalhe.has(f.id));
-  return { porCategoria, ordenadas, total, qtdItens: cartoes.itens.length + qtdManual,
-    cartoes, faturasSemDetalhe,
+    .filter(f => f.valor > 0.005 && !idsComDetalhe.has(String(f.id)));
+  return { porCategoria, ordenadas, total, totalGastos: total, totalLiquido,
+    totalCreditos, totalAjustes, totalManual, itensManuais, semClassificacao,
+    conferencia: { somaCategorias, totalGastos: total,
+      diferenca: Math.round((somaCategorias - total) * 100) / 100,
+      fecha: Math.abs(somaCategorias - total) <= 0.005,
+      totalLiquido, totalCreditos, totalAjustes },
+    qtdItens: cartoes.qtdCompras + qtdManual,
+    cartoes, relatorioCartoes: relatorio, faturasSemDetalhe,
     totalSemDetalhe: faturasSemDetalhe.reduce((s, f) => s + f.valor, 0) };
 }
 function analiseEconomia(mes){
@@ -7290,8 +7712,12 @@ function analiseEconomia(mes){
   const totalSubida = subiram.reduce((s, v) => s + v.diferenca, 0);
 
   // Parcelamentos que pesam: cartões (detalhe), contas parceladas e terceiros
-  const itensParcelados = cats.cartoes.itens.filter(i => i.parcelaTotal && i.parcelaAtual && i.parcelaAtual < i.parcelaTotal);
-  const mensalParcelasCartao = itensParcelados.reduce((s, i) => s + i.valor, 0);
+  const itensParcelados = cats.cartoes.despesas.filter(i => {
+    const atual = i.parcelaAtual || i.exibicao.parcelaAtual;
+    const totalP = i.parcelaTotal || i.exibicao.parcelaTotal;
+    return totalP && atual && atual < totalP;
+  });
+  const mensalParcelasCartao = itensParcelados.reduce((s, i) => s + i.valorAnalise, 0);
   let mensalParceladasFixas = 0, futuroParceladasFixas = 0;
   const parceladasFixas = [];
   state.fixas.filter(f => !f.arquivada && frequenciaFixa(f) === 'parcelada' && fixaAtivaNoMes(f, mes)).forEach(f => {
@@ -7339,26 +7765,32 @@ function analiseEconomia(mes){
 
   // Simulações honestas, sempre rotuladas
   const simulacoes = [];
-  const maiorCat = cats.ordenadas[0];
+  // Dica/simulação só nasce de categoria classificada de verdade:
+  // Outros e crédito/estorno nunca viram base de corte.
+  const maiorCat = cats.ordenadas.find(c => c.nome !== 'Outros' && c.valor > 0) || null;
+  const topEstabelecimentoCategoria = nomeCat => {
+    const cat = cats.ordenadas.find(c => c.nome === nomeCat);
+    return cat && cat.estabelecimentos && cat.estabelecimentos[0] ? cat.estabelecimentos[0] : null;
+  };
   if(maiorCat && maiorCat.valor > 0){
     [10, 20].forEach(pct => simulacoes.push({
       rotulo: `Simulação: cortar ${pct}% de ${maiorCat.nome}`,
       base: maiorCat.valor, pct, mes: maiorCat.valor * pct / 100, ano: maiorCat.valor * pct / 100 * 12,
-      detalhe: `${maiorCat.nome} soma ${fmt(maiorCat.valor)} no detalhe do mês (${Math.round(maiorCat.pct)}% do detalhado).`
+      detalhe: `${maiorCat.nome} soma ${fmt(maiorCat.valor)} no detalhe do mês (${Math.round(maiorCat.pct)}% do detalhado)${topEstabelecimentoCategoria(maiorCat.nome) ? `, puxado por ${topEstabelecimentoCategoria(maiorCat.nome).nome} (${fmt(topEstabelecimentoCategoria(maiorCat.nome).total)} em ${topEstabelecimentoCategoria(maiorCat.nome).qtd}x)` : ''}.`
     }));
   }
   const delivery = cats.porCategoria['Delivery'] || 0;
-  const qtdDelivery = cats.cartoes.itens.filter(i => i.categoria === 'Delivery').length;
+  const qtdDelivery = cats.cartoes.despesas.filter(i => i.categoria === 'Delivery').length;
   if(delivery > 0 && (!maiorCat || maiorCat.nome !== 'Delivery')){
     simulacoes.push({ rotulo: 'Simulação: cortar 30% do delivery', base: delivery, pct: 30,
       mes: delivery * 0.3, ano: delivery * 0.3 * 12,
-      detalhe: `Delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} gasto(s) no cartão` : ''}.` });
+      detalhe: `Delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} gasto(s) no cartão` : ''}${topEstabelecimentoCategoria('Delivery') ? `; maior: ${topEstabelecimentoCategoria('Delivery').nome}, ${fmt(topEstabelecimentoCategoria('Delivery').total)} em ${topEstabelecimentoCategoria('Delivery').qtd}x` : ''}.` });
   }
   const assinaturas = cats.porCategoria['Assinaturas e streaming'] || 0;
   if(assinaturas > 0){
     simulacoes.push({ rotulo: 'Simulação: cancelar metade das assinaturas', base: assinaturas, pct: 50,
       mes: assinaturas * 0.5, ano: assinaturas * 0.5 * 12,
-      detalhe: `Assinaturas/streaming somam ${fmt(assinaturas)} neste mês.` });
+      detalhe: `Assinaturas/streaming somam ${fmt(assinaturas)} neste mês${topEstabelecimentoCategoria('Assinaturas e streaming') ? `, maior: ${topEstabelecimentoCategoria('Assinaturas e streaming').nome} (${fmt(topEstabelecimentoCategoria('Assinaturas e streaming').total)})` : ''}.` });
   }
   if(projecao.faltaCobrir > 0 && despesas > 0){
     simulacoes.push({ rotulo: 'Simulação: fechar o mês no zero', base: despesas,
@@ -7368,7 +7800,7 @@ function analiseEconomia(mes){
   }
 
   const feira = cats.porCategoria['Alimentação (feira do mês)'] || 0;
-  const itensFeira = cats.cartoes.itens.filter(i => i.categoria === 'Alimentação (feira do mês)');
+  const itensFeira = cats.cartoes.despesas.filter(i => i.categoria === 'Alimentação (feira do mês)');
   const [anoMesD, numMesD] = mes.split('-').map(Number);
   const tetoSemanalFeira = feira > 0 ? feira / (new Date(anoMesD, numMesD, 0).getDate() / 7) : 0;
   // Dicas acionáveis, cada uma citando o número que a gerou
@@ -7384,11 +7816,11 @@ function analiseEconomia(mes){
     'Pagar a fatura cheia até o vencimento e ligar o alerta de vencimento: esse gasto some inteiro no mês seguinte.',
     juros, 1);
   if(maiorCat && maiorCat.valor > 0) dica(`Atacar a maior categoria: ${maiorCat.nome}`,
-    `Porque ${maiorCat.nome} é o maior gasto detalhado: ${fmt(maiorCat.valor)} (${Math.round(maiorCat.pct)}% de ${fmt(cats.total)} detalhados).`,
+    `Porque ${maiorCat.nome} é o maior gasto detalhado classificado: ${fmt(maiorCat.valor)} (${Math.round(maiorCat.pct)}% de ${fmt(cats.total)} detalhados)${topEstabelecimentoCategoria(maiorCat.nome) ? `, puxado por ${topEstabelecimentoCategoria(maiorCat.nome).nome} (${fmt(topEstabelecimentoCategoria(maiorCat.nome).total)} em ${topEstabelecimentoCategoria(maiorCat.nome).qtd}x${topEstabelecimentoCategoria(maiorCat.nome).cartoes.length ? ', em ' + topEstabelecimentoCategoria(maiorCat.nome).cartoes.join(' + ') : ''})` : ''}.`,
     `Simulação: cortar 20% aqui libera ${fmt(maiorCat.valor * 0.2)}/mês (${fmt(maiorCat.valor * 0.2 * 12)}/ano). Definam um teto para a categoria e confiram no meio do mês.`,
     maiorCat.valor * 0.2, 2);
   if(delivery > 0) dica('Teto para delivery',
-    `Porque delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} gasto(s) no cartão (média de ${fmt(delivery / qtdDelivery)} por pedido)` : ''}.`,
+    `Porque delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} gasto(s) no cartão (média de ${fmt(delivery / qtdDelivery)} por pedido)` : ''}${topEstabelecimentoCategoria('Delivery') ? `; maior: ${topEstabelecimentoCategoria('Delivery').nome}, ${fmt(topEstabelecimentoCategoria('Delivery').total)} em ${topEstabelecimentoCategoria('Delivery').qtd}x` : ''}.`,
     `Simulação: trocar 30% dos pedidos pela feira/comida em casa libera ${fmt(delivery * 0.3)}/mês. Um teto semanal resolve sem cortar tudo.`,
     delivery * 0.3, 2);
   if(assinaturas > 0) dica('Revisar assinaturas uma a uma',
@@ -7404,12 +7836,12 @@ function analiseEconomia(mes){
     `Cortar ${fmt(projecao.faltaCobrir)} (${projecao.pctCorteNecessario.toFixed(1).replace('.', ',')}% das despesas) fecha o mês no zero; comecem pela maior categoria e pelo que subiu, que são os cortes que mais rendem.`,
     projecao.faltaCobrir, 3);
   if(feira > 0) dica('Feira do mês com teto semanal e lista',
-    `Porque alimentação (feira do mês) soma ${fmt(feira)} em ${itensFeira.length} compra(s) no cartão (${Math.round(cats.total ? feira / cats.total * 100 : 0)}% do detalhado), média de ${fmt(tetoSemanalFeira)}/semana.`,
+    `Porque alimentação (feira do mês) soma ${fmt(feira)} em ${itensFeira.length} compra(s) no cartão (${Math.round(cats.total ? feira / cats.total * 100 : 0)}% do detalhado), média de ${fmt(tetoSemanalFeira)}/semana${topEstabelecimentoCategoria('Alimentação (feira do mês)') ? `; maior: ${topEstabelecimentoCategoria('Alimentação (feira do mês)').nome}, ${fmt(topEstabelecimentoCategoria('Alimentação (feira do mês)').total)} em ${topEstabelecimentoCategoria('Alimentação (feira do mês)').qtd}x` : ''}.`,
     `Lista fechada antes de ir ao atacadista e teto de ${fmt(tetoSemanalFeira * 0.85)}/semana (simulação: 15% abaixo da média) libera ${fmt(feira * 0.15)}/mês sem cortar comida — corta compra por impulso e duplicada.`,
     feira * 0.15, 2);
   if(parcelas.futuroComprometido > 0) dica('Pausar parcela nova até as atuais caírem',
     `Porque já há ${fmt(parcelas.futuroComprometido)} comprometidos em parcelas futuras (previsão) e ${fmt(parcelas.mensalComprometido)}/mês saindo só de parcelamentos e terceiros neste mês.`,
-    (itensParcelados.length ? `Segurar compra parcelada nova até cair a maior atual (${itensParcelados.slice().sort((a,b)=>b.valor-a.valor)[0].nomeLimpo || itensParcelados.slice().sort((a,b)=>b.valor-a.valor)[0].desc}, ${fmt(itensParcelados.slice().sort((a,b)=>b.valor-a.valor)[0].valor)}/mês): quando ela termina, esse valor volta para o orçamento sem cortar nada do dia a dia.` : 'Segurar compra parcelada nova até uma atual terminar: quando ela cai, o valor mensal dela volta para o orçamento sem cortar nada do dia a dia.'),
+    (itensParcelados.length ? `Segurar compra parcelada nova até cair a maior atual (${itensParcelados.slice().sort((a,b)=>b.valorAnalise-a.valorAnalise)[0].nomeLimpo}, ${fmt(itensParcelados.slice().sort((a,b)=>b.valorAnalise-a.valorAnalise)[0].valorAnalise)}/mês): quando ela termina, esse valor volta para o orçamento sem cortar nada do dia a dia.` : 'Segurar compra parcelada nova até uma atual terminar: quando ela cai, o valor mensal dela volta para o orçamento sem cortar nada do dia a dia.'),
     0, 2);
   if(terceiros.vencido > 0) dica('Quitar o cartão de terceiros vencido',
     `Porque há ${fmt(terceiros.vencido)} vencido a pagar ao(s) dono(s) do cartão.`,
@@ -7427,6 +7859,14 @@ function analiseEconomia(mes){
     `Porque ${cartoesPrevistos[0].nome} concentra ${fmt(cartoesPrevistos[0].valor)} (${Math.round(concentracao.maiorCartaoPct)}% das faturas previstas de ${fmt(totalFaturas)}).`,
     'Olhar o detalhe desse cartão primeiro: é onde qualquer corte ou erro de cobrança aparece maior.',
     0, 2);
+  if(cats.semClassificacao.total > 0){
+    const nomesSem = cats.semClassificacao.estabelecimentos.slice(0, 5)
+      .map(e => `${e.nome} (${fmt(e.total)} em ${e.qtd}x)`).join(', ');
+    dica('Classificar o que ainda está sem categoria',
+      `Porque ${fmt(cats.semClassificacao.total)} (${Math.round(cats.semClassificacao.pct)}% dos gastos detalhados) ainda está sem classificação${nomesSem ? ': ' + nomesSem : ''}. Sem saber o que é, nenhuma dica de corte sobre esse valor seria honesta.`,
+      'Corrija a categoria desses nomes na página Cartões ou no relatório abaixo: o sistema aprende o estabelecimento, reclassifica todos os cartões e as próximas dicas passam a usar o valor certo.',
+      0, 1);
+  }
   dicas.sort((a, b) => b.prioridade - a.prioridade || b.impactoMes - a.impactoMes);
   dicas.forEach((d, i) => { d.nivel = i === 0 && d.impactoMes > 0 ? 'alta' : d.impactoMes > 0 ? 'media' : 'baixa'; });
 
@@ -7443,7 +7883,7 @@ function analiseEconomia(mes){
     inicio.setDate(hoje.getDate() - dow);
     const iniISO = ymd(inicio), fimISO = ymd(hoje);
     gastoSemanaFeira = itensFeira.filter(i => i.data >= iniISO && i.data <= fimISO)
-      .reduce((acc, i) => acc + i.valor, 0);
+      .reduce((acc, i) => acc + i.valorAnalise, 0);
     rotuloSemanaFeira = 'feira nesta semana (segunda até hoje)';
   } else {
     gastoSemanaFeira = tetoSemanalFeira;
@@ -7451,7 +7891,7 @@ function analiseEconomia(mes){
   const assinaturasNomeadas = cats.cartoes.recorrentes
     .filter(r => r.assinatura || r.categoria === 'Assinaturas e streaming')
     .map(r => ({ nome: r.nome, total: r.total }));
-  const maiorParcela = itensParcelados.slice().sort((a, b) => b.valor - a.valor)[0] || null;
+  const maiorParcela = itensParcelados.slice().sort((a, b) => b.valorAnalise - a.valorAnalise)[0] || null;
   const diagnostico = {
     faltaCobrir: projecao.faltaCobrir,
     maiorConta: maioresContas[0] || null,
@@ -7462,9 +7902,11 @@ function analiseEconomia(mes){
       ? `O maior déficit é fechar o mês: faltam ${fmt(projecao.faltaCobrir)} para as receitas (${fmt(receitas)}) cobrirem as despesas previstas (${fmt(despesas)}). ` +
         (maioresContas[0] ? `A conta que mais pesa é ${maioresContas[0].nome} (${fmt(maioresContas[0].valor)}, ${Math.round(maioresContas[0].pct)}% do previsto). ` : '') +
         (cartoesPrevistos[0] ? `O cartão que mais pesa é ${cartoesPrevistos[0].nome} (${fmt(cartoesPrevistos[0].valor)}). ` : '') +
-        (maiorCat ? `No gasto detalhado, quem lidera é ${maiorCat.nome} (${fmt(maiorCat.valor)}).` : '')
+        (maiorCat ? `No gasto detalhado classificado, quem lidera é ${maiorCat.nome} (${fmt(maiorCat.valor)}${topEstabelecimentoCategoria(maiorCat.nome) ? ', puxado por ' + topEstabelecimentoCategoria(maiorCat.nome).nome + ' (' + fmt(topEstabelecimentoCategoria(maiorCat.nome).total) + ')' : ''}).` : '') +
+        (cats.semClassificacao.total > 0 ? ` Ainda há ${fmt(cats.semClassificacao.total)} sem classificação para corrigir.` : '')
       : `Sem déficit neste mês: margem de ${fmt(projecao.saldo)}. ` +
-        (maiorCat ? `Onde vocês mais gastam no detalhe é ${maiorCat.nome} (${fmt(maiorCat.valor)}, ${Math.round(maiorCat.pct)}% do detalhado).` : 'Sem gasto detalhado para apontar a maior categoria.')
+        (maiorCat ? `Onde vocês mais gastam no detalhe classificado é ${maiorCat.nome} (${fmt(maiorCat.valor)}, ${Math.round(maiorCat.pct)}% do detalhado${topEstabelecimentoCategoria(maiorCat.nome) ? ', puxado por ' + topEstabelecimentoCategoria(maiorCat.nome).nome : ''}).` : 'Sem gasto detalhado classificado para apontar a maior categoria.') +
+        (cats.semClassificacao.total > 0 ? ` Ainda há ${fmt(cats.semClassificacao.total)} sem classificação para corrigir.` : '')
   };
   // Plano em passos ordenados: cada passo tem valor real/simulado
   // rotulado e a soma dos passos fecha o buraco (último passo é
@@ -7474,20 +7916,20 @@ function analiseEconomia(mes){
     detalhe: `Pagar a fatura cheia no vencimento elimina os ${fmt(juros)} de juros/encargos do detalhe.`,
     valor: juros, simulacao: false });
   if(delivery > 0) candidatosPlano.push({ titulo: 'Trocar parte do delivery pela feira',
-    detalhe: `Delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} pedido(s), média de ${fmt(delivery / qtdDelivery)}` : ''}. Simulação: trocar 30% libera este valor; a feira já está comprada.`,
+    detalhe: `Delivery soma ${fmt(delivery)}${qtdDelivery ? ` em ${qtdDelivery} pedido(s), média de ${fmt(delivery / qtdDelivery)}` : ''}${topEstabelecimentoCategoria('Delivery') ? `; maior: ${topEstabelecimentoCategoria('Delivery').nome} (${fmt(topEstabelecimentoCategoria('Delivery').total)})` : ''}. Simulação: trocar 30% libera este valor; a feira já está comprada.`,
     valor: delivery * 0.3, simulacao: true });
   if(assinaturas > 0) candidatosPlano.push({ titulo: 'Cancelar metade das assinaturas',
     detalhe: `Assinaturas somam ${fmt(assinaturas)}${assinaturasNomeadas.length ? ' (' + assinaturasNomeadas.slice(0, 4).map(a => `${a.nome} ${fmt(a.total)}`).join(', ') + ')' : ''}. Simulação: metade cancelada libera este valor todo mês.`,
     valor: assinaturas * 0.5, simulacao: true });
   if(feira > 0) candidatosPlano.push({ titulo: 'Teto semanal da feira com lista',
-    detalhe: `Feira do mês soma ${fmt(feira)} em ${itensFeira.length} compra(s) no cartão. Simulação: lista antes do atacadista + teto de ${fmt(tetoSemanalFeira * 0.85)}/semana (15% abaixo da média atual de ${fmt(tetoSemanalFeira)}/semana) libera este valor.`,
+    detalhe: `Feira do mês soma ${fmt(feira)} em ${itensFeira.length} compra(s) no cartão${topEstabelecimentoCategoria('Alimentação (feira do mês)') ? `, maior: ${topEstabelecimentoCategoria('Alimentação (feira do mês)').nome} (${fmt(topEstabelecimentoCategoria('Alimentação (feira do mês)').total)} em ${topEstabelecimentoCategoria('Alimentação (feira do mês)').qtd}x)` : ''}. Simulação: lista antes do atacadista + teto de ${fmt(tetoSemanalFeira * 0.85)}/semana (15% abaixo da média atual de ${fmt(tetoSemanalFeira)}/semana) libera este valor.`,
     valor: feira * 0.15, simulacao: true });
   if(subiram.length) candidatosPlano.push({ titulo: `Renegociar o que subiu: ${subiram[0].nome}`,
     detalhe: `${subiram[0].nome} subiu de ${fmt(subiram[0].anterior)} para ${fmt(subiram[0].atual)} (+${fmt(subiram[0].diferenca)}). Voltar ao valor anterior libera a diferença.`,
     valor: subiram[0].diferenca, simulacao: true });
   const comprasOnline = cats.porCategoria['Compras online'] || 0;
   if(comprasOnline > 0) candidatosPlano.push({ titulo: 'Pausar compras online não essenciais',
-    detalhe: `Compras online somam ${fmt(comprasOnline)} no detalhe. Simulação: segurar 20% neste mês libera este valor.`,
+    detalhe: `Compras online somam ${fmt(comprasOnline)} no detalhe${topEstabelecimentoCategoria('Compras online') ? `, maior: ${topEstabelecimentoCategoria('Compras online').nome} (${fmt(topEstabelecimentoCategoria('Compras online').total)} em ${topEstabelecimentoCategoria('Compras online').qtd}x)` : ''}. Simulação: segurar 20% neste mês libera este valor.`,
     valor: comprasOnline * 0.2, simulacao: true });
   candidatosPlano.sort((a, b) => b.valor - a.valor);
   const planoFecharMes = [];
@@ -7526,9 +7968,64 @@ function analiseEconomia(mes){
     checklist, terceiros, metas, provisao: prov, maioresContas, cartoesPrevistos, totalFaturas,
     variacoes, subiram, desceram, totalSubida, parcelas, projecao, concentracao,
     simulacoes, dicas, metaEconomia, diagnostico, planoFecharMes, feiraInfo, assinaturasNomeadas, maiorParcela,
-    recorrentes: cats.cartoes.recorrentes, maioresGastos: cats.cartoes.maiores };
+    recorrentes: cats.cartoes.recorrentes, maioresGastos: cats.cartoes.maiores,
+    relatorioCartoes: cats.relatorioCartoes, semClassificacao: cats.semClassificacao };
 }
 function rotuloFacilidade(n){ return n === 1 ? 'fácil' : n === 2 ? 'médio' : 'exige esforço'; }
+function relatorioCartoesExatoHTML(relatorio, opcoes){
+  const o = opcoes || {};
+  const rel = relatorio || relatorioCartoesExato([]);
+  if(!rel.totalGastos && !rel.totalCreditos && !rel.totalAjustes)
+    return '<p class="empty">Sem gasto detalhado nos cartões neste mês. Importe o PDF das faturas ou lance as compras escolhendo o cartão para o relatório exato aparecer aqui.</p>';
+  const conf = rel.conferencia;
+  const linhaCat = c => `<div class="relatorio-exato-linha">
+      <div class="info"><b>${escHtml(c.nome)}</b>
+        <span>${c.qtd} compra(s)${c.porCartao.length ? ' · ' + c.porCartao.map(p => `${escHtml(p.cartao)}: ${fmt(p.total)} (${p.qtd}x)`).join(' · ') : ''}</span>
+        ${c.estabelecimentos.length ? `<span><br>Maiores: ${c.estabelecimentos.slice(0,3).map(e => `${escHtml(e.nome)} ${fmt(e.total)} (${e.qtd}x)`).join(' · ')}</span>` : ''}
+      </div>
+      <div class="valor">${fmt(c.total)}<small>${Math.round(c.pct)}% dos gastos</small></div>
+    </div>`;
+  const linhaEstab = e => `<div class="relatorio-exato-linha">
+      <div class="info"><b>${escHtml(e.nome)}</b>
+        <span>${escHtml(e.categoria)} · ${e.qtd}x no mês · média ${fmt(e.media)}${e.cartoes.length ? ' · ' + e.cartoes.map(escHtml).join(' + ') : ''}</span></div>
+      <div class="valor">${fmt(e.total)}<small>${rel.totalGastos > 0 ? Math.round(e.total / rel.totalGastos * 100) : 0}% dos gastos</small></div>
+    </div>`;
+  const linhaCartao = c => `<div class="relatorio-exato-linha">
+      <div class="info"><b>${escHtml(c.cartao)}</b>
+        <span>${c.qtd} compra(s) detalhada(s)${c.creditos > 0 ? ` · crédito/estorno abatendo ${fmt(c.creditos)}` : ''}${c.ajustes ? ` · ajuste ${fmt(c.ajustes)}` : ''}</span></div>
+      <div class="valor">${fmt(c.totalGastos)}<small>líquido detalhado ${fmt(c.totalLiquido)}</small></div>
+    </div>`;
+  const sem = rel.semClassificacao;
+  const semHTML = sem.total > 0 ? `<div class="sem-classificacao">
+      <h3><i class="ph-fill ph-question"></i> Sem classificação: ${fmt(sem.total)} (${Math.round(sem.pct)}% dos gastos)</h3>
+      <p>Não escondi esse valor em “Outros” para gerar dica: são ${sem.qtd} compra(s) que o dicionário não reconheceu. Corrija a categoria do nome e o sistema aprende o estabelecimento para todos os cartões e próximas faturas.</p>
+      <div class="gasto-ranking">${sem.itens.slice(0, 10).map(i => linhaGastoCartaoHTML(i, {
+        mostrarCartao: true, corrigirCategoria: o.corrigir !== false })).join('')}</div>
+      ${sem.qtd > 10 ? `<p class="card-sub" style="margin-top:10px">E mais ${sem.qtd - 10} compra(s) sem classificação na lista completa de Cartões.</p>` : ''}
+    </div>` : '';
+  return `<div class="relatorio-exato">
+    <div class="relatorio-exato-grid">
+      <div>
+        <h3>Categorias somando todos os cartões</h3>
+        ${rel.categorias.length ? rel.categorias.map(linhaCat).join('') : '<p class="empty">Nenhum gasto classificado.</p>'}
+      </div>
+      <div>
+        <h3>Maiores estabelecimentos</h3>
+        ${rel.maioresEstabelecimentos.length ? rel.maioresEstabelecimentos.slice(0, 8).map(linhaEstab).join('') : '<p class="empty">Nenhum estabelecimento identificado.</p>'}
+        <h3 style="margin-top:18px">Por cartão</h3>
+        ${rel.porCartao.length ? rel.porCartao.map(linhaCartao).join('') : '<p class="empty">Nenhum cartão detalhado.</p>'}
+      </div>
+    </div>
+    ${semHTML}
+    <div class="conferencia-soma${conf.fecha ? '' : ' erro'}">
+      <strong>Conferência:</strong> soma das categorias ${fmt(conf.somaCategorias)} =
+      total de gastos detalhados nos cartões ${fmt(conf.totalGastos)}${conf.fecha ? ' ✓ fecha exato.' : ` — diferença de ${fmt(Math.abs(conf.diferenca))}.`}
+      ${rel.totalCreditos > 0 ? `<br>Crédito/estorno abatendo, fora das categorias: <strong>- ${fmt(rel.totalCreditos)}</strong>.` : ''}
+      ${rel.totalAjustes ? `<br>Ajuste de divergência fora das categorias: <strong>${fmt(rel.totalAjustes)}</strong>.` : ''}
+      <br>Total líquido detalhado nos cartões: <strong>${fmt(rel.totalLiquido)}</strong>.
+    </div>
+  </div>`;
+}
 function renderEconomia(mes){
   const raiz = $('economiaConteudo');
   if(!raiz) return;
@@ -7541,7 +8038,9 @@ function renderEconomia(mes){
       <div class="valor">${valor}${detalhe ? `<small>${escHtml(detalhe)}</small>` : ''}</div></div>`;
   const categoriasHTML = an.cats.ordenadas.length
     ? categoriasGastoHTML(an.cats.ordenadas.slice(0, 8), an.cats.total)
-      + `<p class="card-sub" style="margin-top:12px">Base: ${fmt(an.cats.total)} de gasto detalhado (${an.cats.qtdItens} lançamento(s)/compra(s) com categoria). Conta fixa sem detalhe não entra aqui para não contar duas vezes.</p>`
+      + `<p class="card-sub" style="margin-top:12px">Base: ${fmt(an.cats.total)} de gastos detalhados (${an.cats.qtdItens} compra(s)/lançamento(s)). Soma das categorias: ${fmt(an.cats.conferencia.somaCategorias)}${an.cats.conferencia.fecha ? ' ✓ fecha exato' : ''}. Conta fixa sem detalhe não entra aqui para não contar duas vezes.</p>`
+      + (an.cats.totalCreditos > 0 ? `<div class="creditos-fatura">Crédito/estorno abatendo, <strong>fora das categorias</strong>: <b>- ${fmt(an.cats.totalCreditos)}</b> · total líquido detalhado: <strong>${fmt(an.cats.totalLiquido)}</strong>.</div>` : '')
+      + (an.cats.semClassificacao.total > 0 ? `<p class="card-sub" style="margin-top:10px"><strong>Sem classificação:</strong> ${fmt(an.cats.semClassificacao.total)} (${Math.round(an.cats.semClassificacao.pct)}%) — nomes para corrigir no relatório exato abaixo, sem dica de corte sobre esse valor.</p>` : '')
     : '<p class="empty">Sem gasto detalhado por categoria neste mês. Importe o PDF da fatura em Cartões ou lance as compras escolhendo o cartão.</p>';
   const avisoSemDetalhe = an.cats.totalSemDetalhe > 0
     ? `<div class="card"><p class="empty estado-vazio-explicado"><strong>Falta detalhe de ${fmt(an.cats.totalSemDetalhe)} em faturas.</strong><br>
@@ -7570,9 +8069,16 @@ function renderEconomia(mes){
         <button type="button" class="ghost btn-whats" onclick="compartilharEconomiaImagem()"><i class="ph ph-image"></i> Compartilhar imagem</button>
         <button type="button" class="ghost" onclick="compartilharEconomiaTexto()"><i class="ph ph-whatsapp-logo"></i> Compartilhar texto</button>
         <button type="button" class="ghost" onclick="copiarEconomiaTexto()"><i class="ph ph-copy"></i> Copiar texto</button>
+        <button type="button" class="ghost" onclick="gerarRelatorioEconomiaPDF()"><i class="ph ph-file-pdf"></i> PDF</button>
       </div>
     </div>
     ${avisoSemDetalhe}
+    <div class="card eco-relatorio-exato">
+      <div class="card-head"><div>
+        <h2><i class="ph-fill ph-receipt"></i> Relatório exato: em que gastaram em todos os cartões</h2>
+        <p class="card-sub">Categoria somando todos os cartões, quebra por cartão, maiores estabelecimentos nomeados e conferência da soma. Crédito/estorno não entra como gasto: só abate do líquido.</p></div></div>
+      ${relatorioCartoesExatoHTML(an.relatorioCartoes)}
+    </div>
 
     <div class="card eco-diagnostico ${an.diagnostico.faltaCobrir > 0 ? '' : 'ok'}">
       <h2><i class="ph-fill ph-stethoscope"></i> Diagnóstico: maior déficit e onde gastam mais</h2>
@@ -7598,7 +8104,7 @@ function renderEconomia(mes){
       <p class="card-sub">Assaí, atacadista, supermercado e hortifruti são a feira de vocês — separados do delivery, que é comida pronta fora de casa.</p>
       <div class="eco-feira">
         <div class="item"><span class="lbl">Feira no mês</span><strong>${fmt(an.feiraInfo.total)}</strong>
-          <span class="sub">${an.feiraInfo.qtd} compra(s) no cartão${an.feiraInfo.maiorCompra ? ' · maior: ' + escHtml(an.feiraInfo.maiorCompra.nomeLimpo) + ' ' + fmt(an.feiraInfo.maiorCompra.valor) : ''}</span></div>
+          <span class="sub">${an.feiraInfo.qtd} compra(s) no cartão${an.feiraInfo.maiorCompra ? ' · maior: ' + escHtml(an.feiraInfo.maiorCompra.nomeLimpo) + ' ' + fmt(an.feiraInfo.maiorCompra.valorAnalise) : ''}</span></div>
         <div class="item"><span class="lbl">Teto semanal sugerido</span><strong>${fmt(an.feiraInfo.tetoSemanalSugerido)}</strong>
           <span class="sub">simulação: 15% abaixo da média atual de ${fmt(an.feiraInfo.tetoSemanal)}/semana, com lista antes de ir</span></div>
         <div class="item"><span class="lbl">${escHtml(an.feiraInfo.rotuloSemana)}</span><strong>${fmt(an.feiraInfo.gastoSemana)}</strong>
@@ -7716,7 +8222,36 @@ function textoEconomia(mes){
       : `✅ Margem de *${fmt(p.saldo)}* no mês.`,
     `• Falta pagar de contas: *${fmt(p.faltaPagarContas)}* (${an.checklist.pagas} de ${an.checklist.total} pagas)`
   ];
-  if(an.cats.ordenadas.length){
+  const relExato = an.relatorioCartoes;
+  if(relExato && (relExato.totalGastos > 0 || relExato.totalCreditos > 0)){
+    partes.push(SEP, `🧾 *RELATÓRIO EXATO — TODOS OS CARTÕES*`,
+      `• Gastos detalhados: *${fmt(relExato.totalGastos)}* em ${relExato.qtdCompras} compra(s)`);
+    relExato.categorias.forEach(c => {
+      partes.push(`• ${c.nome}: *${fmt(c.total)}* (${Math.round(c.pct)}%, ${c.qtd}x)` +
+        (c.porCartao.length ? ` — ${c.porCartao.map(pc => `${pc.cartao}: ${fmt(pc.total)}`).join(' · ')}` : ''));
+      if(c.estabelecimentos.length)
+        partes.push(`   Maiores: ${c.estabelecimentos.slice(0,3).map(e => `${e.nome} ${fmt(e.total)} (${e.qtd}x)`).join(' · ')}`);
+    });
+    if(relExato.maioresEstabelecimentos.length){
+      partes.push(`🏪 *Maiores estabelecimentos:*`);
+      relExato.maioresEstabelecimentos.slice(0, 8).forEach(e =>
+        partes.push(`• ${e.nome}: *${fmt(e.total)}* (${e.qtd}x, média ${fmt(e.media)}, ${e.categoria}${e.cartoes.length ? ', ' + e.cartoes.join(' + ') : ''})`));
+    }
+    if(relExato.porCartao.length){
+      partes.push(`💳 *Por cartão (gasto detalhado):*`);
+      relExato.porCartao.forEach(c => partes.push(
+        `• ${c.cartao}: *${fmt(c.totalGastos)}* (${c.qtd}x) · líquido detalhado ${fmt(c.totalLiquido)}`));
+    }
+    if(relExato.semClassificacao.total > 0){
+      partes.push(`❓ *Sem classificação:* ${fmt(relExato.semClassificacao.total)} (${Math.round(relExato.semClassificacao.pct)}%) — corrigir no sistema: ` +
+        relExato.semClassificacao.estabelecimentos.slice(0, 6).map(e => `${e.nome} (${fmt(e.total)})`).join(', '));
+    }
+    partes.push(`✅ Conferência: soma das categorias ${fmt(relExato.conferencia.somaCategorias)} = gastos detalhados ${fmt(relExato.conferencia.totalGastos)}${relExato.conferencia.fecha ? ' (fecha exato)' : ''}.`);
+    if(relExato.totalCreditos > 0)
+      partes.push(`↩️ Crédito/estorno abatendo, fora das categorias: *- ${fmt(relExato.totalCreditos)}* · líquido detalhado: *${fmt(relExato.totalLiquido)}*.`);
+    if(relExato.totalAjustes)
+      partes.push(`⚖️ Ajuste de divergência fora das categorias: ${fmt(relExato.totalAjustes)}.`);
+  } else if(an.cats.ordenadas.length){
     partes.push(SEP, `📊 *MAIORES CATEGORIAS* (base detalhada: ${fmt(an.cats.total)})`);
     an.cats.ordenadas.slice(0, 5).forEach(c => partes.push(`• ${c.nome}: *${fmt(c.valor)}* (${Math.round(c.pct)}%)`));
   }
@@ -7770,10 +8305,14 @@ async function desenharImagemEconomia(mes){
   const an = analiseEconomia(mes);
   const p = an.projecao;
   const W = 1080;
-  const catsMostrar = an.cats.ordenadas.slice(0, 5);
+  const relExato = an.relatorioCartoes;
+  const catsMostrar = (relExato.categorias.length ? relExato.categorias : an.cats.ordenadas).slice(0, 5)
+    .map(c => ({ nome: c.nome, valor: c.total !== undefined ? c.total : c.valor, pct: c.pct }));
+  const estabMostrar = relExato.maioresEstabelecimentos.slice(0, 5);
   const dicasMostrar = an.dicas.slice(0, 4);
+  const alturaExato = 74 + Math.max(1, estabMostrar.length) * 58 + 118;
   const H = 252 + 30 + 190 + 30 + (74 + Math.max(1, catsMostrar.length) * 64 + 10) + 30
-    + (74 + Math.max(1, dicasMostrar.length) * 232 + 10) + 130;
+    + alturaExato + 30 + (74 + Math.max(1, dicasMostrar.length) * 232 + 10) + 130;
   const [imgVanny, imgTami] = await Promise.all([carregarImagemAvatar('Vanny'), carregarImagemAvatar('Tami')]);
   const { canvas, ctx, PAD, CW, cores, fonte, rr, cartao, truncar, quebrar } =
     baseImagemCompartilhavel(W, H, 'Onde economizar', an.mesNome, imgVanny, imgTami);
@@ -7802,9 +8341,9 @@ async function desenharImagemEconomia(mes){
   // Maiores categorias
   cartao(PAD, y, CW, 74 + Math.max(1, catsMostrar.length) * 64 + 10);
   ctx.fillStyle = TEXTO; ctx.font = fonte(800, 32);
-  ctx.fillText('Maiores categorias', PAD + 36, y + 50);
+  ctx.fillText('Categorias em todos os cartões', PAD + 36, y + 50);
   ctx.fillStyle = MUTED; ctx.font = fonte(600, 25); ctx.textAlign = 'right';
-  ctx.fillText(an.cats.total > 0 ? `base detalhada ${fmt(an.cats.total)}` : 'sem detalhe', W - PAD - 36, y + 50);
+  ctx.fillText(relExato.totalGastos > 0 ? `gastos detalhados ${fmt(relExato.totalGastos)}` : 'sem detalhe', W - PAD - 36, y + 50);
   ctx.textAlign = 'left';
   let ly = y + 74;
   if(!catsMostrar.length){
@@ -7827,6 +8366,36 @@ async function desenharImagemEconomia(mes){
     ly += 64;
   });
   y = ly + 40;
+  // Relatório exato: maiores estabelecimentos + conferência
+  cartao(PAD, y, CW, alturaExato);
+  ctx.fillStyle = TEXTO; ctx.font = fonte(800, 32);
+  ctx.fillText('Maiores estabelecimentos', PAD + 36, y + 50);
+  ctx.fillStyle = MUTED; ctx.font = fonte(600, 25); ctx.textAlign = 'right';
+  ctx.fillText(relExato.conferencia.fecha ? 'soma confere ✓' : 'conferir soma', W - PAD - 36, y + 50);
+  ctx.textAlign = 'left';
+  ly = y + 74;
+  if(!estabMostrar.length){
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 27);
+    ctx.fillText('Nenhum estabelecimento identificado neste mês.', PAD + 36, ly + 38);
+    ly += 58;
+  }
+  estabMostrar.forEach(e => {
+    ctx.fillStyle = TEXTO; ctx.font = fonte(650, 28);
+    ctx.fillText(truncar(e.nome, 500), PAD + 36, ly + 28);
+    ctx.fillStyle = MUTED; ctx.font = fonte(500, 24);
+    ctx.fillText(truncar(`${e.categoria} · ${e.qtd}x · média ${fmt(e.media)}`, 560), PAD + 36, ly + 54);
+    ctx.textAlign = 'right'; ctx.fillStyle = TEXTO; ctx.font = fonte(750, 28);
+    ctx.fillText(fmt(e.total), W - PAD - 36, ly + 38);
+    ctx.textAlign = 'left';
+    ly += 58;
+  });
+  ctx.fillStyle = MUTED; ctx.font = fonte(600, 25);
+  ctx.fillText(truncar(`Categorias ${fmt(relExato.conferencia.somaCategorias)} = gastos ${fmt(relExato.totalGastos)}${relExato.totalCreditos > 0 ? ` · crédito abatendo - ${fmt(relExato.totalCreditos)}` : ''} · líquido ${fmt(relExato.totalLiquido)}`, CW - 72), PAD + 36, ly + 42);
+  if(relExato.semClassificacao.total > 0){
+    ctx.fillStyle = AMBAR; ctx.font = fonte(650, 25);
+    ctx.fillText(truncar(`Sem classificação: ${fmt(relExato.semClassificacao.total)} para corrigir no sistema.`, CW - 72), PAD + 36, ly + 78);
+  }
+  y = y + alturaExato + 30;
   // Dicas em ordem de impacto
   cartao(PAD, y, CW, 74 + Math.max(1, dicasMostrar.length) * 232 + 10);
   ctx.fillStyle = TEXTO; ctx.font = fonte(800, 32);
@@ -7881,6 +8450,117 @@ async function compartilharEconomiaImagem(){
   }
 }
 
+
+function gerarRelatorioEconomiaPDF(){
+  const mes = $('mes') ? $('mes').value : '';
+  const an = analiseEconomia(mes);
+  const rel = an.relatorioCartoes;
+  const p = an.projecao;
+  const hoje = new Date();
+  const emissao = hoje.toLocaleDateString('pt-BR') + ' às ' +
+    hoje.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const linhasCategorias = rel.categorias.map(c => `<tr>
+      <td><strong>${escHtml(c.nome)}</strong><br><span style="color:#7a8499;font-size:8.5pt">${c.porCartao.map(pc => `${escHtml(pc.cartao)}: ${fmt(pc.total)} (${pc.qtd}x)`).join(' · ') || 'sem cartão'}${c.estabelecimentos.length ? `<br>Maiores: ${c.estabelecimentos.slice(0,3).map(e => `${escHtml(e.nome)} ${fmt(e.total)} (${e.qtd}x)`).join(' · ')}` : ''}</span></td>
+      <td class="centro">${c.qtd}x</td><td class="centro">${Math.round(c.pct)}%</td>
+      <td class="dir">${fmt(c.total)}</td></tr>`).join('')
+    || '<tr><td class="vazio" colspan="4">Sem gasto detalhado nos cartões neste mês.</td></tr>';
+  const linhasEstabelecimentos = rel.maioresEstabelecimentos.slice(0, 12).map(e => `<tr>
+      <td><strong>${escHtml(e.nome)}</strong><br><span style="color:#7a8499;font-size:8.5pt">${escHtml(e.categoria)}${e.cartoes.length ? ' · ' + e.cartoes.map(escHtml).join(' + ') : ''}</span></td>
+      <td class="centro">${e.qtd}x</td><td class="dir">${fmt(e.media)}</td><td class="dir">${fmt(e.total)}</td></tr>`).join('')
+    || '<tr><td class="vazio" colspan="4">Nenhum estabelecimento identificado.</td></tr>';
+  const linhasCartoes = rel.porCartao.map(c => `<tr>
+      <td><strong>${escHtml(c.cartao)}</strong></td><td class="centro">${c.qtd}x</td>
+      <td class="dir">${fmt(c.totalGastos)}</td>
+      <td class="dir">${c.creditos > 0 ? '- ' + fmt(c.creditos) : '-'}</td>
+      <td class="dir">${fmt(c.totalLiquido)}</td></tr>`).join('')
+    || '<tr><td class="vazio" colspan="5">Nenhum cartão detalhado.</td></tr>';
+  const sem = rel.semClassificacao;
+  const linhasSem = sem.itens.slice(0, 15).map(i => `<tr>
+      <td><strong>${escHtml(i.nomeLimpo || i.desc)}</strong><br><span style="color:#7a8499;font-size:8.5pt">${escHtml(i.cartao || '')} · ${i.data ? dataBR(i.data) : ''}</span></td>
+      <td class="dir">${fmt(valorAnaliseItem(i))}</td></tr>`).join('');
+  const linhasDicas = an.dicas.slice(0, 8).map((d, idx) => `<tr>
+      <td><strong>${idx + 1}. ${escHtml(d.titulo)}</strong><br><span style="color:#5b657d;font-size:8.8pt">${escHtml(d.porque)} ${escHtml(d.acao)}</span></td>
+      <td class="dir">${d.impactoMes > 0 ? 'até ' + fmt(d.impactoMes) + '/mês' : '-'}</td></tr>`).join('')
+    || '<tr><td class="vazio" colspan="2">Sem dado classificado suficiente para dica honesta.</td></tr>';
+  const html = `<div class="pdf-doc">
+    <div class="pdf-topo">
+      <div class="pdf-logo">V&amp;T<small></small></div>
+      <div class="pdf-topo-txt">
+        <div class="marca">Finanças ${escHtml(nomeExibido('Vanny'))} &amp; ${escHtml(nomeExibido('Tami'))}</div>
+        <h1>Onde economizar</h1>
+        <p>Relatório exato de gastos em <strong>todos os cartões</strong> — ${escHtml(an.mesNome)}.</p>
+      </div>
+      <div class="pdf-topo-meta">Emitido em ${emissao}<br>
+        <span class="pdf-modo">Relatório exato</span></div>
+    </div>
+    <div class="pdf-resumo">
+      <div class="pdf-kpi"><div class="lbl">Gastos nos cartões</div><div class="val">${fmt(rel.totalGastos)}</div>
+        <div class="sub">${rel.qtdCompras} compra(s) detalhada(s)</div></div>
+      <div class="pdf-kpi casal"><div class="lbl">Crédito/estorno</div><div class="val">${rel.totalCreditos > 0 ? '- ' + fmt(rel.totalCreditos) : fmt(0)}</div>
+        <div class="sub">fora das categorias, só abate</div></div>
+      <div class="pdf-kpi vanny"><div class="lbl">Líquido detalhado</div><div class="val">${fmt(rel.totalLiquido)}</div>
+        <div class="sub">gastos - créditos + ajustes</div></div>
+      <div class="pdf-kpi falta"><div class="lbl">Sem classificação</div><div class="val">${fmt(sem.total)}</div>
+        <div class="sub">${sem.qtd} compra(s) para corrigir</div></div>
+      <div class="pdf-kpi tami"><div class="lbl">${p.faltaCobrir > 0 ? 'Falta fechar o mês' : 'Margem do mês'}</div>
+        <div class="val">${fmt(p.faltaCobrir > 0 ? p.faltaCobrir : p.saldo)}</div>
+        <div class="sub">receitas ${fmt(p.receitas)} · despesas ${fmt(p.despesas)}</div></div>
+    </div>
+    <div class="pdf-acerto">
+      <div class="lbl">Conferência da soma</div>
+      <div class="frase">Categorias <span class="valor">${fmt(rel.conferencia.somaCategorias)}</span> = gastos detalhados <span class="valor">${fmt(rel.conferencia.totalGastos)}</span>${rel.conferencia.fecha ? ' ✓' : ''}</div>
+      <div class="detalhe">${escHtml(an.diagnostico.texto)}</div>
+    </div>
+    <div class="pdf-secao">
+      <div class="pdf-secao-titulo"><h2>Categorias somando todos os cartões</h2>
+        <span>quebra por cartão e maiores estabelecimentos</span></div>
+      <table class="pdf-table">
+        <thead><tr><th>Categoria</th><th class="centro">Compras</th><th class="centro">%</th><th class="dir">Total</th></tr></thead>
+        <tbody>${linhasCategorias}</tbody>
+        <tfoot><tr><td colspan="3">Total de gastos detalhados</td><td class="dir">${fmt(rel.totalGastos)}</td></tr></tfoot>
+      </table>
+    </div>
+    <div class="pdf-secao">
+      <div class="pdf-secao-titulo"><h2>Maiores estabelecimentos</h2><span>nome, vezes, média e total</span></div>
+      <table class="pdf-table">
+        <thead><tr><th>Estabelecimento</th><th class="centro">Vezes</th><th class="dir">Média</th><th class="dir">Total</th></tr></thead>
+        <tbody>${linhasEstabelecimentos}</tbody>
+      </table>
+    </div>
+    <div class="pdf-secao">
+      <div class="pdf-secao-titulo"><h2>Por cartão</h2><span>gasto bruto, crédito abatendo e líquido detalhado</span></div>
+      <table class="pdf-table">
+        <thead><tr><th>Cartão</th><th class="centro">Compras</th><th class="dir">Gastos</th><th class="dir">Crédito/estorno</th><th class="dir">Líquido</th></tr></thead>
+        <tbody>${linhasCartoes}</tbody>
+        <tfoot><tr><td colspan="2">Todos os cartões</td><td class="dir">${fmt(rel.totalGastos)}</td>
+          <td class="dir">${rel.totalCreditos > 0 ? '- ' + fmt(rel.totalCreditos) : '-'}</td>
+          <td class="dir">${fmt(rel.totalLiquido)}</td></tr></tfoot>
+      </table>
+    </div>
+    ${sem.total > 0 ? `<div class="pdf-secao">
+      <div class="pdf-secao-titulo"><h2>Sem classificação — corrigir no sistema</h2>
+        <span>${fmt(sem.total)} · ${Math.round(sem.pct)}% dos gastos</span></div>
+      <table class="pdf-table">
+        <thead><tr><th>Nome na fatura</th><th class="dir">Valor</th></tr></thead>
+        <tbody>${linhasSem}</tbody>
+      </table>
+      <p class="pdf-nota">Corrija a categoria desses nomes em Cartões ou Onde economizar: o sistema aprende o estabelecimento e reclassifica todos os cartões.</p>
+    </div>` : ''}
+    <div class="pdf-secao">
+      <div class="pdf-secao-titulo"><h2>Dicas a partir da classificação corrigida</h2>
+        <span>sem dica baseada em Outros ou crédito</span></div>
+      <table class="pdf-table">
+        <thead><tr><th>Dica e número que a gerou</th><th class="dir">Impacto</th></tr></thead>
+        <tbody>${linhasDicas}</tbody>
+      </table>
+    </div>
+    <p class="pdf-rodape-doc">Gerado pelo Finanças ${escHtml(nomeExibido('Vanny'))} &amp; ${escHtml(nomeExibido('Tami'))} em ${emissao} ·
+      mesmo relatório exato da tela, do texto e da imagem. Simulação é conta sobre gasto real, não promessa.</p>
+  </div>`;
+  $('print-section').innerHTML = html;
+  setTimeout(() => { window.print(); }, 100);
+  return html;
+}
 
 function textoRelatorioWhatsApp(mes) {
   mes = mes || $('mes').value;
@@ -8684,8 +9364,11 @@ function renderCartoes(mes){
     ? cartoesDetalhados.find(f => String(f.id) === String(filtroComprasCartao.cartaoId)) : null;
   const itensSel = selecionado
     ? an.itens.filter(i => String(i.cartaoId) === String(selecionado.id)) : an.itens;
-  const totalSel = itensSel.reduce((soma, i) => soma + i.valor, 0);
-  const maioresSel = itensSel.slice().sort((a,b) => b.valor - a.valor).slice(0, 5);
+  const relSel = selecionado ? relatorioCartoesExato(itensSel) : an.relatorio;
+  const totalSel = relSel.totalLiquido;
+  const totalGastosSel = relSel.totalGastos;
+  const despesasSel = itensSel.filter(i => i.natureza === 'gasto' && i.valorAnalise > 0);
+  const maioresSel = despesasSel.slice().sort((a,b) => b.valorAnalise - a.valorAnalise).slice(0, 5);
   const recorrentesSel = agruparRecorrentesCartao(itensSel);
   const maiorGasto = maioresSel[0];
   const cartaoHero = selecionado || (cartoesDetalhados.length === 1 ? cartoesDetalhados[0] : null);
@@ -8706,22 +9389,22 @@ function renderCartoes(mes){
       ${cartaoHero ? miniCartaoHTML(cartaoHero, 'lg') : ''}
       <div class="hero-info">
         <h3>${selecionado ? escHtml(nomeCartaoExibicao(selecionado.nome)) : 'Todos os cartões detalhados'}</h3>
-        <p>${cartaoHero ? escHtml(resumoIdentidadeCartao(cartaoHero)) + ' · ' : ''}${itensSel.length} compra(s) detalhada(s) neste mês${an.parcelasFuturasTotal > 0 && !selecionado ? ` · Parcelas futuras (previsão): ${fmt(an.parcelasFuturasTotal)} — estimativa repetindo a parcela atual; a fatura real pode variar` : ''}</p>
+        <p>${cartaoHero ? escHtml(resumoIdentidadeCartao(cartaoHero)) + ' · ' : ''}${despesasSel.length} compra(s) detalhada(s) neste mês${relSel.totalCreditos > 0 ? ` · crédito/estorno abatendo ${fmt(relSel.totalCreditos)}` : ''}${an.parcelasFuturasTotal > 0 && !selecionado ? ` · Parcelas futuras (previsão): ${fmt(an.parcelasFuturasTotal)} — estimativa repetindo a parcela atual; a fatura real pode variar` : ''}</p>
       </div>
       <div class="cartao-detalhe-stats">
-        <div class="cartao-stat"><span class="lbl">Total detalhado</span><span class="val">${fmt(totalSel)}</span><span class="sub">${selecionado ? 'neste cartão' : 'nos cartões'}</span></div>
-        <div class="cartao-stat"><span class="lbl">Compras</span><span class="val">${itensSel.length}</span><span class="sub">item a item</span></div>
-        <div class="cartao-stat"><span class="lbl">Ticket médio</span><span class="val">${fmt(itensSel.length ? totalSel / itensSel.length : 0)}</span><span class="sub">por compra</span></div>
-        <div class="cartao-stat"><span class="lbl">Maior gasto</span><span class="val">${maiorGasto ? fmt(maiorGasto.valor) : '-'}</span><span class="sub">${maiorGasto ? escHtml(maiorGasto.nomeLimpo) : 'sem detalhe'}</span></div>
+        <div class="cartao-stat"><span class="lbl">Gastos detalhados</span><span class="val">${fmt(totalGastosSel)}</span><span class="sub">líquido ${fmt(totalSel)}</span></div>
+        <div class="cartao-stat"><span class="lbl">Compras</span><span class="val">${despesasSel.length}</span><span class="sub">item a item</span></div>
+        <div class="cartao-stat"><span class="lbl">Ticket médio</span><span class="val">${fmt(despesasSel.length ? totalGastosSel / despesasSel.length : 0)}</span><span class="sub">por compra</span></div>
+        <div class="cartao-stat"><span class="lbl">Maior gasto</span><span class="val">${maiorGasto ? fmt(maiorGasto.valorAnalise) : '-'}</span><span class="sub">${maiorGasto ? escHtml(maiorGasto.nomeLimpo) : 'sem detalhe'}</span></div>
       </div>
     </div>
     <div class="gastos-secao-titulo"><h3><i class="ph-fill ph-ranking"></i> Maiores gastos</h3>
       <span>barra proporcional ao maior gasto</span></div>
     <div class="gasto-ranking">
       ${maioresSel.map((i, idx) => linhaGastoCartaoHTML(i, {
-        posicao: idx + 1, barra: true, maiorValor: maiorGasto ? maiorGasto.valor : 0,
+        posicao: idx + 1, barra: true, maiorValor: maiorGasto ? maiorGasto.valorAnalise : 0,
         mostrarCartao: !selecionado && cartoesDetalhados.length > 1,
-        percentual: totalSel > 0 ? i.valor / totalSel * 100 : 0 })).join('')}
+        percentual: totalGastosSel > 0 ? i.valorAnalise / totalGastosSel * 100 : 0 })).join('')}
     </div>
     ${recorrentesSel.length ? `
     <div class="gastos-secao-titulo"><h3><i class="ph-fill ph-repeat"></i> Recorrentes e assinaturas</h3>
@@ -8745,15 +9428,13 @@ function renderCartoes(mes){
         </div>`; }).join('')}
     </div>` : ''}`;
 
-  // Categorias do recorte selecionado
-  const porCatSel = {};
-  itensSel.forEach(i => { porCatSel[i.categoria] = (porCatSel[i.categoria] || 0) + i.valor; });
-  const catsSel = Object.entries(porCatSel)
-    .map(([nome, valor]) => ({ nome, valor, pct: totalSel > 0 ? valor / totalSel * 100 : 0 }))
-    .sort((a,b) => b.valor - a.valor);
-  $('cartoesCategorias').innerHTML = categoriasGastoHTML(catsSel, totalSel)
-    + (catsSel.some(c => c.nome === 'Outros')
-      ? '<p class="card-sub" style="margin-top:12px">“Outros” é o que o dicionário de estabelecimentos não reconheceu — sem inventar categoria. Lançando a compra manualmente com categoria, ela sai daqui.</p>' : '');
+  // Categorias do recorte selecionado + relatório exato do recorte.
+  // Crédito/estorno e ajuste ficam fora do donut e das categorias.
+  const catsSel = relSel.categorias.map(c => ({ nome: c.nome, valor: c.total, pct: c.pct }));
+  $('cartoesCategorias').innerHTML = categoriasGastoHTML(catsSel, totalGastosSel)
+    + `<div class="gastos-secao-titulo"><h3><i class="ph-fill ph-receipt"></i> Relatório exato ${selecionado ? 'deste cartão' : 'de todos os cartões'}</h3>
+       <span>categoria, cartão, estabelecimento e conferência</span></div>`
+    + relatorioCartoesExatoHTML(relSel);
 
   $('cartoesSugestoes').innerHTML = an.sugestoes.length
     ? an.sugestoes.map(sg => `<div class="insight ${sg.tipo}"><i class="ph-fill ph-lightbulb"></i><div class="txt"><div class="ttl">${escHtml(sg.ttl)}</div>${escHtml(sg.txt)}</div></div>`).join('')
@@ -8778,25 +9459,26 @@ function renderCartoes(mes){
   let lista = itensSel.filter(i =>
     (!filtroComprasCartao.categoria || i.categoria === filtroComprasCartao.categoria) &&
     (!busca || normalizarTexto(`${i.nomeLimpo} ${i.desc} ${i.categoria} ${i.cartao}`).includes(busca)));
-  const maiorLista = lista.reduce((mx, i) => Math.max(mx, i.valor), 0);
+  const maiorLista = lista.reduce((mx, i) => Math.max(mx, Math.abs(i.valorAnalise)), 0);
   const linhaLista = i => linhaGastoCartaoHTML(i, {
-    maiorValor: maiorLista, mostrarCartao: !selecionado && cartoesDetalhados.length > 1 });
+    maiorValor: maiorLista, mostrarCartao: !selecionado && cartoesDetalhados.length > 1,
+    corrigirCategoria: true });
   if(!lista.length){
     $('cartoesItensBody').innerHTML = '<p class="empty">Nenhuma compra bate com a busca/filtro. Limpe a busca ou escolha outra categoria.</p>';
   } else if(filtroComprasCartao.ordem === 'categoria'){
     const grupos = {};
     lista.forEach(i => { (grupos[i.categoria] = grupos[i.categoria] || []).push(i); });
     $('cartoesItensBody').innerHTML = Object.entries(grupos)
-      .map(([cat, itensGrupo]) => ({ cat, itensGrupo, total: itensGrupo.reduce((soma, i) => soma + i.valor, 0) }))
+      .map(([cat, itensGrupo]) => ({ cat, itensGrupo, total: itensGrupo.reduce((soma, i) => soma + i.valorAnalise, 0) }))
       .sort((a,b) => b.total - a.total)
       .map(g => `<div class="compras-grupo">
           <p class="compras-grupo-titulo">${escHtml(g.cat)} <b>${fmt(g.total)}</b></p>
-          <div class="gasto-ranking">${g.itensGrupo.slice().sort((a,b) => b.valor - a.valor).map(linhaLista).join('')}</div>
+          <div class="gasto-ranking">${g.itensGrupo.slice().sort((a,b) => b.valorAnalise - a.valorAnalise).map(linhaLista).join('')}</div>
         </div>`).join('');
   } else {
     lista = lista.slice().sort(filtroComprasCartao.ordem === 'data'
-      ? (a,b) => (b.data || '').localeCompare(a.data || '') || b.valor - a.valor
-      : (a,b) => b.valor - a.valor);
+      ? (a,b) => (b.data || '').localeCompare(a.data || '') || b.valorAnalise - a.valorAnalise
+      : (a,b) => b.valorAnalise - a.valorAnalise);
     $('cartoesItensBody').innerHTML = `<div class="gasto-ranking">${lista.map(linhaLista).join('')}</div>`;
   }
   $('cartoesManuaisAviso').textContent = an.manuaisIgnorados.length
