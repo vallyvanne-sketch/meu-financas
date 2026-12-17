@@ -2529,6 +2529,9 @@ details.sem-classificacao.rel-confirmar>summary::-webkit-details-marker{display:
               <div class="controle"><input type="text" id="cfgNovaCatGasto" maxlength="40" placeholder="Nome da categoria">
                 <button class="ghost" onclick="adicionarCategoriaPersonalizada('gasto')"><i class="ph ph-plus"></i> Adicionar</button></div>
             </div>
+            <h3 style="margin:18px 0 9px">Classificações confirmadas por vocês</h3>
+            <p class="card-sub" style="margin-bottom:10px">Toda categoria que vocês confirmaram ou corrigiram fica aqui. Aprovou errado? Troque a categoria ou apague a regra para voltar ao automático — vale retroativo em todos os cartões e nas próximas faturas, sem apagar compra nem pagamento.</p>
+            <div id="cfgRegrasCategoria"></div>
             <h3 style="margin:18px 0 9px">Categorias de receita</h3>
             <div class="chips" id="cfgCatsReceita" style="margin-bottom:12px"></div>
             <div class="config-linha">
@@ -4758,33 +4761,104 @@ function regrasCategoriaAprendidas(){
     c.regrasCategoriaEstabelecimento = {};
   return c.regrasCategoriaEstabelecimento;
 }
+function categoriaDaRegra(regra){
+  if(!regra) return '';
+  return normalizarCategoriaExibicao(String(typeof regra === 'object' ? (regra.categoria || '') : regra).trim());
+}
+function nomeOriginalDaRegra(regra, chave){
+  if(regra && typeof regra === 'object' && regra.nomeOriginal) return String(regra.nomeOriginal);
+  return tituloEstabelecimento(chave || '');
+}
 function categoriaAprendida(desc, item){
   const regras = regrasCategoriaAprendidas();
   const chave = chaveEstabelecimento(desc, item);
-  if(chave && regras[chave]) return normalizarCategoriaExibicao(regras[chave]);
+  if(chave && regras[chave]) return categoriaDaRegra(regras[chave]);
   const norm = textoClassificacao(desc);
   const candidatas = Object.keys(regras)
     .filter(k => k && contemTermoClassificacao(norm, k))
     .sort((a, b) => b.length - a.length);
-  return candidatas.length ? normalizarCategoriaExibicao(regras[candidatas[0]]) : '';
+  return candidatas.length ? categoriaDaRegra(regras[candidatas[0]]) : '';
+}
+function gravarRegraCategoria(chave, categoria, nomeOriginal){
+  const regras = regrasCategoriaAprendidas();
+  const anterior = regras[chave];
+  regras[chave] = {
+    categoria,
+    nomeOriginal: String(nomeOriginal || nomeOriginalDaRegra(anterior, chave) || tituloEstabelecimento(chave)),
+    atualizadoEm: new Date().toISOString()
+  };
+  return regras[chave];
 }
 function aprenderCategoriaEstabelecimento(desc, categoria, item){
   const cat = normalizarCategoriaExibicao(String(categoria || '').trim());
   if(!cat || cat === 'Crédito e estorno' || cat === 'Ajuste da fatura' || cat === 'Parcelamento de dívida') return '';
   const chave = chaveEstabelecimento(desc, item);
   if(!chave) return '';
-  regrasCategoriaAprendidas()[chave] = cat;
+  gravarRegraCategoria(chave, cat, (item && item.exibicao && item.exibicao.original) || desc);
   return chave;
 }
-function corrigirCategoriaEstabelecimento(chaveCodificada, categoria){
-  let chave = '';
+function corrigirCategoriaEstabelecimento(chaveCodificada, categoria, nomeOriginalCodificado){
+  let chave = '', nomeOriginal = '';
   try { chave = decodeURIComponent(String(chaveCodificada || '')); } catch(e) { chave = String(chaveCodificada || ''); }
+  try { nomeOriginal = decodeURIComponent(String(nomeOriginalCodificado || '')); } catch(e) { nomeOriginal = String(nomeOriginalCodificado || ''); }
   const cat = normalizarCategoriaExibicao(String(categoria || '').trim());
   if(!chave || !cat) return false;
-  regrasCategoriaAprendidas()[chave] = cat;
+  gravarRegraCategoria(chave, cat, nomeOriginal);
   save();
-  toast(`Categoria aprendida: "${tituloEstabelecimento(chave)}" agora é ${cat} em todos os cartões e nas próximas faturas.`, 'sucesso');
+  toast(`Categoria editada e recalculada: "${nomeOriginal || tituloEstabelecimento(chave)}" agora é ${cat} em todos os cartões e nas próximas faturas.`, 'sucesso');
   return true;
+}
+// Desfazer confirmação errada: apaga a regra aprendida e limpa a
+// marca manual dos itens desse estabelecimento em todos os meses,
+// voltando ao automático (dicionário/provável). Compra e pagamento
+// ficam intactos — só a classificação muda.
+function apagarRegraCategoriaEstabelecimento(chaveCodificada){
+  let chave = '';
+  try { chave = decodeURIComponent(String(chaveCodificada || '')); } catch(e) { chave = String(chaveCodificada || ''); }
+  if(!chave) return false;
+  const regras = regrasCategoriaAprendidas();
+  const nome = nomeOriginalDaRegra(regras[chave], chave);
+  delete regras[chave];
+  Object.values(state.meses || {}).forEach(m => {
+    Object.values((m && m.faturas) || {}).forEach(fatura => {
+      ((fatura && fatura.itens) || []).forEach(item => {
+        if(item && item.categoriaManual && chaveEstabelecimento(item.desc, item) === chave)
+          item.categoriaManual = false;
+      });
+    });
+  });
+  save();
+  toast(`Confirmação desfeita e recalculado: "${nome}" voltou à classificação automática. Compra e pagamento intactos.`, 'sucesso');
+  return true;
+}
+function listaRegrasCategoriaAprendidas(){
+  const regras = regrasCategoriaAprendidas();
+  return Object.keys(regras).map(chave => ({
+    chave,
+    nomeOriginal: nomeOriginalDaRegra(regras[chave], chave),
+    categoria: categoriaDaRegra(regras[chave]),
+    atualizadoEm: (regras[chave] && typeof regras[chave] === 'object' && regras[chave].atualizadoEm) || ''
+  })).filter(r => r.categoria).sort((a, b) => a.nomeOriginal.localeCompare(b.nomeOriginal, 'pt-BR'));
+}
+function regrasCategoriaAprendidasHTML(){
+  const lista = listaRegrasCategoriaAprendidas();
+  if(!lista.length)
+    return '<p class="empty">Nenhuma classificação confirmada ainda. Quando vocês confirmarem ou corrigirem uma categoria em Cartões ou no relatório, ela aparece aqui para editar ou desfazer.</p>';
+  const opcoesBase = categoriasAnaliseGasto();
+  return lista.map(r => {
+    const opcoes = opcoesBase.includes(r.categoria) ? opcoesBase : [...opcoesBase, r.categoria];
+    const opcoesHTML = opcoes.map(c => `<option value="${escHtml(c)}"${c === r.categoria ? ' selected' : ''}>${escHtml(c)}</option>`).join('');
+    return `<div class="config-linha regra-categoria-linha">
+      <div class="txt"><b>${escHtml(r.nomeOriginal)}</b>
+        <span>na fatura como acima · regra: ${escHtml(r.chave)} · categoria atual: ${escHtml(r.categoria)}</span></div>
+      <div class="controle categoria-corrigir" style="margin-top:0">
+        <label>Editar categoria:</label>
+        <select aria-label="Editar categoria de ${escHtml(r.nomeOriginal)}"
+          onchange="corrigirCategoriaEstabelecimento('${encodeURIComponent(r.chave)}', this.value, '${encodeURIComponent(r.nomeOriginal)}')">${opcoesHTML}</select>
+        <button type="button" class="ghost" onclick="apagarRegraCategoriaEstabelecimento('${encodeURIComponent(r.chave)}')"><i class="ph ph-arrow-counter-clockwise"></i> Apagar regra / desfazer</button>
+      </div>
+    </div>`;
+  }).join('');
 }
 // Categoria provável: quando o dicionário não tem certeza, tenta a
 // mais provável pelo nome que está na fatura — sempre rotulada
@@ -4874,7 +4948,20 @@ function corrigirCategoriaItemFatura(mes, cartaoId, indice, categoria){
   item.categoria = cat;
   item.categoriaManual = true;
   save();
-  toast(`Categoria confirmada só nesta compra: ${cat}. As outras compras sem vendedor continuam para confirmar uma a uma.`, 'sucesso');
+  toast(`Categoria editada e recalculada só nesta compra: ${cat}. As outras compras sem vendedor continuam para confirmar uma a uma.`, 'sucesso');
+  return true;
+}
+// Desfazer a confirmação de UMA compra sem vendedor: volta ao
+// provável automático, sem apagar a compra nem o pagamento.
+function desfazerConfirmacaoCategoriaItemFatura(mes, cartaoId, indice){
+  const m = state.meses && state.meses[mes];
+  const fatura = m && m.faturas && m.faturas[cartaoId];
+  const item = fatura && (fatura.itens || [])[Number(indice)];
+  if(!item) return false;
+  item.categoriaManual = false;
+  item.categoria = categoriaEfetivaItem(item);
+  save();
+  toast('Confirmação desfeita e recalculado: esta compra voltou ao provável automático. Compra e pagamento intactos.', 'sucesso');
   return true;
 }
 function seletorCategoriaGastoHTML(item, rotulo){
@@ -4893,14 +4980,17 @@ function seletorCategoriaGastoHTML(item, rotulo){
       return `<div class="categoria-corrigir"><label>${escHtml(rotulo || 'Provável — confirma? Confira no app do Mercado Pago pelo valor/data e confirme só esta compra:')}</label>
         <select aria-label="Confirmar categoria de ${escHtml(nomeOriginal || 'compra sem vendedor')}"
           onchange="corrigirCategoriaItemFatura(${args}, this.value)">${opcoesHTML}</select>
-        ${confianca === 'provavel' ? `<button type="button" class="ghost" onclick="corrigirCategoriaItemFatura(${args}, '${escHtml(atual)}')">Confirmar</button>` : ''}</div>`;
+        ${confianca === 'provavel' ? `<button type="button" class="ghost" onclick="corrigirCategoriaItemFatura(${args}, '${escHtml(atual)}')">Confirmar</button>` : ''}
+        ${item.categoriaManual ? `<button type="button" class="ghost" onclick="desfazerConfirmacaoCategoriaItemFatura(${args})"><i class="ph ph-arrow-counter-clockwise"></i> Desfazer confirmação</button>` : ''}</div>`;
     }
     return '';
   }
-  return `<div class="categoria-corrigir"><label>${escHtml(rotulo || (confianca === 'provavel' ? 'Provável — confirma?' : 'Categoria certa:'))}</label>
-    <select aria-label="Corrigir categoria de ${escHtml(item.nomeLimpo || item.desc || 'gasto')}"
-      onchange="corrigirCategoriaEstabelecimento('${encodeURIComponent(chave)}', this.value)">${opcoesHTML}</select>
-    ${confianca === 'provavel' ? `<button type="button" class="ghost" onclick="corrigirCategoriaEstabelecimento('${encodeURIComponent(chave)}', '${escHtml(atual)}')">Confirmar</button>` : ''}</div>`;
+  const temRegra = !!regrasCategoriaAprendidas()[chave];
+  return `<div class="categoria-corrigir"><label>${escHtml(rotulo || (confianca === 'provavel' ? 'Provável — confirma?' : 'Editar categoria:'))}</label>
+    <select aria-label="Editar categoria de ${escHtml(item.nomeLimpo || item.desc || 'gasto')}"
+      onchange="corrigirCategoriaEstabelecimento('${encodeURIComponent(chave)}', this.value, '${encodeURIComponent(nomeOriginal)}')">${opcoesHTML}</select>
+    ${confianca === 'provavel' ? `<button type="button" class="ghost" onclick="corrigirCategoriaEstabelecimento('${encodeURIComponent(chave)}', '${escHtml(atual)}', '${encodeURIComponent(nomeOriginal)}')">Confirmar</button>` : ''}
+    ${temRegra ? `<button type="button" class="ghost" onclick="apagarRegraCategoriaEstabelecimento('${encodeURIComponent(chave)}')"><i class="ph ph-arrow-counter-clockwise"></i> Desfazer confirmação</button>` : ''}</div>`;
 }
 function metaCategoriaGasto(categoria){
   return META_CATEGORIA_GASTO[categoria] || { icone: 'ph-tag', cor: '#4456c8' };
@@ -5310,7 +5400,7 @@ function linhaGastoCartaoHTML(item, opcoes){
       <div class="gasto-nome">${escHtml(ex.nome)}</div>
       <div class="gasto-meta">${selosGastoHTML(item, { cartao: !!o.mostrarCartao })}${naturezaItemFatura(item) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}</div>
       ${o.barra ? `<div class="gasto-barra" aria-hidden="true"><div style="width:${forca}%"></div></div>` : ''}
-      ${o.corrigirCategoria ? seletorCategoriaGastoHTML(item, item.categoria === 'Outros' ? 'Sem classificação — corrija e eu aprendo:' : 'Categoria certa:') : ''}
+      ${o.corrigirCategoria ? seletorCategoriaGastoHTML(item, item.categoria === 'Outros' ? 'Sem classificação — corrija e eu aprendo:' : (item.confiancaCategoria === 'provavel' ? 'Provável — confirma?' : 'Editar categoria:')) : ''}
       ${originalGastoHTML(item)}
     </div>
     <div class="gasto-valor"><b class="${valor < 0 ? 'pos' : ''}">${fmt(valor)}</b>
@@ -7330,6 +7420,7 @@ function renderConfig(forcar){
       <div class="controle"><button class="ghost sm" onclick="editarCartaoConfig('${f.id}')"><i class="ph ph-pencil-simple"></i> Editar cartão</button></div>
     </div>`).join('')
     : '<p class="empty">Nenhum cartão cadastrado. Adicione em Contas e Cartões.</p>';
+  if($('cfgRegrasCategoria')) $('cfgRegrasCategoria').innerHTML = regrasCategoriaAprendidasHTML();
   if($('cfgUltimaExportacao')) $('cfgUltimaExportacao').textContent = c.ultimaExportacao
     ? `Última exportação registrada: ${dataBR(String(c.ultimaExportacao).slice(0, 10))}.`
     : 'Nenhuma exportação registrada neste aparelho.';
@@ -8384,7 +8475,13 @@ function relatorioCartoesExatoHTML(relatorio, opcoes){
     </div>`; };
   const linhaEstab = e => `<div class="relatorio-exato-linha">
       <div class="info"><b>${escHtml(e.nome)}</b>
-        <span>${escHtml(e.categoria)} · ${e.qtd}x · média ${fmt(e.media)}</span></div>
+        <span>${escHtml(e.categoria)} · ${e.qtd}x · média ${fmt(e.media)}${e.originais && e.originais[0] && normalizarTexto(e.originais[0]) !== normalizarTexto(e.nome) ? ` · na fatura: ${escHtml(e.originais[0])}` : ''}</span>
+        ${o.corrigir !== false && e.chave && e.chave !== 'mp-sem-vendedor'
+          ? seletorCategoriaGastoHTML({ desc: (e.originais && e.originais[0]) || e.nome, nomeLimpo: e.nome,
+              categoria: e.categoria, chaveEstabelecimento: e.chave,
+              confiancaCategoria: e.totalProvavel > 0 && !e.totalExato ? 'provavel' : 'exata',
+              exibicao: { nome: e.nome, original: (e.originais && e.originais[0]) || e.nome } })
+          : ''}</div>
       <div class="valor">${fmt(e.total)}<small>${rel.totalGastos > 0 ? Math.round(e.total / rel.totalGastos * 100) : 0}% dos gastos</small></div>
     </div>`;
   const linhaCartao = c => `<div class="relatorio-exato-linha">

@@ -116,6 +116,7 @@ function criarAmbiente() {
       limparDescricaoFatura, ehAssinaturaConhecida, agruparRecorrentesCartao, metaCategoriaGasto,
       textoClassificacao, naturezaItemFatura, valorAnaliseItem, categoriaEfetivaItem, chaveEstabelecimento,
       aprenderCategoriaEstabelecimento, corrigirCategoriaEstabelecimento, corrigirCategoriaItemFatura,
+      apagarRegraCategoriaEstabelecimento, desfazerConfirmacaoCategoriaItemFatura, listaRegrasCategoriaAprendidas, regrasCategoriaAprendidasHTML, seletorCategoriaGastoHTML,
       classificacaoItem, confiancaCategoriaItem, categoriaProvavelGasto, ehMercadoPagoSemVendedor, relatorioCartoesExato,
       relatorioCartoesExatoHTML, atualizarCategoriaPreviaFatura, gerarRelatorioEconomiaPDF,
       setFiltroComprasCartao, confirmarFatura, renderFaturaPreview, atualizarItemPreviaFatura, save,
@@ -2486,8 +2487,10 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      'aprender: Outros continua zerado');
   eq(t.categoriaEfetivaItem({ desc: 'LOJA DESCONHECIDA XYZ PETROLINA', valor: 10 }), 'Casa e utilidades',
      'aprender: proxima importacao do mesmo estabelecimento ja entra certa');
-  ok(t.state.cfg.regrasCategoriaEstabelecimento[chaveDesconhecida] === 'Casa e utilidades',
-     'aprender: regra salva nos dados dela (backup/nuvem)');
+  ok(t.state.cfg.regrasCategoriaEstabelecimento[chaveDesconhecida] &&
+     t.state.cfg.regrasCategoriaEstabelecimento[chaveDesconhecida].categoria === 'Casa e utilidades' &&
+     !!t.state.cfg.regrasCategoriaEstabelecimento[chaveDesconhecida].nomeOriginal,
+     'aprender: regra salva nos dados dela com nome original (backup/nuvem)');
   // Previa: corrigir categoria antes de confirmar tambem aprende
   t.faturaPreview = { cartaoId: 'neon', mes: '2026-12', total: 45, vencimento: '2026-12-08', avisos: [],
     itens: [{ data: '2026-12-02', desc: 'LOJA NOVA ABC', valor: 45 }] };
@@ -2697,6 +2700,80 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      texto51.includes('Economia prevista'),
      'texto: mesmo foco 1-2-3 compartilhado');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (51)');
+
+  console.log('\n[52] Editar classificação aprovada errada e desfazer');
+  const estado52 = estadoPrintCartao();
+  estado52.cfg = { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} };
+  estado52.fixas = [
+    { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 300, dia: 8, startMonth: '2026-11', limite: 3000 },
+    { id: 'afinz', nome: 'Fatura Afinz', tipo: 'Cartão', valor: 200, dia: 11, startMonth: '2026-11', limite: 1500 }
+  ];
+  estado52.meses['2026-12'].faturas = {
+    neon: { total: 300, itens: [
+      { data: '2026-12-02', desc: 'VANDERSON HUGO FO', valor: 120 },
+      { data: '2026-12-03', desc: 'MP', valor: 50 }
+    ] },
+    afinz: { total: 200, itens: [
+      { data: '2026-12-04', desc: 'VANDERSON HUGO FO', valor: 80 },
+      { data: '2026-12-05', desc: 'ASSAI ATACADISTA PETROLINA', valor: 100 }
+    ] }
+  };
+  estado52.meses['2026-12'].pagamentos = { neon: [{ valor: 100, quem: 'Vanny', data: '2026-12-10' }] };
+  t.state = estado52; el('mes').value = '2026-12'; t.render();
+  const chave52 = t.chaveEstabelecimento('VANDERSON HUGO FO');
+  // Aprovou errado (provável pessoa -> confirmou como Vestuário)
+  eq(t.corrigirCategoriaEstabelecimento(encodeURIComponent(chave52), 'Vestuário', encodeURIComponent('VANDERSON HUGO FO')), true,
+     'editar: aprovar errado grava regra');
+  let an52 = t.analiseCartoes('2026-12');
+  perto(an52.porCategoria['Vestuário'], 200, 'editar: errado vale retroativo nos dois cartoes');
+  // Editar depois para a certa
+  eq(t.corrigirCategoriaEstabelecimento(encodeURIComponent(chave52), 'Pagamento a pessoa/serviço', encodeURIComponent('VANDERSON HUGO FO')), true,
+     'editar: trocar categoria depois de aprovado');
+  an52 = t.analiseCartoes('2026-12');
+  perto(an52.porCategoria['Pagamento a pessoa/serviço'], 200, 'editar: nova categoria retroativa todos cartoes');
+  ok(!an52.porCategoria['Vestuário'], 'editar: categoria errada some do relatorio');
+  eq(t.categoriaEfetivaItem({ desc: 'VANDERSON HUGO FO', valor: 10 }), 'Pagamento a pessoa/serviço',
+     'editar: proxima fatura ja entra na categoria editada');
+  // Lista de regras visível/editável
+  const lista52 = t.listaRegrasCategoriaAprendidas();
+  ok(lista52.length === 1 && lista52[0].nomeOriginal === 'VANDERSON HUGO FO' &&
+     lista52[0].categoria === 'Pagamento a pessoa/serviço', 'regras: lista com nome original e categoria atual');
+  const regrasHTML52 = t.regrasCategoriaAprendidasHTML();
+  ok(regrasHTML52.includes('VANDERSON HUGO FO') && regrasHTML52.includes('Editar categoria:') &&
+     regrasHTML52.includes('Apagar regra / desfazer') && regrasHTML52.includes('corrigirCategoriaEstabelecimento'),
+     'regras: tela permite editar e apagar');
+  ok(html.includes('Classificações confirmadas por vocês') && html.includes('cfgRegrasCategoria'),
+     'regras: secao em Configuracoes');
+  t.renderConfig(true);
+  ok(el('cfgRegrasCategoria').innerHTML.includes('VANDERSON HUGO FO'),
+     'regras: renderConfig preenche a lista');
+  // Seletor no relatório (maiores estabelecimentos) e desfazer visível
+  const relHTML52 = t.relatorioCartoesExatoHTML(an52.relatorio);
+  ok(relHTML52.includes('Editar categoria:') && relHTML52.includes('Desfazer confirmação'),
+     'relatorio: editar e desfazer direto nos maiores estabelecimentos');
+  const sel52 = t.seletorCategoriaGastoHTML({ desc: 'ASSAI ATACADISTA PETROLINA', valor: 100, categoria: 'Alimentação (feira do mês)' });
+  ok(sel52.includes('Editar categoria:') && sel52.includes('corrigirCategoriaEstabelecimento'),
+     'editar: item exato do dicionario tambem editavel');
+  // Desfazer: volta ao provável, compra e pagamento intactos
+  eq(t.apagarRegraCategoriaEstabelecimento(encodeURIComponent(chave52)), true, 'desfazer: apaga regra');
+  eq(t.listaRegrasCategoriaAprendidas().length, 0, 'desfazer: lista de regras vazia');
+  eq(t.confiancaCategoriaItem({ desc: 'VANDERSON HUGO FO', valor: 10 }), 'provavel',
+     'desfazer: volta ao provavel automatico');
+  an52 = t.analiseCartoes('2026-12');
+  perto(an52.relatorio.provaveis.total, 250, 'desfazer: provavel volta (200 pessoa + 50 MP)');
+  eq(estado52.meses['2026-12'].faturas.neon.itens.length, 2, 'desfazer: compra intacta');
+  perto(estado52.meses['2026-12'].pagamentos.neon[0].valor, 100, 'desfazer: pagamento intacto');
+  // MP: confirmar errado, editar, desfazer só aquela compra
+  eq(t.corrigirCategoriaItemFatura('2026-12', 'neon', 1, 'Vestuário'), true, 'mp: confirmar errado');
+  eq(t.corrigirCategoriaItemFatura('2026-12', 'neon', 1, 'Compras online'), true, 'mp: editar depois');
+  perto(t.analiseCartoes('2026-12').porCategoria['Compras online'], 50, 'mp: edicao vale na compra');
+  eq(t.desfazerConfirmacaoCategoriaItemFatura('2026-12', 'neon', 1), true, 'mp: desfazer confirmacao');
+  eq(estado52.meses['2026-12'].faturas.neon.itens[1].categoriaManual, false, 'mp: manual limpo');
+  eq(t.confiancaCategoriaItem(estado52.meses['2026-12'].faturas.neon.itens[1]), 'provavel',
+     'mp: volta ao provavel sem vendedor');
+  eq(estado52.meses['2026-12'].faturas.neon.itens[1].valor, 50, 'mp: compra intacta apos desfazer');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (52)');
+
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
