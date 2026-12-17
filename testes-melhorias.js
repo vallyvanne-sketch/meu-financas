@@ -85,7 +85,9 @@ function criarAmbiente() {
       adicionarCategoriaPersonalizada, removerCategoriaPersonalizada, categoriasGasto, categoriasReceita,
       setAlertaVencimentoDias, setProvisaoAnual, editarCartaoConfig, renderConfig, renderMetas, renderFixas,
       avatarHTML, definirAvatar, removerAvatar, fotoAvatar, validarAvatarDataURL, avataresAtual,
-      devolverEmprestimo, abrirModalEmprestimo, pagarParcelaTerceiro, getValorFixa
+      devolverEmprestimo, abrirModalEmprestimo, pagarParcelaTerceiro, getValorFixa,
+      nomeCartaoExibicao, direcaoEmprestimoPadrao, abrirModalReceita, abrirModalTerceiro, analiseCartoes,
+      coletarAlertas, abrirCentralAlertas, marcarAlertaVisto, atualizarSino, verificarNotificacoes, setNotificacaoTipo, appJaInstalado
     };`;
   vm.runInContext(script + hooks, sandbox, { filename: 'index-script.js' });
   return sandbox;
@@ -648,10 +650,8 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(rec.porPessoa.Tami, 4511, 'receitas da Tami = salário + campanhas + HUB');
   perto(rec.recebido, 7968.07, 'formato antigo conta como já recebido');
   // nova receita pendente + recorrente
-  el('exDesc').value = 'Freelance fixo'; el('exPessoa').value = 'Vanny';
-  el('exCategoria').value = 'Freelance'; el('exValor').value = '500';
-  el('exData').value = '2026-12-20'; el('exStatus').value = 'pendente'; el('exRecorrencia').value = 'mensal';
-  t.addExtra();
+  t.addExtra({ desc: 'Freelance fixo', pessoa: 'Vanny', categoria: 'Freelance', valor: '500',
+    data: '2026-12-20', status: 'pendente', recorrencia: 'mensal' });
   rec = t.receitasDoMes('2026-12');
   perto(rec.total, 8468.07, 'receita pendente entra no previsto');
   perto(rec.pendente, 500, 'pendente separado do recebido');
@@ -730,7 +730,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
 
 
   console.log('\n[25] Zero caixas nativas + sistema de modais/toasts');
-  ok(!/\b(prompt|confirm|alert)\s*\(/.test(html), 'grep: nenhum prompt/confirm/alert nativo no index.html');
+  ok(!/(?<![\w.])(prompt|confirm|alert)\s*\(/.test(html), 'grep: nenhum prompt/confirm/alert nativo no index.html (evento.prompt do instalar nao conta)');
   ok(html.includes('id="modal-root"') && html.includes('id="toast-root"'), 'modal proprio e toasts existem no HTML');
   eq(t.parseValorInput('1.234,56'), 1234.56, 'mascara pt-BR: 1.234,56');
   eq(t.parseValorInput('1234.56'), 1234.56, 'valor simples 1234.56');
@@ -851,8 +851,8 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(el('historyChart').innerHTML.includes('<svg'), 'fluxo de 6 meses em SVG');
   ok(el('dashVencimentos').innerHTML.includes('abrirModalPgto'), 'proximos vencimentos com acao Pagar');
   const fluxo = t.fluxoUltimosMeses('2026-12', 6);
-  eq(fluxo.length, 6, 'fluxo tem 6 meses');
-  perto(fluxo[5].des, 9629.93, 'fluxo: despesas de dez batem com o previsto');
+  ok(fluxo.length >= 1 && fluxo.length <= 6, 'fluxo recorta meses iniciais zerados', 'meses=' + fluxo.map(x => x.mes).join(','));
+  perto(fluxo[fluxo.length - 1].des, 9629.93, 'fluxo: despesas de dez batem com o previsto');
 
   console.log('\n[31] Metas: CRUD, aporte/historico, ritmo, compatibilidade');
   t.state = estadoBase();
@@ -986,6 +986,147 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   t.excluirLancamento('pessoal', 91);
   t.fecharModalSistema();
   ok(t.state.meses['2026-12'].pessoais.some(i => i.id === 91), 'cancelar exclusao mantem o lancamento');
+
+  console.log('\n[35] Acabamento: FAB, alerta unico, sem inline duplicado, textos, grafico e donut');
+  // Sem formularios inline duplicados com modal
+  ['empDe','empValor','terDono','terValor','exDesc','exValor'].forEach(id =>
+    ok(!html.includes(`id="${id}"`), `formulario inline removido: ${id}`));
+  ok(html.includes("abrirModalEmprestimo()") && html.includes("abrirModalReceita()") && html.includes("abrirModalTerceiro()"),
+     'botoes abrem os modais de emprestimo, receita e terceiros');
+  // FAB menor/recolhivel + respiro inferior
+  ok(!html.includes('id="fabLancar"') && html.includes('btn-lancar-topo'),
+     'sem botao flutuante tampando conteudo: Lancar fica na barra superior');
+  ok(html.includes('main.wrap{padding-bottom:56px}'), 'respiro inferior no fim das paginas');
+  // Alerta unico
+  ok(!html.includes('semaforo-container'), 'banner duplicado de despesas>receitas removido (fica a faixa do hero)');
+  // Emprestimo neutro e lembrando a ultima direcao
+  delete sb.__storage['financas_ultimo_emprestimo'];
+  eq(t.direcaoEmprestimoPadrao().de, '', 'emprestimo sem historico abre neutro, sem induzir direcao');
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  t.abrirModalEmprestimo();
+  eq(t.modalAtual.valores.de, '', 'modal de emprestimo nao pre-preenche quem emprestou');
+  eq(t.confirmarModalAtual(), false, 'sem escolher a direcao, nao registra');
+  t.modalEscolher('de', 'Vanny');
+  eq(t.modalAtual.valores.para, 'Tami', 'escolher quem emprestou completa o outro lado');
+  t.modalCampo('valor', '100,00', true);
+  t.confirmarModalAtual();
+  eq(t.direcaoEmprestimoPadrao().de, 'Vanny', 'ultima direcao usada fica lembrada');
+  t.abrirModalEmprestimo();
+  eq(t.modalAtual.valores.de, 'Vanny', 'proximo emprestimo lembra Vanny -> Tami');
+  t.fecharModalSistema();
+  // Switches de configuracao
+  ok(!html.includes('id="cfgCartaoNaFatura" onchange'), 'config sem checkbox nativo grande (cartao na fatura)');
+  ok(html.includes('id="cfgCartaoNaFatura" role="switch"') && html.includes('id="cfgProvisaoAnual" role="switch"'),
+     'regras usam interruptores do sistema');
+  // Textos em linguagem de usuaria
+  ok(!html.includes('Valor em destaque, frequência em cartões'), 'subtitulo de design removido do editar conta');
+  ok(!html.includes('os outros meses seguem o padrão de'), 'escopo sem texto estranho de padrao zerado');
+  ok(el('dashVencimentos').innerHTML.includes('title='), 'proximos vencimentos com nome completo no titulo');
+  // Nome de fatura consistente
+  eq(t.nomeCartaoExibicao('FATURA ANUAL JOTA NUNES'), 'Fatura Anual Jota Nunes', 'nome de fatura em caixa alta normalizado');
+  eq(t.nomeCartaoExibicao('Fatura NEON'), 'Fatura NEON', 'nome ja consistente nao muda');
+  // Cartoes vazio explicado
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  ok(el('cartoesResumo').innerHTML.includes('não quer dizer que a fatura esteja zerada'),
+     'maiores gastos vazio explica que a fatura prevista existe sem detalhe');
+  ok(el('cartoesResumo').innerHTML.includes('importe o PDF da fatura'), 'maiores gastos vazio diz como preencher');
+  ok(el('cartoesCategorias').innerHTML.includes('Sem as compras item a item'),
+     'categorias vazias explicam o motivo');
+  // Parcelas futuras como previsao
+  t.state = estadoBase();
+  t.state.meses['2026-12'].faturas = { fatura: { total: 500, itens: [
+    { data: '2026-12-01', desc: 'Geladeira', valor: 100, parcelaAtual: 2, parcelaTotal: 5 } ] } };
+  el('mes').value = '2026-12'; t.render();
+  ok(el('cartoesResumo').innerHTML.includes('Parcelas futuras (previsão)'), 'parcelas futuras marcadas como previsao');
+  ok(el('cartoesResumo').innerHTML.includes('a fatura real pode variar'), 'previsao avisa que pode variar');
+  // Grafico sem meses zerados na frente
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  const fluxoCurto = t.fluxoUltimosMeses('2026-12', 6);
+  ok(fluxoCurto.length < 6 && fluxoCurto[0].mes >= '2026-11', 'grafico comeca no primeiro mes com dado', JSON.stringify(fluxoCurto.map(x => x.mes)));
+  ok(el('historyChart').innerHTML.includes('primeiro mês com lançamento'), 'grafico anota o recorte dos meses zerados');
+  // Donut 100/0/0 sem fatia residual
+  ok(el('donutChart').style.background.includes('100%') && !el('donutChart').style.background.includes('vanny-color'),
+     'donut de uma cor so nao deixa pontinho residual', el('donutChart').style.background);
+  // Filtros compactos
+  ok(html.includes('.filter-bar{grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(118px,1fr))'),
+     'filtros de lancamentos em grade compacta');
+  // Totais intactos
+  t.state = estadoPrint();
+  t.state.emprestimos = [{ id: 51, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-10', desc: '' }];
+  const rcFinal = t.relatorioCasal('2026-12');
+  perto(rcFinal.faltaLiquidaVanny, 1381.82, 'acabamento nao muda falta liquida da Vanny');
+  perto(rcFinal.faltaLiquidaTami, 3657.91, 'acabamento nao muda falta liquida da Tami');
+  perto(rcFinal.acertoLiquido, 1138.05, 'acabamento nao muda o acerto final');
+
+
+  // [36] PWA instalavel + alertas + notificacoes
+  console.log('\n[36] PWA, central de alertas e notificacoes');
+  const fs36 = require('fs'); const path36 = require('path');
+  const raiz36 = __dirname;
+  const manifest36 = JSON.parse(fs36.readFileSync(path36.join(raiz36, 'manifest.webmanifest'), 'utf8'));
+  eq(manifest36.name, 'Finanças Vanny & Tami', 'manifest com nome completo');
+  eq(manifest36.short_name, 'Finanças V&T', 'manifest com nome curto');
+  eq(manifest36.display, 'standalone', 'manifest abre como app (standalone)');
+  eq(manifest36.start_url, './', 'manifest start_url relativo ao /meu-financas/');
+  eq(manifest36.scope, './', 'manifest scope relativo');
+  eq(manifest36.theme_color, '#0b1226', 'manifest tema azul-marinho');
+  ok(manifest36.icons.some(i => i.sizes === '192x192') && manifest36.icons.some(i => i.sizes === '512x512')
+     && manifest36.icons.some(i => i.purpose === 'maskable'), 'manifest tem 192, 512 e maskable');
+  const dimensaoPng = arq => { const b = fs36.readFileSync(path36.join(raiz36, arq)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  eq(JSON.stringify(dimensaoPng('icon-192.png')), '[192,192]', 'icon-192.png tem 192x192 de verdade');
+  eq(JSON.stringify(dimensaoPng('icon-512.png')), '[512,512]', 'icon-512.png tem 512x512 de verdade');
+  eq(JSON.stringify(dimensaoPng('icon-maskable-512.png')), '[512,512]', 'icon-maskable-512.png tem 512x512');
+  eq(JSON.stringify(dimensaoPng('apple-touch-icon.png')), '[180,180]', 'apple-touch-icon.png tem 180x180');
+  const sw36 = fs36.readFileSync(path36.join(raiz36, 'sw.js'), 'utf8');
+  ok(sw36.includes("url.origin !== self.location.origin"), 'SW nao intercepta Firebase/API de outra origem');
+  ok(sw36.includes("pedido.mode === 'navigate'") && sw36.includes('Network-first'), 'SW pagina network-first (nao prende versao antiga)');
+  ok(sw36.includes("addEventListener('push'") && sw36.includes("addEventListener('notificationclick'"), 'SW preparado para push quando houver servidor');
+  ok(html.includes('<link rel="manifest" href="manifest.webmanifest">'), 'index liga o manifest por caminho relativo');
+  ok(html.includes('apple-touch-icon.png') && html.includes('apple-mobile-web-app-title" content="Finanças V&T"'), 'metas do iPhone presentes');
+  ok(html.includes('viewport-fit=cover') && html.includes('theme-color" content="#0b1226"'), 'viewport-fit e theme-color azul-marinho');
+  ok(html.includes("navigator.serviceWorker.register('./sw.js')"), 'SW registrado com caminho relativo');
+  ok(html.includes('id="btnInstalarApp"') && html.includes('Adicionar à Tela de Início'), 'area instalar com passo a passo do iPhone');
+  ok(html.includes('beforeinstallprompt'), 'botao instalar usa beforeinstallprompt quando disponivel');
+  // App mobile
+  ok(html.includes('class="bottom-nav"') && html.includes('data-bnav="dash"') && html.includes('bnav-lancar'), 'barra inferior de app com Lancar central');
+  ok(html.includes('id="folhaMais"') && html.includes('irParaAbaFolha'), 'folha Mais com as demais paginas');
+  ok(html.includes('env(safe-area-inset-bottom)'), 'safe-area do iPhone respeitada');
+  ok(html.includes('thead{display:none}') && html.includes('tbody tr{border:1px solid'), 'tabelas viram cards no celular');
+  ok(html.includes('id="btnAlertas"') && html.includes('id="alertasBadge"'), 'sino com contador no topo');
+  ok(html.includes('id="config-notificacoes"') && html.includes('id="btnPedirNotificacoes"'), 'configuracoes > notificacoes com pedido de permissao');
+  ok(html.includes('id="notifVencidas" role="switch"') && html.includes('id="notifProximas" role="switch"') && html.includes('id="notifTerceiros" role="switch"'),
+     'interruptores por tipo de notificacao');
+  // Alertas de verdade com datas relativas a hoje
+  const hoje36 = new Date(); const ontem36 = new Date(hoje36.getTime() - 86400000);
+  const iso36 = d => d.toISOString().slice(0, 10); const mes36 = iso36(hoje36).slice(0, 7);
+  t.state = estadoBase();
+  t.state.fixas = [{ id: 'alerta1', nome: 'Conta do alerta', tipo: 'Conta', valor: 80, dia: ontem36.getDate(), startMonth: mes36 }];
+  t.state.meses = {}; t.getMes(mes36).extras.push({ id: 99, desc: 'Campanha teste', pessoa: 'Tami', valor: 200, status: 'pendente', data: '' });
+  t.state.terceiros = [{ id: 7, dono: 'Mae', desc: 'Geladeira', quem: 'Vanny', valor: 100, qtd: 2,
+    parcelas: [{ n: 1, data: iso36(ontem36), valor: 50, pago: false }, { n: 2, data: '2099-01-01', valor: 50, pago: false }] }];
+  t.state.emprestimos = [{ id: 8, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: iso36(hoje36), desc: '' }];
+  el('mes').value = mes36;
+  const alertas36 = t.coletarAlertas();
+  ok(alertas36.some(a => a.tipo === 'vencida'), 'alerta de conta vencida coletado', JSON.stringify(alertas36.map(a => a.tipo)));
+  ok(alertas36.some(a => a.tipo === 'terceiros'), 'alerta de parcela de terceiros coletado');
+  ok(alertas36.some(a => a.tipo === 'emprestimo'), 'alerta de emprestimo em aberto coletado');
+  ok(alertas36.some(a => a.tipo === 'receita'), 'alerta de receita a cair coletado');
+  t.atualizarSino();
+  ok(el('alertasBadge').style.display === 'flex', 'sino mostra contador de alertas novos');
+  alertas36.forEach(a => t.marcarAlertaVisto(a.id));
+  eq(el('alertasBadge').style.display, 'none', 'marcar como visto zera o contador sem apagar nada');
+  eq(t.coletarAlertas().length, alertas36.length, 'alertas vistos continuam existindo (conta nao apagada)');
+  t.abrirCentralAlertas();
+  ok(t.modalAtual && t.modalAtual.titulo === 'Alertas', 'central de alertas abre em janela propria');
+  t.fecharModalSistema();
+  // Notificacoes: sem suporte/permissao nao quebra; interruptor persiste
+  let quebrou36 = false; try { t.verificarNotificacoes(true); } catch(e) { quebrou36 = true; }
+  ok(!quebrou36, 'verificar notificacoes sem permissao nao quebra');
+  t.setNotificacaoTipo('proximas', false);
+  eq(t.cfgAtual().notificacoes.proximas, false, 'interruptor de proximas desliga e persiste');
+  t.setNotificacaoTipo('proximas', true);
+  eq(t.cfgAtual().notificacoes.vencidas, true, 'padrao de notificacoes ligado por tipo');
+
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
