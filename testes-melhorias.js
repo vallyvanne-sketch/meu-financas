@@ -2620,6 +2620,84 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      'redesign: css da barra e do confirmar expansivel');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (50)');
 
+  console.log('\n[51] Onde economizar: onde errou, plano mês que vem, meses seguintes');
+  const estado51 = estadoPrintCartao();
+  estado51.cfg = { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} };
+  estado51.fixas = [
+    { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 1500, dia: 8, startMonth: '2026-11', limite: 3000 },
+    { id: 'energia', nome: 'Energia', tipo: 'Conta', valor: 400, dia: 20, startMonth: '2026-11' },
+    { id: 'geladeira', nome: 'Geladeira', tipo: 'Conta', valor: 200, dia: 15, startMonth: '2026-10', frequencia: 'parcelada', parcelasMeses: 5, endMonth: '2027-02' },
+    { id: 'jota', nome: 'Jota Nunes', tipo: 'Conta', valor: 1200, dia: 10, startMonth: '2026-12', frequencia: 'anual' }
+  ];
+  estado51.meses['2026-12'].salarios = { eu: 3000, esp: 4000 };
+  estado51.meses['2026-12'].pessoais = [];
+  estado51.meses['2026-12'].faturas = { neon: { total: 1500, itens: [
+    { data: '2026-12-02', desc: 'ASSAI ATACADISTA PETROLINA', valor: 600 },
+    { data: '2026-12-03', desc: 'IFD*RESTAURANTE SABOR', valor: 200 },
+    { data: '2026-12-04', desc: 'NETFLIX.COM', valor: 40 },
+    { data: '2026-12-05', desc: 'SPOTIFY', valor: 22 },
+    { data: '2026-12-06', desc: 'PG *SHOPEE', valor: 300 },
+    { data: '2026-12-07', desc: 'JUROS DA FATURA', valor: 50 },
+    { data: '2026-12-08', desc: 'LOJA DE ROUPAS XYZ', valor: 100, parcelaAtual: 3, parcelaTotal: 5 }
+  ] } };
+  t.state = estado51; el('mes').value = '2026-12'; t.render();
+  const an51 = t.analiseEconomia('2026-12');
+  const foco51 = an51.foco;
+  ok(foco51.ondeErrou.length >= 5, 'foco: onde errou lista os maiores gastos');
+  ok(foco51.ondeErrou[0].valor >= foco51.ondeErrou[1].valor, 'foco: onde errou ordenado por valor');
+  ok(foco51.ondeErrou.some(e => e.chave === 'feira' && Math.abs(e.valor - 600) < 0.01 && e.detalhe.includes('Assaí')),
+     'foco: feira nomeada com Assai e valor');
+  ok(foco51.ondeErrou.some(e => e.chave === 'juros' && e.como.includes('vencimento')),
+     'foco: juros com como baixar');
+  ok(foco51.ondeErrou.some(e => e.chave === 'delivery' && e.como.includes('Teto')),
+     'foco: delivery com teto');
+  const plano51 = foco51.planoProximoMes;
+  eq(plano51.mes, '2027-01', 'plano: mes que vem e janeiro/2027');
+  ok(plano51.tetos.some(x => x.titulo.includes('Feira: teto de') && x.titulo.includes('/semana')),
+     'plano: teto semanal da feira concreto');
+  ok(plano51.tetos.some(x => x.titulo.includes('Delivery: teto de')), 'plano: teto mensal delivery');
+  ok(plano51.tetos.some(x => x.titulo.includes('Assinaturas') && x.detalhe.includes('Netflix')),
+     'plano: assinaturas nomeadas para cancelar');
+  ok(plano51.tetos.some(x => x.titulo.includes('Compras online')), 'plano: pausa compras online');
+  perto(plano51.economiaPrevista, plano51.tetos.reduce((s, x) => s + x.economia, 0),
+     'plano: economia prevista soma os tetos');
+  perto(plano51.economiaPrevista, 600 * 0.15 + 200 * 0.3 + 62 * 0.5 + 300 * 0.2 + 50,
+     'plano: economia prevista numerica (feira+delivery+assinaturas+online+juros)');
+  perto(plano51.totalContas, 1500 + 400 + 200,
+     'plano: contas conhecidas de janeiro sem anual de dezembro');
+  perto(plano51.comPlano, plano51.totalContas - plano51.economiaPrevista,
+     'plano: com plano viria economia mais baixo');
+  const seg51 = foco51.mesesSeguintes;
+  ok(seg51.liberacoes.some(l => Math.abs(l.valor - 100) < 0.01 && l.liberaEm === '2027-03'),
+     'seguintes: parcela cartao 3/5 libera em marco/2027');
+  ok(seg51.liberacoes.some(l => l.nome === 'Geladeira' && l.liberaEm === '2027-03'),
+     'seguintes: conta parcelada libera apos ultima parcela');
+  ok(seg51.anuais.some(a => a.nome === 'Jota Nunes' && a.caiEm === '2027-12' && Math.abs(a.provisionarPorMes - 100) < 0.01),
+     'seguintes: anual provisionar por mes');
+  eq(seg51.trajetoria.length, 6, 'seguintes: trajetoria de 6 meses');
+  perto(seg51.trajetoria[0].parcelasSaindo, 300, 'seguintes: janeiro ainda sai cartao+geladeira');
+  perto(seg51.trajetoria[2].liberadoAcumulado, 300, 'seguintes: marco libera os dois');
+  perto(seg51.trajetoria[2].alivioTotal, 300 + plano51.economiaPrevista,
+     'seguintes: alivio = liberado + tetos mantidos');
+  const html51 = el('economiaConteudo').innerHTML;
+  const i1 = html51.indexOf('Onde deu errado este mês');
+  const i2 = html51.indexOf('Plano pro mês que vem');
+  const i3 = html51.indexOf('Meses seguintes');
+  const i4 = html51.indexOf('Dicas para vocês');
+  const i5 = html51.indexOf('Em que gastaram — todos os cartões');
+  ok(i1 > 0 && i1 < i2 && i2 < i3 && i3 < i4 && i4 < i5,
+     'tela: ordem 1 onde errou, 2 plano, 3 seguintes, 4 dicas, relatorio depois');
+  ok(html51.includes('Economia prevista (simulação)') && html51.includes('mais baixo') &&
+     html51.includes('Trajetória dos próximos 6 meses') && html51.includes('Detalhe completo'),
+     'tela: economia prevista, trajetoria e detalhe expansivel');
+  const texto51 = t.textoEconomia('2026-12');
+  ok(texto51.includes('*1. ONDE DEU ERRADO ESTE MÊS*') &&
+     texto51.includes('*2. PLANO PRO MÊS QUE VEM') &&
+     texto51.includes('*3. MESES SEGUINTES*') &&
+     texto51.includes('Economia prevista'),
+     'texto: mesmo foco 1-2-3 compartilhado');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (51)');
+
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error('ERRO NOS TESTES ASSÍNCRONOS', e); process.exit(1); });
