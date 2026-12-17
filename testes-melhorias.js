@@ -1274,7 +1274,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   t.relatorioModoEscolhido = null; el('mes').value = '2026-12'; t.render();
   const whatsChk = t.textoRelatorioWhatsApp('2026-12');
   ok(whatsChk.includes('*CHECKLIST — 0 de 1 pagas*'), 'texto do relatorio tem secao checklist');
-  ok(whatsChk.includes('⏳ Contas e faturas') && whatsChk.includes(t.fmt(5039.73)), 'checklist do texto com pendente e restante exato');
+  ok(whatsChk.includes('🟡 Contas e faturas — parcial · pago ' + t.fmt(4590.20) + ' de ' + t.fmt(9629.93) + ' · falta ' + t.fmt(5039.73)), 'checklist do texto com parcial, pago de total e restante exato');
   ok(whatsChk.includes(t.fmt(1381.82)) && whatsChk.includes(t.fmt(3657.91)) && !whatsChk.includes('transfere'), 'texto com checklist mantem faltas liquidas sem transferencia');
   ok(whatsChk.length < 2600, 'texto com checklist continua colavel', whatsChk.length + ' caracteres');
   // Plano da imagem com valores conhecidos e modos
@@ -1475,6 +1475,99 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(anVermelho.dicas.some(d => d.titulo.includes('buraco')), 'economia: dica de fechar o buraco com o valor real');
   ok(t.textoEconomia('2026-12').includes(t.fmt(1887.57)), 'economia texto: falta cobrir exata');
   ok(el('economiaConteudo').innerHTML.includes('passam as receitas'), 'economia: hero avisa despesas acima das receitas');
+
+  console.log('\n[40] Pagamento parcial visível: botões, modal, restante e histórico');
+  t.state = estadoBase(); t.state.meses['2026-12'].fixasPago = {};
+  el('mes').value = '2026-12'; t.render();
+  const contasHTML0 = el('fixasBody').innerHTML;
+  ok(contasHTML0.includes("abrirModalPgto('energia','total')") && contasHTML0.includes('Pagar total'), 'parcial: Contas tem botao Pagar total explicito');
+  ok(contasHTML0.includes("abrirModalPgto('energia','parcial')") && contasHTML0.includes('Pagar parcial'), 'parcial: Contas tem botao Pagar parcial explicito, sem cacar em menu');
+  t.renderChecklist('2026-12');
+  const chkHTML0 = el('checklistLista').innerHTML;
+  ok(chkHTML0.includes('Pagar total') && chkHTML0.includes('Pagar parcial'), 'parcial: Checklist tem Pagar total e Pagar parcial visiveis');
+  // Modal parcial abre para digitar quanto foi pago agora
+  t.abrirModalPgto('energia', 'parcial');
+  eq(t.modalAtual.titulo, 'Pagar parcial — Energia', 'parcial: modal abre com titulo Pagar parcial');
+  eq(t.modalAtual.valores.atalho, 'outro', 'parcial: modal abre em Outro valor (parcial)');
+  eq(t.modalAtual.valores.valor, '', 'parcial: valor comeca vazio para informar quanto foi pago agora');
+  const modalHTML0 = el('modal-root').innerHTML;
+  ok(modalHTML0.includes('Total restante') && modalHTML0.includes('Metade do restante') && modalHTML0.includes('Outro valor (parcial)'), 'parcial: atalhos Total restante / Metade do restante / Outro valor');
+  ok(modalHTML0.includes('Quem pagou?') && modalHTML0.includes('avatar-chip'), 'parcial: quem pagou com avatar Vanny/Tami/Casal');
+  // Valor maior que o restante: avisa e nao aplica
+  t.modalEscolher('quem', 'Vanny');
+  t.modalCampo('valor', '200,00', true); t.modalCampo('data', '2026-12-10');
+  ok(el('modal-root').innerHTML.includes('passa do restante'), 'parcial: previa avisa valor maior que o restante');
+  eq(t.confirmarPagamento(), false, 'parcial: confirmar maior que o restante nao aplica');
+  eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 0, 'parcial: nada gravado apos valor excedente');
+  ok(!!t.modalAtual, 'parcial: modal continua aberto para corrigir o valor');
+  // Zero nao aplica
+  t.modalCampo('valor', '0,00', true);
+  eq(t.confirmarPagamento(), false, 'parcial: valor zero nao aplica');
+  eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 0, 'parcial: nada gravado com zero');
+  // Primeiro parcial: Vanny paga 40 de 110
+  t.modalCampo('valor', '40,00', true);
+  const previa1 = el('modal-previa').innerHTML;
+  ok(previa1.includes('Já pago acumulado') && previa1.includes(t.fmt(40)) && previa1.includes('Ainda vai faltar') && previa1.includes(t.fmt(70)), 'parcial: previa ao vivo mostra acumulado e restante depois');
+  eq(t.confirmarPagamento(), true, 'parcial: primeiro parcial confirma');
+  eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 40, 'parcial: acumulado 40 apos Vanny');
+  eq(t.restanteFixa(fixa('energia'), '2026-12'), 70, 'parcial: restante 70 apos primeiro parcial');
+  eq(t.statusFixa(fixa('energia'), '2026-12', t.getMes('2026-12'), '2026-12-09'), 'parcial', 'parcial: status parcial, nao conta como paga');
+  const contasHTML1 = el('fixasBody').innerHTML;
+  ok(contasHTML1.includes('Pago <b>' + t.fmt(40) + '</b> de <b>' + t.fmt(110) + '</b>') && contasHTML1.includes('falta ' + t.fmt(70)), 'parcial: lista mostra Pago X de Y, falta Z');
+  ok(contasHTML1.includes('conta-progresso'), 'parcial: barra de progresso na conta parcial');
+  ok(contasHTML1.includes('Histórico de pagamentos (1)') && contasHTML1.includes('Vanny') && contasHTML1.includes('10/12/2026'), 'parcial: historico expansivel com quem, quanto e quando');
+  ok(contasHTML1.includes('Pagar restante') && contasHTML1.includes('Pagar parcial'), 'parcial: conta parcial mantem Pagar restante e Pagar parcial');
+  t.renderChecklist('2026-12');
+  const chkHTML1 = el('checklistLista').innerHTML;
+  ok(chkHTML1.includes('chk-box parcial') && chkHTML1.includes('aria-checked="mixed"'), 'parcial: checklist com caixa mista');
+  ok(chkHTML1.includes('Pago <b>' + t.fmt(40) + '</b> de <b>' + t.fmt(110) + '</b>') && chkHTML1.includes('falta ' + t.fmt(70)), 'parcial: checklist mostra pago de total e falta em destaque');
+  ok(chkHTML1.includes('Pagar restante') && chkHTML1.includes('Pagar parcial'), 'parcial: checklist parcial com os dois botoes');
+  const dadosChkParcial = t.dadosChecklist('2026-12');
+  eq(dadosChkParcial.pagas, 0, 'parcial: checklist nao conta parcial como paga');
+  ok(t.textoChecklist('2026-12').includes('🟡 Energia — parcial · pago ' + t.fmt(40) + ' de ' + t.fmt(110) + ' · falta ' + t.fmt(70)), 'parcial: texto do checklist diz parcial com pago e falta');
+  ok(t.textoRelatorioWhatsApp('2026-12').includes('🟡 Energia — parcial · pago ' + t.fmt(40)), 'parcial: texto do relatorio diz parcial com pago e falta');
+  const pdfParcial = t.gerarRelatorio();
+  ok(pdfParcial.includes('>Parcial<') || pdfParcial.includes('Vencido · parcial'), 'parcial: PDF marca parcial sem contar como pago');
+  ok(pdfParcial.includes(t.fmt(40)) && pdfParcial.includes(t.fmt(70)), 'parcial: PDF mostra pago e falta da conta parcial');
+  sb.__textosCanvas.length = 0;
+  await t.desenharImagemChecklist('2026-12');
+  ok(sb.__textosCanvas.join(' | ').includes('parcial · pago ' + t.fmt(40) + ' de ' + t.fmt(110) + ' · falta ' + t.fmt(70)), 'parcial: imagem do checklist diz parcial com pago e falta');
+  // Segundo parcial: Tami paga mais 30 (pessoa diferente), sobra 40
+  t.abrirModalPgto('energia', 'parcial');
+  ok(el('modal-root').innerHTML.includes('Já pago') && el('modal-root').innerHTML.includes(t.fmt(40)), 'parcial: modal reabre mostrando ja pago acumulado');
+  t.modalEscolher('quem', 'Tami');
+  t.modalCampo('valor', '30,00', true); t.modalCampo('data', '2026-12-12');
+  ok(el('modal-previa').innerHTML.includes(t.fmt(70)) && el('modal-previa').innerHTML.includes('Ainda vai faltar') && el('modal-root').innerHTML.includes(t.fmt(40)), 'parcial: previa do segundo parcial soma 40+30 e falta 40');
+  eq(t.confirmarPagamento(), true, 'parcial: segundo parcial confirma');
+  eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 70, 'parcial: acumulado 70 apos Vanny 40 + Tami 30');
+  const relParcial = t.relatorioPagos('2026-12');
+  eq(relParcial.vanny, 40, 'parcial: relatorio credita 40 para a Vanny');
+  eq(relParcial.tami, 30, 'parcial: relatorio credita 30 para a Tami');
+  ok(el('fixasBody').innerHTML.includes('Histórico de pagamentos (2)'), 'parcial: historico com os dois pagamentos');
+  // Desfazer so o ultimo mantem o primeiro
+  t.desfazerPgto('energia'); t.confirmarModalAtual();
+  eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 40, 'parcial: desfazer remove so o ultimo (volta a 40)');
+  // Quitar pelo parcial: Casal paga os 70 restantes
+  t.abrirModalPgto('energia', 'parcial');
+  t.modalEscolher('quem', 'Casal (Dividir)');
+  t.modalCampo('valor', '70,00', true); t.modalCampo('data', '2026-12-15');
+  ok(el('modal-previa').innerHTML.includes('quitada'), 'parcial: previa avisa que quita a conta');
+  eq(t.confirmarPagamento(), true, 'parcial: quitar pelo parcial confirma');
+  eq(t.restanteFixa(fixa('energia'), '2026-12'), 0, 'parcial: restante zerado ao quitar pelo parcial');
+  eq(t.statusFixa(fixa('energia'), '2026-12', t.getMes('2026-12'), '2026-12-16'), 'paga', 'parcial: conta quitada pelo parcial vira paga');
+  ok(!el('fixasBody').innerHTML.includes("abrirModalPgto('energia','parcial')"), 'parcial: conta paga nao mostra Pagar parcial');
+  ok(el('fixasBody').innerHTML.includes('Histórico de pagamentos (2)'), 'parcial: historico continua visivel apos quitar');
+  // Atalho metade do restante
+  t.state = estadoBase(); t.state.meses['2026-12'].fixasPago = {};
+  el('mes').value = '2026-12'; t.render();
+  t.abrirModalPgto('energia', 'parcial');
+  t.modalEscolher('atalho', 'metade');
+  eq(t.modalAtual.valores.valor, 55, 'parcial: atalho metade do restante = 55 de 110');
+  t.modalEscolher('atalho', 'total');
+  eq(t.modalAtual.valores.valor, 110, 'parcial: atalho total restante = 110');
+  t.fecharModalSistema();
+  ok(!html.includes('transfere'), 'parcial: nenhuma tela menciona transferencia entre elas (40)');
+
   // Totais conhecidos intactos depois de tudo
   t.state = estadoPrint();
   t.state.emprestimos = [{ id: 545, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-09', desc: '' }];

@@ -539,7 +539,21 @@ input.invalido,select.invalido{border-color:var(--danger);box-shadow:0 0 0 3px c
 .conta-valores{text-align:right;flex:none;min-width:118px}
 .conta-valores .previsto{font-size:16.5px;font-weight:780;letter-spacing:-.015em}
 .conta-valores .detalhe{font-size:12px;color:var(--text-muted);margin-top:2px;line-height:1.5}
-.conta-acoes{display:flex;align-items:center;gap:5px;flex:none}
+.conta-acoes{display:flex;align-items:center;gap:5px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+.pago-parcial-linha{margin-top:7px;font-size:13px;color:var(--text-main);background:var(--warning-light);
+  border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);border-radius:9px;padding:7px 10px;line-height:1.45}
+.pago-parcial-linha b{font-weight:800}
+.pago-parcial-linha .falta{color:var(--warning);font-weight:800}
+.historico-pgtos{margin-top:7px;font-size:12.5px;color:var(--text-muted)}
+.historico-pgtos summary{cursor:pointer;font-weight:680;color:var(--primary);padding:4px 0;list-style-position:outside}
+.historico-pgtos ul{margin:4px 0 2px;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.historico-pgtos li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.45}
+.historico-pgtos .desfazer-ultimo{margin-left:2px}
+.chk-row{flex-wrap:wrap}
+.chk-pagar-acoes{flex:1 1 100%;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:2px}
+.chk-pagar-acoes button{min-height:42px}
+.modal-previa .aviso-excede{color:var(--danger);font-weight:750}
+@media(max-width:700px){.conta-acoes{flex:1 1 100%;justify-content:flex-end}.conta-acoes .ok,.conta-acoes .ghost{min-height:42px}}
 .badge{letter-spacing:.01em}
 @media(max-width:700px){
   .resumo-faixa{grid-template-columns:1fr 1fr}
@@ -2607,6 +2621,22 @@ function gravarPagamentos(m, f, mes, pagamentos){
     parcial: total < previsto, restante: Math.max(0, previsto - total)
   };
 }
+// Linha sempre visível da conta parcial: pago acumulado, total e restante.
+function linhaParcialHTML(pago, previsto, restante){
+  if(!(pago > 0.005) || !(restante > 0.005)) return '';
+  return `<div class="pago-parcial-linha">Pago <b>${fmt(pago)}</b> de <b>${fmt(previsto)}</b> · <span class="falta">falta ${fmt(restante)}</span></div>`;
+}
+// Histórico expansível dos pagamentos (parciais ou não): quem, quanto, quando.
+function historicoPagamentosHTML(pagamentos, id, nome){
+  if(!pagamentos || !pagamentos.length) return '';
+  const itens = pagamentos.map((pg, idx) =>
+    `<li>${avatarHTML(pg.quem, 20)} <span><b>${escHtml(pg.quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(pg.quem))}</b> pagou <b>${fmt(pg.valor)}</b>${pg.data ? ' em ' + dataBR(pg.data) : ''}${idx === pagamentos.length - 1 && pagamentos.length > 1 ? ' (último)' : ''}</span></li>`).join('');
+  return `<details class="historico-pgtos"><summary>Histórico de pagamentos (${pagamentos.length})</summary>
+    <ul>${itens}</ul>
+    <button type="button" class="ghost sm desfazer-ultimo" onclick="desfazerPgto('${id}')"
+      aria-label="Desfazer último pagamento de ${escHtml(nome || '')}"><i class="ph ph-arrow-counter-clockwise"></i> Desfazer último pagamento</button>
+  </details>`;
+}
 // Relatório de quem pagou as contas/cartões do mês (inclui cadastro arquivado
 // com pagamento no mês, para o histórico não sumir do relatório).
 function relatorioPagos(mes){
@@ -4040,7 +4070,10 @@ function delFixa(id){
 
 
 
-function abrirModalPgto(id){
+// Pagar uma conta: total ou parcial, quantas vezes precisar no mês.
+// modo 'parcial' abre direto para digitar quanto foi pago agora;
+// modo 'total' (ou sem modo) abre com o restante preenchido.
+function abrirModalPgto(id, modo){
   const f = state.fixas.find(x => String(x.id) === String(id));
   if(!f) return;
   const mes = $('mes').value;
@@ -4049,55 +4082,78 @@ function abrirModalPgto(id){
   const jaPago = totalPagoFixa(m, id);
   const restante = restanteFixa(f, mes, m);
   const base = restante > 0 ? restante : previsto;
+  const parcial = modo === 'parcial';
+  const pagamentos = getPagamentos(m, id);
+  const pctPago = previsto > 0 ? Math.min(100, jaPago / previsto * 100) : 0;
   abrirModal({
-    titulo: `Pagar ${f.nome}`,
-    subtitulo: jaPago > 0 ? 'Pagamento parcial já registrado — este entra como complemento.' : 'Quem pagou, quanto e quando. O restante já vem preenchido.',
-    icone: 'ph-check-circle', largo: true,
-    infoHTML: `<div class="linha"><span>Previsto em ${mesPorExtenso(mes)}</span><strong>${fmt(previsto)}</strong></div>
-      <div class="linha"><span>Já pago</span><strong>${fmt(jaPago)}</strong></div>
-      <div class="linha"><span>Restante</span><strong>${fmt(restante)}</strong></div>`,
+    titulo: parcial ? `Pagar parcial — ${f.nome}` : `Pagar ${f.nome}`,
+    subtitulo: parcial
+      ? 'Pagando aos poucos? Informe quanto foi pago agora e quem pagou — o restante continua aparecendo na conta.'
+      : jaPago > 0 ? 'Já tem pagamento parcial registrado — este entra como complemento, total ou parcial.'
+      : 'Quem pagou, quanto e quando. Pode pagar tudo de uma vez ou só uma parte agora.',
+    icone: parcial ? 'ph-hand-coins' : 'ph-check-circle', largo: true,
+    infoHTML: `<div class="linha"><span>Valor da conta em ${mesPorExtenso(mes)}</span><strong>${fmt(previsto)}</strong></div>
+      <div class="linha"><span>Já pago${pagamentos.length ? ` (${pagamentos.length} pagamento(s))` : ''}</span><strong>${fmt(jaPago)}</strong></div>
+      <div class="linha"><span>Falta pagar</span><strong>${fmt(restante)}</strong></div>
+      ${jaPago > 0.005 ? `<div class="conta-progresso" style="max-width:none;margin-top:8px"><div style="width:${pctPago}%"></div></div>
+      <div class="linha" style="margin-top:6px"><span>Pago ${fmt(jaPago)} de ${fmt(previsto)}</span><strong>falta ${fmt(restante)}</strong></div>` : ''}`,
     campos: [
       { id: 'quem', label: 'Quem pagou?', tipo: 'avatar', valor: 'Casal (Dividir)',
         opcoes: [{ valor: 'Vanny', label: nomeExibido('Vanny') }, { valor: 'Tami', label: nomeExibido('Tami') },
                  { valor: 'Casal (Dividir)', label: 'Casal' }] },
-      { id: 'atalho', label: 'Quanto?', tipo: 'chips', valor: 'total',
+      { id: 'atalho', label: 'Quanto foi pago agora?', tipo: 'chips', valor: parcial ? 'outro' : 'total',
         opcoes: [
-          { valor: 'total', label: `Total · ${fmt(base)}`, icone: 'ph-check' },
-          { valor: 'metade', label: `Metade · ${fmt(base / 2)}`, icone: 'ph-divide' },
-          { valor: 'outro', label: 'Outro valor', icone: 'ph-pencil-simple' }
+          { valor: 'total', label: `Total restante · ${fmt(base)}`, icone: 'ph-check' },
+          { valor: 'metade', label: `Metade do restante · ${fmt(Math.round(base / 2 * 100) / 100)}`, icone: 'ph-divide' },
+          { valor: 'outro', label: 'Outro valor (parcial)', icone: 'ph-hand-coins' }
         ] },
-      { id: 'valor', label: 'Valor pago', tipo: 'valorGrande', valor: base,
-        obrigatorio: true, minimo: 0.01, erroMinimo: 'Informe o valor pago.' },
+      { id: 'valor', label: 'Valor pago agora', tipo: 'valorGrande', valor: parcial ? '' : base,
+        obrigatorio: true, minimo: 0.01, erroMinimo: 'Informe quanto foi pago agora (maior que zero).',
+        maximo: restante > 0.005 ? restante : undefined,
+        erroMaximo: `Esse valor passa do restante de ${fmt(restante)}. Confira — nada foi aplicado.` },
       { id: 'data', label: 'Data do pagamento', tipo: 'dataAtalhos', valor: ymd(new Date()), obrigatorio: true }
     ],
     onChange: (valores, campoId) => {
       if(campoId === 'atalho'){
         if(valores.atalho === 'total') valores.valor = base;
         else if(valores.atalho === 'metade') valores.valor = Math.round(base / 2 * 100) / 100;
+        else if(valores.atalho === 'outro' && (parseValorInput(valores.valor) === base)) valores.valor = '';
       }
       if(campoId === 'valor' && valores.atalho !== 'outro'){
         const n = parseValorInput(valores.valor);
-        if(Math.abs(n - base) > 0.005 && Math.abs(n - base / 2) > 0.005) valores.atalho = 'outro';
+        if(Math.abs(n - base) > 0.005 && Math.abs(n - Math.round(base / 2 * 100) / 100) > 0.005) valores.atalho = 'outro';
       }
     },
     previaHTML: v => {
       const valor = parseValorInput(v.valor);
-      const faltaDepois = Math.max(0, restante - valor);
       const quem = v.quem === 'Casal (Dividir)' ? 'vocês duas (meio a meio)' : 'a ' + nomeExibido(v.quem);
-      return `Confirmar: <strong>${fmt(valor)}</strong> por <strong>${escHtml(quem)}</strong> em ${dataBR(v.data)}.` +
-        (faltaDepois > 0.005 ? ` Ainda faltam <strong>${fmt(faltaDepois)}</strong> nesta conta.` : ' A conta fica <strong>quitada</strong> neste mês.');
+      if(!(valor > 0))
+        return `Informe quanto foi pago agora. Já pago: <strong>${fmt(jaPago)}</strong> de <strong>${fmt(previsto)}</strong> · falta <strong>${fmt(restante)}</strong>.`;
+      if(restante > 0.005 && valor > restante + 0.005)
+        return `<span class="aviso-excede">⚠️ ${fmt(valor)} passa do restante de ${fmt(restante)} nesta conta.</span> Diminua o valor — nada é aplicado assim.`;
+      const acumulado = jaPago + valor;
+      const faltaDepois = Math.max(0, previsto - acumulado);
+      return `Agora: <strong>${fmt(valor)}</strong> por <strong>${escHtml(quem)}</strong> em ${dataBR(v.data)}.<br>` +
+        `Já pago acumulado: <strong>${fmt(jaPago)}</strong> + <strong>${fmt(valor)}</strong> = <strong>${fmt(acumulado)}</strong> de ${fmt(previsto)}.` +
+        (faltaDepois > 0.005
+          ? `<br>Ainda vai faltar <strong>${fmt(faltaDepois)}</strong> nesta conta — ela continua como parcial, com o restante aparecendo na lista.`
+          : '<br>Com esse pagamento a conta fica <strong>quitada</strong> neste mês. ✓');
     },
-    textoConfirmar: 'Confirmar pagamento',
+    textoConfirmar: parcial ? 'Registrar pagamento parcial' : 'Confirmar pagamento',
     onConfirm: v => {
       const valor = parseValorInput(v.valor);
-      const pagamentos = getPagamentos(m, id).slice();
-      pagamentos.push({ valor, data: v.data, quem: v.quem });
-      gravarPagamentos(m, f, mes, pagamentos);
+      if(!(valor > 0)) return 'Informe quanto foi pago agora (maior que zero). Nada foi aplicado.';
+      if(restante > 0.005 && valor > restante + 0.005)
+        return `Esse valor passa do restante de ${fmt(restante)}. Confira — nada foi aplicado.`;
+      const lista = getPagamentos(m, id).slice();
+      lista.push({ valor, data: v.data, quem: v.quem });
+      gravarPagamentos(m, f, mes, lista);
       save();
       const falta = restanteFixa(f, mes, m);
+      const acumulado = totalPagoFixa(m, id);
       toast(falta > 0.005
-        ? `Pagamento parcial de ${fmt(valor)} registrado. Ainda faltam ${fmt(falta)} em "${f.nome}".`
-        : `"${f.nome}" paga: ${fmt(valor)} por ${v.quem === 'Casal (Dividir)' ? 'vocês duas' : 'a ' + v.quem}.`, 'sucesso');
+        ? `Pagamento parcial de ${fmt(valor)} registrado em "${f.nome}". Pago ${fmt(acumulado)} de ${fmt(previsto)} · ainda faltam ${fmt(falta)}.`
+        : `"${f.nome}" quitada: ${fmt(valor)} por ${v.quem === 'Casal (Dividir)' ? 'vocês duas' : 'a ' + v.quem}. Pago ${fmt(acumulado)} de ${fmt(previsto)}.`, 'sucesso');
       return true;
     }
   });
@@ -5230,7 +5286,7 @@ function renderChecklist(mes){
       <button type="button" class="chk-box ${paga ? 'marcada' : parcial ? 'parcial' : ''}"
         role="checkbox" aria-checked="${paga ? 'true' : parcial ? 'mixed' : 'false'}"
         aria-label="${paga ? 'Desmarcar' : 'Marcar como paga'}: ${escHtml(i.nome)}"
-        title="${paga ? 'Desmarcar pagamento' : parcial ? 'Pagar o restante' : 'Marcar como paga'}"
+        title="${paga ? 'Desmarcar pagamento' : parcial ? 'Pagar o restante ou mais um parcial' : 'Marcar como paga (total ou parcial)'}"
         onclick="alternarChecklist('${i.id}')">${paga ? '✓' : parcial ? '−' : ''}</button>
       <div class="chk-main">
         <div class="chk-nome"><span>${escHtml(i.nome)}</span>
@@ -5241,14 +5297,17 @@ function renderChecklist(mes){
           ${quemPagou ? `<span class="chk-quem">${quemPagou}</span>` : '<span>nada pago ainda</span>'}
         </div>
         ${i.pago > 0.005 ? `<div class="conta-progresso"><div style="width:${pctPago}%"></div></div>` : ''}
+        ${linhaParcialHTML(i.pago, i.previsto, i.restante)}
+        ${historicoPagamentosHTML(i.pagamentos, i.id, i.nome)}
       </div>
       <div class="chk-valores">
         <div class="chk-valor">${fmt(paga ? i.pago : i.restante)}</div>
         <div class="chk-detalhe">${paga ? 'pago' : parcial ? `falta de ${fmt(i.previsto)}` : 'a pagar'}</div>
-        ${i.pagamentos.length && !paga ? `<button type="button" class="icon-btn" title="Desfazer último pagamento"
-          aria-label="Desfazer último pagamento de ${escHtml(i.nome)}"
-          onclick="desfazerPgto('${i.id}')"><i class="ph ph-arrow-counter-clockwise"></i></button>` : ''}
       </div>
+      ${!paga && !i.adiada && !i.pulada ? `<div class="chk-pagar-acoes">
+        <button type="button" class="ok sm" onclick="abrirModalPgto('${i.id}','total')"><i class="ph ph-check"></i> ${parcial ? 'Pagar restante' : 'Pagar total'}</button>
+        <button type="button" class="ghost sm" onclick="abrirModalPgto('${i.id}','parcial')" title="Pagando aos poucos: informe quanto foi pago agora e quem pagou"><i class="ph ph-hand-coins"></i> Pagar parcial</button>
+      </div>` : ''}
     </div>`;
   }).join('');
 }
@@ -5318,7 +5377,7 @@ function textoChecklist(mes){
         ? ` (${i.pagamentos[0].quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(i.pagamentos[0].quem)})` : '';
       linhas.push(`✅ ${i.nome} — ${fmt(i.pago)}${quem}`);
     } else if(i.pago > 0.005){
-      linhas.push(`⏳ ${i.nome} — falta ${fmt(i.restante)} de ${fmt(i.previsto)} · vence ${dataBR(i.venc)}`);
+      linhas.push(`🟡 ${i.nome} — parcial · pago ${fmt(i.pago)} de ${fmt(i.previsto)} · falta ${fmt(i.restante)} · vence ${dataBR(i.venc)}${i.status === 'vencida' ? ' (vencida)' : ''}`);
     } else {
       linhas.push(`${i.status === 'vencida' ? '🔴' : '⏳'} ${i.nome} — ${fmt(i.restante)} · vence ${dataBR(i.venc)}${i.status === 'vencida' ? ' (vencida)' : ''}`);
     }
@@ -5498,9 +5557,9 @@ async function desenharImagemChecklist(mes){
       ? ` por ${i.pagamentos[0].quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(i.pagamentos[0].quem)}` : '';
     const sub = paga
       ? `paga${quem}${i.pagamentos.length === 1 && i.pagamentos[0].data ? ' em ' + dataBR(i.pagamentos[0].data) : ''}`
-      : parcial ? `parcial · falta ${fmt(i.restante)} de ${fmt(i.previsto)} · vence ${dataBR(i.venc)}`
+      : parcial ? `parcial · pago ${fmt(i.pago)} de ${fmt(i.previsto)} · falta ${fmt(i.restante)}`
       : `${i.status === 'vencida' ? `vencida há ${i.diasAtraso} dia(s)` : 'pendente'} · vence ${dataBR(i.venc)}`;
-    ctx.fillText(truncar(sub, 480), PAD + 100, ly + 64);
+    ctx.fillText(truncar(sub, 640), PAD + 100, ly + 64);
     ctx.textAlign = 'right'; ctx.font = fonte(750, 31); ctx.fillStyle = TEXTO;
     ctx.fillText(fmt(paga ? i.pago : i.restante), W - PAD - 150, ly + 48);
     ctx.font = fonte(700, 23); ctx.fillStyle = cor;
@@ -6173,7 +6232,7 @@ function textoRelatorioWhatsApp(mes) {
   if(pagasChk.length > LIMITE_CHK) partes.push(`✅ … e mais ${pagasChk.length - LIMITE_CHK} paga(s)`);
   pendentesChk.slice(0, LIMITE_CHK).forEach(i => {
     partes.push(i.pago > 0.005
-      ? `⏳ ${i.nome} — falta ${fmt(i.restante)} de ${fmt(i.previsto)} · vence ${dataBR(i.venc)}`
+      ? `🟡 ${i.nome} — parcial · pago ${fmt(i.pago)} de ${fmt(i.previsto)} · falta ${fmt(i.restante)} · vence ${dataBR(i.venc)}${i.status === 'vencida' ? ' (vencida)' : ''}`
       : `${i.status === 'vencida' ? '🔴' : '⏳'} ${i.nome} — ${fmt(i.restante)} · vence ${dataBR(i.venc)}${i.status === 'vencida' ? ' (vencida)' : ''}`);
   });
   if(pendentesChk.length > LIMITE_CHK) partes.push(`⏳ … e mais ${pendentesChk.length - LIMITE_CHK} pendente(s)`);
@@ -6423,9 +6482,9 @@ async function desenharImagemRelatorio(mes){
     ctx.fillStyle = MUTED; ctx.font = fonte(500, 24);
     const sub = paga
       ? `paga${i.pagamentos.length === 1 && i.pagamentos[0].data ? ' em ' + dataBR(i.pagamentos[0].data) : ''}`
-      : parcial ? `parcial · falta ${fmt(i.restante)} · vence ${dataBR(i.venc)}`
+      : parcial ? `parcial · pago ${fmt(i.pago)} de ${fmt(i.previsto)} · falta ${fmt(i.restante)}`
       : `${i.status === 'vencida' ? 'vencida' : 'pendente'} · vence ${dataBR(i.venc)}`;
-    ctx.fillText(truncar(sub, 500), PAD + 100, ly + 58);
+    ctx.fillText(truncar(sub, 640), PAD + 100, ly + 58);
     ctx.textAlign = 'right'; ctx.font = fonte(750, 31); ctx.fillStyle = TEXTO;
     ctx.fillText(fmt(paga ? i.pago : i.restante), W - PAD - 150, ly + 42);
     ctx.font = fonte(700, 23); ctx.fillStyle = cor;
@@ -6497,7 +6556,8 @@ function gerarRelatorio() {
     const pago = totalPagoFixa(m, f.id);
     const restante = Math.max(0, previsto - pago);
     const vencida = restante > 0.005 && new Date(venc + 'T12:00:00') < hojeZerado;
-    const status = restante <= 0.005 ? ['pago', 'Pago']
+    const status = restante <= 0.005 && pago > 0.005 ? ['pago', 'Pago']
+      : vencida && pago > 0.005 ? ['parcial', 'Vencido · parcial']
       : vencida ? ['vencido', 'Vencido']
       : pago > 0.005 ? ['parcial', 'Parcial'] : ['pendente', 'Pendente'];
     if(f.tipo === 'Cartão'){ totalCartoes += previsto; pagoCartoes += pago; }
@@ -7121,7 +7181,7 @@ function dashboardResumo(mes, hojeISO){
   const hoje = hojeISO || ymd(new Date());
   const proximos = fixasDoMes(mes, m)
     .map(f => ({ id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', vencimento: vencimentoFixa(f, mes, m),
-      restante: restanteFixa(f, mes, m), previsto: getValorFixa(f, m, mes) }))
+      restante: restanteFixa(f, mes, m), previsto: getValorFixa(f, m, mes), pago: totalPagoFixa(m, f.id) }))
     .filter(x => x.restante > 0.005)
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
     .map(x => ({ ...x, vencido: x.vencimento < hoje,
@@ -7274,9 +7334,10 @@ function renderDashboard(mes){
     <div class="timeline-item ${x.vencido ? 'vencido' : ''}">
       <div class="timeline-data"><b>${x.vencimento.slice(8, 10)}</b><span>${MESES_NOME[Number(x.vencimento.slice(5, 7)) - 1].slice(0, 3)}</span></div>
       <div class="timeline-info"><b title="${escHtml(x.nome)}">${escHtml(x.nome)}</b>
-        <span>${x.vencido ? `vencido há ${Math.abs(x.dias)} dia(s)` : x.dias === 0 ? 'vence hoje' : x.dias === 1 ? 'vence amanhã' : `vence em ${x.dias} dias`} · ${escHtml(x.tipo)}</span></div>
+        <span>${x.vencido ? `vencido há ${Math.abs(x.dias)} dia(s)` : x.dias === 0 ? 'vence hoje' : x.dias === 1 ? 'vence amanhã' : `vence em ${x.dias} dias`} · ${escHtml(x.tipo)}${x.pago > 0.005 ? ` · parcial: pago ${fmt(x.pago)} de ${fmt(x.previsto)} · falta ${fmt(x.restante)}` : ''}</span></div>
       <span class="timeline-valor">${fmt(x.restante)}</span>
-      <button class="ok sm" onclick="abrirModalPgto('${x.id}')">Pagar</button>
+      <button class="ok sm" onclick="abrirModalPgto('${x.id}','total')">${x.pago > 0.005 ? 'Pagar restante' : 'Pagar total'}</button>
+      <button class="ghost sm" onclick="abrirModalPgto('${x.id}','parcial')">Pagar parcial</button>
     </div>`).join('')
     : '<p class="empty">Nada pendente: todas as contas do mês estão pagas.</p>';
   const maior = Math.max(1, d.gastoCasa, d.gastoVanny, d.gastoTami);
@@ -7393,7 +7454,8 @@ function renderLancamentos(mesParam){
     <div class="pago-card"><span class="lbl">Dívidas em aberto</span><span class="val ${dividasAbertas > 0 ? 'neg' : ''}">${fmt(dividasAbertas)}</span></div>`;
   $('lancBody').innerHTML = lista.map(i => {
     const acaoPrincipal = i.origem === 'fixa'
-      ? (i.restante > 0.005 ? `<button class="ok sm" onclick="abrirModalPgto('${i.id}')"><i class="ph ph-check"></i> ${i.pago > 0 ? 'Pagar restante' : 'Pagar'}</button>` : '')
+      ? (i.restante > 0.005 ? `<button class="ok sm" onclick="abrirModalPgto('${i.id}','total')"><i class="ph ph-check"></i> ${i.pago > 0 ? 'Pagar restante' : 'Pagar total'}</button>
+          <button class="ghost sm" onclick="abrirModalPgto('${i.id}','parcial')"><i class="ph ph-hand-coins"></i> Pagar parcial</button>` : '')
       : i.origem === 'extra'
         ? `<button class="ghost sm" onclick="toggleExtraRecebido('${i.id}')">${i.status === 'pago' ? 'Marcar pendente' : 'Marcar recebido'}</button>`
         : i.origem === 'divida'
@@ -7401,7 +7463,7 @@ function renderLancamentos(mesParam){
           : `<button class="ghost sm" onclick="toggleStatusLancamento('${i.origem}','${i.id}')">${i.status === 'pago' ? 'Marcar pendente' : 'Marcar pago'}</button>`;
     return `<tr>
       <td>${i.data ? i.data.split('-').reverse().join('/') : '-'}</td>
-      <td><strong>${escHtml(i.desc)}</strong>${i.detalhe ? `<span class="sub">${escHtml(i.detalhe)}</span>` : ''}${i.origem === 'fixa' && i.pago > 0 ? `<span class="sub">já pago ${fmt(i.pago)} · falta ${fmt(i.restante)}</span>` : ''}</td>
+      <td><strong>${escHtml(i.desc)}</strong>${i.detalhe ? `<span class="sub">${escHtml(i.detalhe)}</span>` : ''}${i.origem === 'fixa' && i.pago > 0 && i.restante > 0.005 ? `<span class="sub">parcial · pago ${fmt(i.pago)} de ${fmt(i.valor)} · falta ${fmt(i.restante)}</span>` : ''}</td>
       <td><span class="badge ${i.tipo === 'receita' ? 'tipo-receita' : i.tipo === 'divida' ? 'tipo-divida' : i.tipo === 'cartao' ? 'tipo-cartao' : i.tipo === 'conta' ? 'tipo-conta' : 'cat'}">${escHtml(i.tipoLabel)}</span></td>
       <td>${pessoaComAvatar(i.responsavel, 24)}</td>
       <td>${escHtml(i.categoria)}</td>
@@ -7674,6 +7736,8 @@ function renderFixas(mes){
           ${ehCartao && f.limite ? `<span>Limite <b>${fmt(f.limite)}</b></span>` : ''}
         </div>
         ${pagoTotal > 0 ? `<div class="conta-progresso"><div style="width:${pctPago}%"></div></div>` : ''}
+        ${linhaParcialHTML(pagoTotal, previsto, restante)}
+        ${historicoPagamentosHTML(pagamentos, f.id, f.nome)}
       </div>
       <div class="conta-valores">
         <div class="previsto">${fmt(previsto)}</div>
@@ -7681,7 +7745,8 @@ function renderFixas(mes){
       </div>
       <div class="conta-acoes">
         ${restante > 0.005 && !m.adiadas[f.id] && !m.puladas[f.id]
-          ? `<button class="ok sm" onclick="abrirModalPgto('${f.id}')"><i class="ph ph-check"></i> ${pagoTotal > 0 ? 'Pagar restante' : 'Pagar'}</button>` : ''}
+          ? `<button class="ok sm" onclick="abrirModalPgto('${f.id}','total')"><i class="ph ph-check"></i> ${pagoTotal > 0 ? 'Pagar restante' : 'Pagar total'}</button>
+             <button class="ghost sm" onclick="abrirModalPgto('${f.id}','parcial')" title="Pagando aos poucos: informe quanto foi pago agora e quem pagou"><i class="ph ph-hand-coins"></i> Pagar parcial</button>` : ''}
         <button class="icon-btn" title="Editar conta (valor, vencimento, frequência)" aria-label="Editar ${escHtml(f.nome)}"
           onclick="abrirModalEditarFixa('${f.id}')"><i class="ph ph-pencil-simple"></i></button>
         ${pagamentos.length ? `<button class="icon-btn" title="Desfazer último pagamento" aria-label="Desfazer pagamento de ${escHtml(f.nome)}"
