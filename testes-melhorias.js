@@ -2775,6 +2775,67 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (52)');
 
 
+
+  console.log('\n[53] Sendas = Assaí Atacadista (alias da razão social)');
+  const formasSendas = [
+    'SENDAS DISTRIBUIDORA',
+    'SENDAS',
+    'SENDAS DISTRIBUIDORA PETROLINA BR',
+    'SENDAS DISTRIBUIDORA S.A. - LOJA 01 PETROLINA PE',
+    'EBN*SENDAS DISTRIBUIDORA',
+    'MP *SENDAS DISTRIBUIDORA PETROLINA',
+    'PG *SENDAS LOJA 2496 PETROLINA BR Físico - 9623 -',
+    'Sendas Distribuidora - Virtual - 5697 -'
+  ];
+  formasSendas.forEach(desc => {
+    eq(t.categorizarGasto(desc), 'Alimentação (feira do mês)',
+       'sendas: feira do mes em "' + desc + '"');
+    eq(t.limparDescricaoFatura(desc).nome, 'Assaí Atacadista (Sendas)',
+       'sendas: exibido como Assai (Sendas) em "' + desc + '"');
+    eq(t.limparDescricaoFatura(desc).original, desc,
+       'sendas: descricao original preservada em "' + desc + '"');
+    eq(t.chaveEstabelecimento(desc), 'assai atacadista',
+       'sendas: mesma chave do Assai em "' + desc + '"');
+    eq(t.confiancaCategoriaItem({ desc, valor: 10 }), 'exata',
+       'sendas: classificacao exata em "' + desc + '"');
+  });
+  eq(t.chaveEstabelecimento('SENDAS DISTRIBUIDORA'), t.chaveEstabelecimento('ASSAI ATACADISTA PETROLINA'),
+     'sendas: chave identica a do Assai');
+  // Categoria manual dela prevalece sobre o alias automático.
+  eq(t.categoriaEfetivaItem({ desc: 'SENDAS DISTRIBUIDORA PETROLINA', valor: 10, categoria: 'Lazer', categoriaManual: true }),
+     'Lazer', 'sendas: categoria manual nao e apagada pelo alias');
+  eq(t.categoriaEfetivaItem({ desc: 'SENDAS DISTRIBUIDORA PETROLINA', valor: 10, categoria: 'Outros' }),
+     'Alimentação (feira do mês)', 'sendas: Outros antigo reclassifica retroativo');
+  // Retroativo em todos os cartões, somando com o Assaí no mesmo estabelecimento.
+  const estado53 = estadoPrintCartao();
+  estado53.cfg = { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} };
+  estado53.fixas = [
+    { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 300, dia: 8, startMonth: '2026-11', limite: 3000 },
+    { id: 'afinz', nome: 'Fatura Afinz', tipo: 'Cartão', valor: 300, dia: 11, startMonth: '2026-11', limite: 1500 }
+  ];
+  estado53.meses['2026-12'].pessoais = [];
+  estado53.meses['2026-12'].faturas = {
+    neon: { total: 300, itens: [
+      { data: '2026-12-02', desc: 'SENDAS DISTRIBUIDORA PETROLINA BR', valor: 300, categoria: 'Outros' }
+    ] },
+    afinz: { total: 300, itens: [
+      { data: '2026-12-03', desc: 'ASSAI ATACADISTA PETROLINA', valor: 200 },
+      { data: '2026-12-04', desc: 'EBN*SENDAS DISTRIBUIDORA - LOJA 01', valor: 100 }
+    ] }
+  };
+  t.state = estado53; el('mes').value = '2026-12'; t.render();
+  const an53 = t.analiseCartoes('2026-12');
+  perto(an53.porCategoria['Alimentação (feira do mês)'], 600,
+     'sendas: feira soma Sendas + Assai de todos os cartoes');
+  ok(!an53.porCategoria['Outros'], 'sendas: nada sobra em Outros');
+  const estab53 = an53.relatorio.maioresEstabelecimentos[0];
+  ok(estab53 && estab53.nome.includes('Assaí Atacadista') && estab53.qtd === 3 &&
+     Math.abs(estab53.total - 600) < 0.01 && estab53.cartoes.length === 2,
+     'sendas: um so estabelecimento Assai, 3 compras, 2 cartoes');
+  ok(an53.recorrentes.some(r => r.nome.includes('Assaí Atacadista') && r.qtd === 3),
+     'sendas: recorrentes agrupam Sendas com Assai');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (53)');
+
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error('ERRO NOS TESTES ASSÍNCRONOS', e); process.exit(1); });
