@@ -23,9 +23,9 @@ function criarAmbiente() {
       this.id = id || ''; this.value = ''; this.innerHTML = ''; this.textContent = '';
       this.style = {}; this.options = []; this.files = []; this.checked = false;
       this.dataset = {}; this.className = '';
-      this.classList = { add() {}, remove() {}, contains: () => false };
+      this.classList = { add() {}, remove() {}, contains: () => false, toggle() {} };
     }
-    addEventListener() {} focus() {} click() {} remove() {}
+    addEventListener() {} focus() {} click() {} remove() {} setAttribute() {} querySelectorAll() { return []; }
   }
   const storage = {};
   const sandbox = {
@@ -74,7 +74,18 @@ function criarAmbiente() {
       get relatorioModoEscolhido(){ return relatorioModoEscolhido; }, set relatorioModoEscolhido(v){ relatorioModoEscolhido = v; },
       get relatorioFiltroPagador(){ return relatorioFiltroPagador; }, set relatorioFiltroPagador(v){ relatorioFiltroPagador = v; },
       get faturaPreview(){ return faturaPreview; },
-      get faturaPendenteSenha(){ return faturaPendenteSenha; }
+      get faturaPendenteSenha(){ return faturaPendenteSenha; },
+      abrirModal, confirmarModalAtual, fecharModalSistema, modalCampo, modalEscolher, toast,
+      get modalAtual(){ return modalAtual; }, get toastsAtivos(){ return toastsAtivos; },
+      parseValorInput, formatarValorInput, abrirModalEditarFixa, abrirModalNovaFixa, abrirModalLancamento,
+      delFixa, filtrarFixas, statusFixa, get filtroFixas(){ return filtroFixas; }, set filtroFixas(v){ filtroFixas = v; },
+      fluxoUltimosMeses, svgFluxoMensal, duplicarLancamento, editLancamento, excluirLancamento,
+      abrirModalMeta, registrarMovimentoMeta, arquivarMeta, ritmoMeta, resumoMetas, delMeta, aportarMeta,
+      cfgAtual, aplicarConfiguracoes, setTema, setCorPrincipal, salvarPerfil,
+      adicionarCategoriaPersonalizada, removerCategoriaPersonalizada, categoriasGasto, categoriasReceita,
+      setAlertaVencimentoDias, setProvisaoAnual, editarCartaoConfig, renderConfig, renderMetas, renderFixas,
+      avatarHTML, definirAvatar, removerAvatar, fotoAvatar, validarAvatarDataURL, avataresAtual,
+      devolverEmprestimo, abrirModalEmprestimo, pagarParcelaTerceiro, getValorFixa
     };`;
   vm.runInContext(script + hooks, sandbox, { filename: 'index-script.js' });
   return sandbox;
@@ -174,19 +185,24 @@ console.log('\n[5] Pagamento parcial + restante + desfazer só o último');
 t.state = estadoBase(); t.state.meses['2026-12'].fixasPago = {};
 el('mes').value = '2026-12'; t.render();
 t.abrirModalPgto('energia');
-eq(Number(el('modal-valor').value), 110, 'modal abre com o valor previsto (110 customizado)');
-el('modal-valor').value = '40'; el('modal-quem').value = 'Vanny'; el('modal-data').value = '2026-12-10';
+eq(t.modalAtual.valores.valor, 110, 'modal de pagar abre com o restante/previsao (110 customizado)');
+ok(el('modal-root').innerHTML.includes('Quem pagou?') && el('modal-root').innerHTML.includes('avatar-chip'),
+   'pagar usa chips de avatar, sem caixa do navegador');
+t.modalEscolher('quem', 'Vanny');
+t.modalCampo('valor', '40,00', true); t.modalCampo('data', '2026-12-10');
 t.confirmarPagamento();
 eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 40, 'primeiro parcial registrado (40)');
 ok(el('fixasBody').innerHTML.includes('Pagar restante'), 'botão vira "Pagar restante" no parcial');
 t.abrirModalPgto('energia');
-eq(Number(el('modal-valor').value), 70, 'modal reabre com o restante (70)');
-el('modal-valor').value = '70'; el('modal-quem').value = 'Tami'; el('modal-data').value = '2026-12-11';
+eq(t.modalAtual.valores.valor, 70, 'modal reabre com o restante (70)');
+t.modalEscolher('quem', 'Tami');
+t.modalCampo('valor', '70,00', true); t.modalCampo('data', '2026-12-11');
 t.confirmarPagamento();
 eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 110, 'parcial + restante quita (110)');
 eq(t.restanteFixa(fixa('energia'), '2026-12'), 0, 'restante zerado');
-sb.confirm = () => true;
 t.desfazerPgto('energia');
+ok(!!t.modalAtual, 'desfazer pede confirmacao em modal proprio');
+t.confirmarModalAtual();
 eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 40, 'desfazer remove só o último pagamento (volta a 40)');
 
 console.log('\n[6] Vencido + ordenação');
@@ -218,9 +234,11 @@ el('fxFrequencia').value = 'parcelada'; el('fxParcelas').value = '3';
 t.addFixa();
 const novaParc = t.state.fixas.find(f => f.nome === 'TV parcelada');
 eq(novaParc && novaParc.endMonth, '2027-02', 'addFixa parcelada calcula mês final (2027-02)');
-const respostas = ['anual', '2026-12'];
-sb.prompt = () => respostas.shift();
 t.editFixaFrequencia('energia');
+ok(!!t.modalAtual && el('modal-root').innerHTML.includes('Frequência'), 'editar frequencia abre o modal completo da conta');
+t.modalEscolher('frequencia', 'anual');
+t.modalCampo('mesReferencia', '2026-12');
+t.confirmarModalAtual();
 eq(fixa('energia').frequencia, 'anual', 'editar frequência reclassifica para anual');
 eq(t.fixaAtivaNoMes(fixa('energia'), '2027-01'), false, 'reclassificada anual não aparece em jan/2027');
 eq(t.fixaAtivaNoMes(fixa('energia'), '2027-12'), true, 'reclassificada anual aparece em dez/2027');
@@ -242,13 +260,16 @@ t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
 const backup = t.exportarBackup();
 ok(typeof backup === 'string' && JSON.parse(backup).fixas.length === 5, 'exportar gera JSON com as 5 contas');
 t.state.fixas[0].nome = 'ALTERADO';
-sb.confirm = () => true; sb.alert = () => {};
-eq(t.importarBackupJSON(backup), true, 'importar backup válido retorna true');
-eq(t.state.fixas[0].nome, 'Energia', 'round-trip restaura os dados');
+eq(t.importarBackupJSON(backup), true, 'importar backup válido abre confirmacao em modal');
+eq(t.state.fixas[0].nome, 'ALTERADO', 'nada aplicado antes de confirmar no modal');
+t.confirmarModalAtual();
+eq(t.state.fixas[0].nome, 'Energia', 'round-trip restaura os dados apos confirmar');
 eq(t.importarBackupJSON('{quebrado'), false, 'importar JSON inválido é recusado');
 eq(t.importarBackupJSON('{"foo":1}'), false, 'importar JSON sem contas/meses é recusado');
-sb.confirm = () => false;
-eq(t.importarBackupJSON(backup), false, 'importar sem confirmar não substitui nada');
+t.state.fixas[0].nome = 'ALTERADO2';
+eq(t.importarBackupJSON(backup), true, 'importar de novo abre o modal');
+t.fecharModalSistema();
+eq(t.state.fixas[0].nome, 'ALTERADO2', 'cancelar o modal nao substitui nada');
 
 console.log('\n[10] PDF e WhatsApp com pago por pessoa');
 t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
@@ -309,12 +330,14 @@ ok(el('relCardVanny').innerHTML.includes('Falta líquida (incluindo devolver o e
 ok(el('relCardTami').innerHTML.includes('Falta líquida (já abatendo o empréstimo)'), 'card de quem emprestou mostra falta líquida abatida');
 ok(el('emprestimosBody').innerHTML.includes('Tami → Vanny'), 'empréstimo aparece na lista do Relatório');
 // devolução parcial e quitação
-sb.prompt = () => '200';
 t.devolverEmprestimo(1);
+t.modalCampo('valor', '200,00', true);
+t.confirmarModalAtual();
 perto(t.emprestimoAberto(t.state.emprestimos[0]), 300, 'devolução parcial de 200 deixa 300 em aberto');
 perto(t.relatorioCasal('2026-12').acertoLiquido, 293.05, 'acerto final recalcula com 300 em aberto');
-sb.prompt = () => '300';
 t.devolverEmprestimo(1);
+t.modalCampo('valor', '300,00', true);
+t.confirmarModalAtual();
 eq(t.emprestimoAberto(t.state.emprestimos[0]), 0, 'devolução total quita o empréstimo');
 perto(t.relatorioCasal('2026-12').acertoLiquido, 593.05, 'empréstimo quitado NÃO abate mais');
 perto(t.relatorioCasal('2026-12').faltaLiquidaVanny, t.relatorioCasal('2026-12').faltaVanny, 'quitado: falta líquida da Vanny volta a ser a falta das contas');
@@ -465,13 +488,14 @@ eq(parsedNovo.emprestimos.length, 1, 'backup inclui empréstimos');
 eq(parsedNovo.terceiros.length, 1, 'backup inclui cartão de terceiros');
 eq(parsedNovo.meses['2026-12'].faturas.fatura.itens.length, 6, 'backup inclui itens da fatura importada');
 t.state.emprestimos = []; t.state.terceiros = [];
-sb.confirm = () => true; sb.alert = () => {};
-eq(t.importarBackupJSON(backupNovo), true, 'importar backup novo funciona');
+eq(t.importarBackupJSON(backupNovo), true, 'importar backup novo abre confirmacao');
+t.confirmarModalAtual();
 eq(t.state.emprestimos.length, 1, 'round-trip restaura empréstimos');
 eq(t.state.terceiros[0].parcelas.length, 3, 'round-trip restaura parcelas de terceiros');
 // backup antigo sem campos novos continua abrindo
 const backupAntigo = JSON.stringify(estadoBase());
-eq(t.importarBackupJSON(backupAntigo), true, 'backup antigo (sem campos novos) importa');
+eq(t.importarBackupJSON(backupAntigo), true, 'backup antigo (sem campos novos) abre confirmacao');
+t.confirmarModalAtual();
 ok(Array.isArray(t.state.emprestimos) && Array.isArray(t.state.terceiros), 'campos novos são criados vazios no backup antigo');
 
 console.log('\n[18] PDF e WhatsApp novos');
@@ -657,7 +681,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(dash.saldoPrevisto, 7968.07 - 9629.93, 'saldo previsto = receitas - contas');
   perto(dash.acertoLiquido, 1138.05, 'acerto final com empréstimo de 545 = 1.138,05');
   ok(Math.abs(dash.pctPago - 47.67) < 0.1, 'progresso de pagamento ~48%', 'pct=' + dash.pctPago);
-  ok(el('dashKpis').innerHTML.includes('Saldo previsto'), 'KPIs renderizados no dashboard');
+  ok(el('dashHero').innerHTML.includes('Saldo previsto do mês') && el('dashKpis').innerHTML.includes('Falta pagar'), 'hero + KPIs renderizados no dashboard');
   const rc545 = t.relatorioCasal('2026-12');
   perto(rc545.faltaLiquidaVanny, 1381.82, 'Vanny emprestou 545: falta líquida dela = 1.926,82 - 545 = 1.381,82');
   perto(rc545.faltaLiquidaTami, 3657.91, 'Vanny emprestou 545: falta líquida da Tami = 3.112,91 + 545 = 3.657,91');
@@ -703,6 +727,265 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(t.modoRelatorio(t.relatorioCasal('2026-12')), 'contas', 'sem empréstimo em aberto, padrão é Só contas');
   eq(el('relBtnDevolucao').style.display, 'none', 'sem empréstimo em aberto, botão de devolução some');
   ok(html.includes('tabular-nums') && html.includes('segmented'), 'design refinado: números tabulares e controle segmentado');
+
+
+  console.log('\n[25] Zero caixas nativas + sistema de modais/toasts');
+  ok(!/\b(prompt|confirm|alert)\s*\(/.test(html), 'grep: nenhum prompt/confirm/alert nativo no index.html');
+  ok(html.includes('id="modal-root"') && html.includes('id="toast-root"'), 'modal proprio e toasts existem no HTML');
+  eq(t.parseValorInput('1.234,56'), 1234.56, 'mascara pt-BR: 1.234,56');
+  eq(t.parseValorInput('1234.56'), 1234.56, 'valor simples 1234.56');
+  eq(t.formatarValorInput(1234.5), '1.234,50', 'formatar valor pt-BR');
+  // cancelar nao aplica
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  t.abrirModalEditarFixa('energia');
+  t.modalCampo('nome', 'NAO APLICAR', true);
+  t.modalCampo('valor', '999,00', true);
+  t.fecharModalSistema();
+  eq(fixa('energia').nome, 'Energia', 'cancelar modal de editar nao muda o nome');
+  eq(t.getValorFixa(fixa('energia'), t.getMes('2026-12'), '2026-12'), 110, 'cancelar modal nao muda o valor');
+  // validacao inline
+  t.abrirModalPgto('energia');
+  t.modalCampo('valor', '', true);
+  eq(t.confirmarModalAtual(), false, 'pagar sem valor nao confirma');
+  ok(!!t.modalAtual && !!t.modalAtual.erros.valor, 'erro inline no campo valor, sem caixa do navegador');
+  ok(el('modal-root').innerHTML.includes('campo-erro'), 'erro inline renderizado no modal');
+  t.fecharModalSistema();
+  eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 0, 'validacao barrou o pagamento invalido');
+
+  console.log('\n[26] Editar conta completa: valor+data+frequencia+escopo');
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  t.abrirModalEditarFixa('energia');
+  ok(el('modal-root').innerHTML.includes('valor-grande'), 'editar conta tem valor em destaque');
+  ok(el('modal-root').innerHTML.includes('Só neste mês') && el('modal-root').innerHTML.includes('Daqui pra frente')
+     && el('modal-root').innerHTML.includes('Cadastro todo'), 'escopo de aplicacao em radio claro');
+  t.modalCampo('valor', '130,00', true);
+  t.modalEscolher('aplicarValor', 'mes');
+  t.modalEscolher('vencimento', '2026-12-15');
+  t.confirmarModalAtual();
+  eq(t.getValorFixa(fixa('energia'), t.getMes('2026-12'), '2026-12'), 130, 'escopo so neste mes: dez = 130');
+  eq(fixa('energia').valor, 100, 'escopo so neste mes: padrao continua 100');
+  eq(t.getMes('2026-12').vencimentos.energia, '2026-12-15', 'vencimento editado no calendario');
+  // daqui pra frente
+  t.abrirModalEditarFixa('energia');
+  t.modalCampo('valor', '140,00', true);
+  t.modalEscolher('aplicarValor', 'frente');
+  t.confirmarModalAtual();
+  eq(t.getValorFixa(fixa('energia'), t.getMes('2026-12'), '2026-12'), 140, 'daqui pra frente: dez = 140');
+  eq(t.getValorFixa(fixa('energia'), t.getMes('2027-03'), '2027-03'), 140, 'daqui pra frente: mar/2027 = 140');
+  eq(t.getValorFixa(fixa('energia'), t.getMes('2026-11'), '2026-11'), 100, 'daqui pra frente: nov/2026 continua 100');
+  // cadastro todo
+  t.abrirModalEditarFixa('energia');
+  t.modalCampo('valor', '150,00', true);
+  t.modalEscolher('aplicarValor', 'cadastro');
+  t.confirmarModalAtual();
+  eq(fixa('energia').valor, 150, 'cadastro todo: padrao = 150');
+  eq(t.getValorFixa(fixa('energia'), t.getMes('2026-11'), '2026-11'), 150, 'cadastro todo: mes passado tambem = 150');
+  // excluir com escopo em modal radio
+  t.delFixa('energia');
+  ok(el('modal-root').innerHTML.includes('radio-card'), 'excluir usa radio de escopo no modal');
+  t.modalEscolher('escopo', 'mes');
+  t.confirmarModalAtual();
+  ok(!t.fixasDoMes('2026-12').some(f => f.id === 'energia'), 'excluir so este mes pelo modal funciona');
+  ok(t.fixasDoMes('2027-01').some(f => f.id === 'energia'), 'excluir so este mes nao apaga os outros');
+
+  console.log('\n[27] Pagar premium: atalhos total/metade e previa');
+  t.state = estadoBase(); t.state.meses['2026-12'].fixasPago = {};
+  el('mes').value = '2026-12'; t.render();
+  t.abrirModalPgto('energia');
+  ok(el('modal-root').innerHTML.includes('Metade'), 'pagar tem atalho Metade');
+  ok(el('modal-root').innerHTML.includes('modal-previa'), 'pagar tem previa do impacto');
+  t.modalEscolher('atalho', 'metade');
+  eq(t.modalAtual.valores.valor, 55, 'atalho metade preenche 55 (de 110)');
+  t.modalEscolher('quem', 'Tami');
+  t.confirmarModalAtual();
+  eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 55, 'pagamento da metade registrado');
+  ok(t.toastsAtivos.some(x => x.mensagem.includes('parcial')), 'toast de sucesso do pagamento parcial');
+
+  console.log('\n[28] Novo lancamento premium');
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  t.abrirModalLancamento();
+  const htmlModal = el('modal-root').innerHTML;
+  ok(htmlModal.includes('valor-grande') && htmlModal.includes('chips-grade') && htmlModal.includes('avatar-chip'),
+     'novo lancamento: valor grande + chips de categoria + avatar');
+  ok(htmlModal.includes('Hoje') && htmlModal.includes('Pix'), 'atalhos de data e forma de pagamento em chips');
+  t.modalCampo('valor', '200,00', true);
+  t.modalCampo('desc', 'Mercado da semana', true);
+  t.modalEscolher('responsavel', 'Casal');
+  t.modalEscolher('categoria', 'Mercado');
+  ok(el('modal-previa').innerHTML.includes('100'), 'previa mostra meio a meio (100 para cada uma)');
+  t.confirmarModalAtual();
+  ok(t.state.meses['2026-12'].outros.some(i => i.desc === 'Mercado da semana' && i.valor === 200 && i.cat === 'Mercado'),
+     'gasto do casal lancado pelo modal premium');
+  // parcelado visual
+  t.abrirModalLancamento();
+  t.modalCampo('valor', '300,00', true);
+  t.modalCampo('desc', 'Tenis', true);
+  t.modalEscolher('responsavel', 'Vanny');
+  t.modalEscolher('parcelas', '3');
+  t.confirmarModalAtual();
+  eq(t.state.meses['2026-12'].pessoais.filter(i => i.desc.startsWith('Tenis')).length, 1, 'parcelado: 1a parcela neste mes');
+  eq(t.state.meses['2027-01'].pessoais.filter(i => i.desc.startsWith('Tenis')).length, 1, 'parcelado: 2a parcela no mes seguinte');
+  perto(t.state.meses['2027-02'].pessoais.find(i => i.desc.startsWith('Tenis')).valor, 100, 'parcelado: 100 por mes');
+
+  console.log('\n[29] Contas e Cartoes: busca, filtros e agrupamento');
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  const mDez = t.getMes('2026-12');
+  eq(t.filtrarFixas(t.fixasDoMes('2026-12'), '2026-12', mDez, { busca: 'energia', status: 'todas', tipo: 'todas', ordem: 'vencimento' }).length, 1,
+     'busca encontra so a Energia');
+  eq(t.filtrarFixas(t.fixasDoMes('2026-12'), '2026-12', mDez, { busca: '', status: 'pagas', tipo: 'todas', ordem: 'vencimento' }).length, 1,
+     'filtro Pagas: so a fatura paga');
+  eq(t.filtrarFixas(t.fixasDoMes('2026-12'), '2026-12', mDez, { busca: '', status: 'todas', tipo: 'Cartão', ordem: 'vencimento' }).length, 1,
+     'filtro Cartoes: so a fatura');
+  ok(el('fixasBody').innerHTML.includes('conta-row') && el('fixasBody').innerHTML.includes('icon-btn'),
+     'lista moderna com botoes de icone');
+  ok(!el('fixasBody').innerHTML.includes('>Desfazer</button>'), 'sem botaozao Desfazer vermelho');
+  ok(el('resFixProgresso').textContent.includes('%'), 'resumo com progresso no topo');
+
+  console.log('\n[30] Dashboard moderno: hero, fluxo SVG, timeline');
+  t.state = estadoPrint();
+  t.state.emprestimos = [{ id: 51, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-10', desc: '' }];
+  el('mes').value = '2026-12'; t.render();
+  ok(el('dashHero').innerHTML.includes('Saldo previsto do mês'), 'hero com saldo previsto');
+  ok(el('dashHero').innerHTML.includes(t.fmt(1381.82)) && el('dashHero').innerHTML.includes(t.fmt(3657.91)),
+     'hero mostra falta liquida de cada uma (1.381,82 / 3.657,91)');
+  ok(el('historyChart').innerHTML.includes('<svg'), 'fluxo de 6 meses em SVG');
+  ok(el('dashVencimentos').innerHTML.includes('abrirModalPgto'), 'proximos vencimentos com acao Pagar');
+  const fluxo = t.fluxoUltimosMeses('2026-12', 6);
+  eq(fluxo.length, 6, 'fluxo tem 6 meses');
+  perto(fluxo[5].des, 9629.93, 'fluxo: despesas de dez batem com o previsto');
+
+  console.log('\n[31] Metas: CRUD, aporte/historico, ritmo, compatibilidade');
+  t.state = estadoBase();
+  t.state.metas = [{ id: 7, nome: 'Reserva antiga', atual: 400, alvo: 1000 }];
+  el('mes').value = '2026-12'; t.render();
+  ok(el('metasBody').innerHTML.includes('Reserva antiga') && el('metasBody').innerHTML.includes('40%'),
+     'meta antiga {nome,atual,alvo} aparece com progresso sem perder valor');
+  let ritmo = t.ritmoMeta({ nome: 'Viagem', atual: 1000, alvo: 4000, prazo: '2027-06-17', aporteMensal: 520 }, '2026-12-17');
+  perto(ritmo.falta, 3000, 'ritmo: falta 3.000');
+  ok(ritmo.ritmoNecessario > 490 && ritmo.ritmoNecessario < 510, 'ritmo necessario ~500/mes em 6 meses', 'ritmo=' + ritmo.ritmoNecessario);
+  eq(ritmo.status, 'no-ritmo', 'aporte planejado cobre o ritmo: no ritmo');
+  ritmo = t.ritmoMeta({ nome: 'Viagem', atual: 1000, alvo: 4000, prazo: '2027-06-17', aporteMensal: 200 }, '2026-12-17');
+  eq(ritmo.status, 'abaixo-do-ritmo', 'aporte baixo: abaixo do ritmo');
+  eq(t.ritmoMeta({ atual: 1000, alvo: 1000 }, '2026-12-17').status, 'concluida', 'meta cheia: concluida');
+  eq(t.ritmoMeta({ atual: 10, alvo: 1000, prazo: '2026-01-01' }, '2026-12-17').status, 'atrasada', 'prazo passado: atrasada');
+  // criar + aportar + retirar pelo modal
+  t.abrirModalMeta();
+  t.modalCampo('nome', 'Viagem', true);
+  t.modalCampo('alvo', '4.000,00', true);
+  t.modalCampo('atual', '1.000,00', true);
+  t.modalCampo('prazo', '2027-06-17');
+  t.modalCampo('aporteMensal', '500,00', true);
+  t.confirmarModalAtual();
+  const metaViagem = t.state.metas.find(mt => mt.nome === 'Viagem');
+  ok(!!metaViagem && metaViagem.alvo === 4000, 'meta criada pelo modal com prazo e aporte');
+  t.aportarMeta(metaViagem.id);
+  t.modalCampo('valor', '500,00', true);
+  t.modalEscolher('quem', 'Vanny');
+  t.confirmarModalAtual();
+  eq(metaViagem.atual, 1500, 'aporte soma no guardado');
+  eq(metaViagem.historico.length, 1, 'historico registra o aporte');
+  eq(metaViagem.historico[0].quem, 'Vanny', 'historico guarda quem guardou');
+  ok(t.state.meses['2026-12'].outros.some(i => i.desc === 'Aporte: Viagem' && i.valor === 500),
+     'aporte sai do saldo do mes (comportamento antigo mantido)');
+  t.registrarMovimentoMeta(metaViagem.id, 'retirada');
+  t.modalCampo('valor', '200,00', true);
+  t.confirmarModalAtual();
+  eq(metaViagem.atual, 1300, 'retirada sai do guardado');
+  eq(metaViagem.historico.length, 2, 'historico registra a retirada');
+  const resumoM = t.resumoMetas('2026-12');
+  perto(resumoM.totalGuardado, 400 + 1300, 'resumo: total guardado soma as metas ativas');
+  perto(resumoM.aporteMes, 300, 'resumo: aporte do mes = 500 - 200');
+  t.arquivarMeta(metaViagem.id);
+  eq(t.resumoMetas('2026-12').arquivadas, 1, 'arquivar tira da lista ativa sem apagar');
+  ok(el('metasBody').innerHTML.includes('Arquivadas'), 'secao de arquivadas aparece');
+
+  console.log('\n[32] Configuracoes: persiste e afeta o sistema');
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  t.setTema('escuro');
+  eq(t.cfgAtual().tema, 'escuro', 'tema escuro salvo no estado');
+  eq(t.aplicarConfiguracoes().temaEfetivo, 'dark', 'tema escuro aplicado');
+  t.setTema('auto');
+  eq(t.cfgAtual().tema, 'auto', 'tema automatico salvo');
+  t.setCorPrincipal('teal');
+  eq(t.aplicarConfiguracoes().corPrincipal, 'teal', 'cor principal aplicada');
+  el('cfgNomeVanny').value = 'Vanny Vale'; el('cfgNomeTami').value = 'Tami Dias';
+  t.salvarPerfil();
+  eq(t.cfgAtual().nomes.vanny, 'Vanny Vale', 'nome exibido salvo');
+  ok(el('dashHero').innerHTML.includes('Vanny Vale'), 'nome exibido aparece no Dashboard');
+  // categoria personalizada entra nos selects
+  el('cfgNovaCatGasto').value = 'Igreja';
+  eq(t.adicionarCategoriaPersonalizada('gasto'), true, 'categoria personalizada adicionada');
+  ok(t.categoriasGasto().includes('Igreja'), 'categoria nova na lista de gasto');
+  ok(el('lcCat').innerHTML.includes('Igreja'), 'categoria nova aparece no formulario de lancamento');
+  el('cfgNovaCatGasto').value = 'Mercado';
+  eq(t.adicionarCategoriaPersonalizada('gasto'), false, 'categoria padrao duplicada e recusada');
+  t.removerCategoriaPersonalizada('gasto', 'Igreja');
+  ok(!t.categoriasGasto().includes('Igreja'), 'categoria personalizada removida');
+  ok(t.categoriasGasto().includes('Mercado'), 'categorias padrao intactas');
+  // alerta de vencimento configuravel
+  t.setAlertaVencimentoDias(0);
+  eq(t.cfgAtual().alertaVencimentoDias, 0, 'antecedencia de alerta salva');
+  t.setProvisaoAnual(false);
+  eq(el('provisaoAnualBox').style.display, 'none', 'provisao desligada some da tela de Contas');
+  t.setProvisaoAnual(true);
+  eq(el('provisaoAnualBox').style.display, 'block', 'provisao ligada volta');
+  // limite de cartao pela config
+  t.editarCartaoConfig('fatura');
+  t.modalCampo('limite', '2.000,00', true);
+  t.modalCampo('diaFechamento', '1', true);
+  t.confirmarModalAtual();
+  eq(fixa('fatura').limite, 2000, 'limite do cartao salvo');
+  ok(el('cartoesLimites').innerHTML.includes('do limite'), 'barra de uso do limite na pagina Cartoes');
+  // backup com campos novos de config/metas
+  const backupCfg = JSON.parse(t.exportarBackup());
+  eq(backupCfg.cfg.tema, 'auto', 'backup inclui tema');
+  ok(!!backupCfg.cfg.ultimaExportacao, 'ultima exportacao registrada');
+  ok(el('cfgSobre').innerHTML.includes('Versão'), 'sobre o sistema com versao');
+
+  console.log('\n[33] Avatar com foto: salvar, fallback, backup, limite');
+  t.state = estadoBase(); el('mes').value = '2026-12'; t.render();
+  ok(t.avatarHTML('Vanny', 30).includes('avatar-inicial'), 'sem foto: fallback com inicial colorida');
+  ok(t.avatarHTML('Casal', 30).includes('avatar-duplo'), 'casal: duas iniciais sobrepostas');
+  const fotoPequena = 'data:' + 'image/jpeg;base64,' + 'A'.repeat(4000);
+  eq(t.definirAvatar('Vanny', fotoPequena), true, 'foto pequena salva');
+  eq(t.fotoAvatar('Vanny'), fotoPequena, 'foto guardada em state.perfil.avatares');
+  ok(t.avatarHTML('Vanny', 30).includes('<img'), 'com foto: avatar usa a imagem');
+  ok(el('sidebarAvatares').innerHTML.includes('<img'), 'foto aparece na sidebar');
+  const backupAvatar = JSON.parse(t.exportarBackup());
+  eq(backupAvatar.perfil.avatares.vanny, fotoPequena, 'backup inclui a foto');
+  eq(t.definirAvatar('Tami', 'data:' + 'image/jpeg;base64,' + 'A'.repeat(300000)), false,
+     'foto acima do limite e recusada (protege Firebase/backup)');
+  eq(t.definirAvatar('Tami', 'arquivo-qualquer'), false, 'arquivo que nao e imagem e recusado');
+  t.removerAvatar('Vanny');
+  eq(t.fotoAvatar('Vanny'), '', 'remover foto limpa o avatar');
+  ok(t.avatarHTML('Vanny', 30).includes('avatar-inicial'), 'apos remover, volta a inicial');
+  // backup antigo sem avatar continua abrindo
+  eq(t.importarBackupJSON(JSON.stringify(estadoBase())), true, 'backup antigo sem avatar abre confirmacao');
+  t.confirmarModalAtual();
+  ok(!!t.state.perfil && !!t.state.perfil.avatares, 'perfil/avatares criados vazios no backup antigo');
+  ok(!/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]{200,}/.test(html), 'nenhuma foto embutida no codigo (repo publico)');
+
+  console.log('\n[34] Lancamentos: duplicar, total do filtro, editar em modal');
+  t.state = estadoBase();
+  t.state.meses['2026-12'].pessoais = [
+    { id: 91, data: '2026-12-05', desc: 'Farmacia', pessoa: 'Vanny', valor: 80, tipo: 'Saúde', status: 'pago' }
+  ];
+  el('mes').value = '2026-12';
+  ['flBusca','flTipo','flResp','flStatus','flCat'].forEach(id => el(id).value = '');
+  el('flOrdem').value = 'data-desc';
+  t.render();
+  ok(el('lancFiltroTotal').innerHTML.includes('Saldo do filtro'), 'total do filtro exibido');
+  ok(el('lancBody').innerHTML.includes('duplicarLancamento'), 'botao duplicar na lista');
+  eq(t.duplicarLancamento('pessoal', 91), true, 'duplicar lancamento funciona');
+  eq(t.state.meses['2026-12'].pessoais.filter(i => i.desc === 'Farmacia').length, 2, 'copia criada');
+  t.editLancamento('pessoal', 91);
+  ok(!!t.modalAtual, 'editar lancamento abre modal');
+  t.modalCampo('valor', '95,00', true);
+  t.confirmarModalAtual();
+  eq(t.state.meses['2026-12'].pessoais.find(i => i.id === 91).valor, 95, 'valor editado pelo modal');
+  t.excluirLancamento('pessoal', 91);
+  t.fecharModalSistema();
+  ok(t.state.meses['2026-12'].pessoais.some(i => i.id === 91), 'cancelar exclusao mantem o lancamento');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
