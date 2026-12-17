@@ -2202,6 +2202,59 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(rcDash.faltaLiquidaTami, 3657.91, 'dash grade nao muda falta liquida da Tami');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (45)');
 
+  console.log('\n[46] Fatura com ofertas de parcelamento, cabeçalho repetido e créditos');
+  // Estrutura sintética: cabeçalho em colunas repetido por página, ofertas de
+  // parcelamento com vários "Total a pagar", resumo com IOF, extrato com
+  // crédito (-R$) e pagamento manual da fatura anterior.
+  const cabecalhoPagina = [
+    'Data de vencimento Valor da fatura',
+    'Nome: Cliente Exemplo',
+    'Cartão: **** **** **** 0000 VISA',
+    '10/01/2027 R$ 300,10',
+    'Limite de crédito total: R$ 1.500,00 Mês de referência: Dezembro'
+  ];
+  const faturaOfertas = [
+    ...cabecalhoPagina,
+    'Parcelamentos para aliviar seu bolso',
+    'Valor de entrada: R$ 150,00 + Valor de entrada: R$ 110,00 +',
+    'Total a pagar: R$ 450,00 Total a pagar: R$ 520,00 Total a pagar: R$ 610,00',
+    'IOF adicional (0,3800%), de acordo com a legislação vigente.',
+    'Resumo da sua fatura',
+    'Saldo da fatura anterior R$ 200,00',
+    'Pagamentos efetuados -R$ 200,00',
+    'Despesas e créditos do mês R$ 300,00',
+    'Encargos R$ 0,00',
+    'IOF Nacional R$ 0,10',
+    'Valor da fatura R$ 300,10',
+    'Extrato referente ao mês de dezembro de 2026',
+    'Data Descrição Valor',
+    '02/12/2026 MERCADO EXEMPLO R$ 180,00',
+    '03/12/2026 SERVICO EXEMPLO R$ 40,00',
+    '03/12/2026 REVERSAO SERVICO EXEMPLO -R$ 40,00',
+    ...cabecalhoPagina,
+    'Data Descrição Valor',
+    '05/12/2026 PAGAMENTO MANUAL DE FATURA PIX -R$ 200,00',
+    '06/12/2026 LOJA EXEMPLO (01/02) R$ 120,00',
+    ...cabecalhoPagina
+  ].join('\n');
+  const fatOfertas = t.parseFaturaTexto(faturaOfertas, '2026-12');
+  perto(fatOfertas.total, 300.10, 'ofertas: total e o valor da fatura, nao o total a pagar do parcelamento');
+  eq(fatOfertas.vencimento, '2027-01-10', 'ofertas: vencimento achado sob o cabecalho em colunas');
+  perto(fatOfertas.limiteTotal, 1500, 'ofertas: limite de credito total lido');
+  eq(fatOfertas.itens.length, 5, 'ofertas: cabecalho repetido e pagamento anterior fora dos itens');
+  perto(fatOfertas.somaItens, 300.10, 'ofertas: soma dos itens fecha com o total');
+  ok(fatOfertas.itens.some(i => i.valor === -40), 'ofertas: credito -R$ entra negativo');
+  ok(!fatOfertas.itens.some(i => /pagamento manual/i.test(i.desc)), 'ofertas: pagamento manual anterior nao vira gasto');
+  ok(fatOfertas.itens.some(i => i.desc === 'IOF da fatura' && Math.abs(i.valor - 0.10) < 0.001),
+     'ofertas: IOF do resumo entra para fechar a soma');
+  eq(fatOfertas.avisos.length, 0, 'ofertas: sem aviso de divergencia quando fecha');
+  // Cabeçalho juntado pela extração virando linha com data + total, repetido
+  // página a página, também não vira gasto triplicado.
+  const cabJunto = '10/01/2027 Nome Cartao Mes de referencia Dezembro R$ 300,10';
+  const fatCabJunto = t.parseFaturaTexto(faturaOfertas + '\n' + cabJunto + '\n' + cabJunto + '\n' + cabJunto, '2026-12');
+  eq(fatCabJunto.itens.length, 5, 'cabecalho junto repetido nao triplica gasto');
+  perto(fatCabJunto.somaItens, 300.10, 'cabecalho junto repetido nao infla a soma');
+
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error('ERRO NOS TESTES ASSÍNCRONOS', e); process.exit(1); });

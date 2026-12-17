@@ -3430,42 +3430,93 @@ function parseFaturaTexto(texto, mesRef){
   for(let i = 0; i < linhas.length && !vencimento; i++){
     const norm = normalizarTexto(linhas[i]);
     if(norm.includes('vencimento') || norm.includes('vence em')){
-      // A data pode estar na mesma linha ou nas seguintes (cabeçalho em colunas).
-      for(let j = i; j < Math.min(i + 3, linhas.length); j++){
+      // A data pode estar na mesma linha ou algumas linhas abaixo: no
+      // cabeçalho em colunas, nome e cartão ficam entre o rótulo e a data.
+      for(let j = i; j < Math.min(i + 7, linhas.length); j++){
+        const normJ = normalizarTexto(linhas[j]);
+        if(j > i && /extrato|movimentacoes|data descricao valor|proxima fatura fecha/.test(normJ)) break;
         const m = linhas[j].match(/(\d{2})\/(\d{2})\/(\d{4})/);
         if(m){ vencimento = `${m[3]}-${m[2]}-${m[1]}`; break; }
       }
     }
   }
   let total = null;
-  const padroesTotal = ['total a pagar','valor total da fatura','total da fatura','valor da fatura','total fatura','valor a pagar','total geral'];
+  // Candidatos a total com pontuação por contexto. Fatura com ofertas de
+  // parcelamento traz vários "Total a pagar" de simulação (entrada + parcelas
+  // + juros) que NÃO são o valor da fatura; o total de verdade costuma vir
+  // como "Valor da fatura" no cabeçalho repetido e no resumo.
+  const padroesTotal = [
+    ['valor total da fatura', 100], ['valor da fatura', 100],
+    ['total da fatura', 92], ['total a pagar', 80],
+    ['valor a pagar', 76], ['total fatura', 70], ['total geral', 58]
+  ];
   const mesesNome = '(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)';
   // "Total da fatura de novembro" é o fechamento do mês anterior, nunca o total atual.
   const ehTotalAnterior = norm => new RegExp('total da fatura de ' + mesesNome).test(norm) || norm.includes('total da fatura anterior');
+  const reDinheiro = /(?<![\d.,])-?\d{1,3}(?:\.\d{3})*,\d{2}(?!\d|%)/g;
+  const dinheiros = txt => String(txt).match(reDinheiro) || [];
   const valorIsolado = linha => {
-    const m = linha.match(/^(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i);
+    const m = linha.match(/^(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(?!\d|%)$/i);
     return m ? parseValorBR(m[1]) : null;
   };
-  for(const padrao of padroesTotal){
+  // Zona de ofertas/simulação de parcelamento: "Total a pagar" ali é o custo
+  // do financiamento, não o total da fatura.
+  const emOferta = linhas.map(() => false);
+  let ofertaAtiva = false;
+  linhas.forEach((linha, i) => {
+    const norm = normalizarTexto(linha);
+    if(/parcelamentos para|ofertas? de parcelamento|como parcelar|simulacao|valor de entrada/.test(norm)) ofertaAtiva = true;
+    if(/resumo da (sua )?fatura|extrato|movimentacoes/.test(norm)) ofertaAtiva = false;
+    emOferta[i] = ofertaAtiva;
+  });
+  const candidatos = [];
+  for(const [padrao, base] of padroesTotal){
     for(let i = 0; i < linhas.length; i++){
       const norm = normalizarTexto(linhas[i]);
-      if(!norm.includes(padrao) || ehTotalAnterior(norm)) continue;
-      const valores = linhas[i].match(/-?\d{1,3}(?:\.\d{3})*,\d{2}/g);
-      if(valores && valores.length){ total = parseValorBR(valores[valores.length-1]); break; }
-      // Cabeçalho em colunas: "Total a pagar / Vence em / Limite..." e o valor
-      // vem isolado numa linha próxima, depois da linha de data/limite/saque.
-      for(let j = i + 1; j < Math.min(i + 5, linhas.length); j++){
-        const isolado = valorIsolado(linhas[j]);
-        if(isolado !== null){ total = isolado; break; }
+      const pos = norm.indexOf(padrao);
+      if(pos < 0 || ehTotalAnterior(norm)) continue;
+      if(emOferta[i] && padrao !== 'valor da fatura') continue;
+      // Vários "Total a pagar" na mesma linha são colunas de ofertas.
+      if(norm.split(padrao).length > 2) continue;
+      let valor = null, pontos = base;
+      const depois = linhas[i].slice(pos + padrao.length);
+      const valoresDepois = dinheiros(depois);
+      if(valoresDepois.length){
+        valor = parseValorBR(valoresDepois[0]);
+        if(valoresDepois.length > 1) pontos -= 25;
+      } else {
+        // Rótulo sem valor: cabeçalho em colunas. Aceita valor isolado numa
+        // linha próxima ou a linha "data + valor" sob os rótulos de
+        // vencimento/valor; nunca linha de limite.
+        const variosRotulos = /limite|saque/.test(norm);
+        for(let j = i + 1; j < Math.min(i + 7, linhas.length) && valor === null; j++){
+          const normJ = normalizarTexto(linhas[j]);
+          if(/extrato|movimentacoes|data descricao valor/.test(normJ)) break;
+          const isolado = valorIsolado(linhas[j]);
+          if(isolado !== null){ valor = isolado; break; }
+          if(!variosRotulos && /\d{2}\/\d{2}\/\d{4}/.test(linhas[j]) && !/limite|saque/.test(normJ)){
+            const vs = dinheiros(linhas[j]);
+            if(vs.length) valor = parseValorBR(vs[vs.length - 1]);
+          }
+        }
       }
-      if(total !== null) break;
+      if(valor === null || !(valor > 0)) continue;
+      if(/resumo/.test(norm)) pontos += 10;
+      if(norm.includes('vencimento')) pontos += 12;
+      if(i < 12) pontos += 8;
+      candidatos.push({ valor, pontos, i });
     }
-    if(total !== null) break;
   }
+  // Valor repetido no cabeçalho de cada página e no resumo é o total real.
+  candidatos.forEach(c => {
+    c.pontos += Math.min(24, (candidatos.filter(o => Math.abs(o.valor - c.valor) < 0.005).length - 1) * 12);
+  });
+  candidatos.sort((a, b) => b.pontos - a.pontos || a.i - b.i);
+  if(candidatos.length) total = candidatos[0].valor;
   if(total === null){
     // Resumo costuma fechar com uma linha só "Total R$ X".
     for(const linha of linhas){
-      const m = linha.match(/^total\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})$/i);
+      const m = linha.match(/^total\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(?!\d|%)$/i);
       if(m) total = parseValorBR(m[1]);
     }
   }
@@ -3477,10 +3528,12 @@ function parseFaturaTexto(texto, mesRef){
     const mData = linha.match(/^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?\s+(.+)$/);
     if(!mData) return;
     const resto = mData[4];
-    const mValor = resto.match(/(-?\d{1,3}(?:\.\d{3})*,\d{2})\s*(-|CR|D)?\s*$/i);
+    // Crédito vem como "-R$ 32,90" ou "32,90 CR": o sinal faz parte do valor,
+    // senão reversão/estorno entra somando como gasto.
+    const mValor = resto.match(/(?:^|\s)(-)?\s*(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(?!\d|%)\s*(-|CR|D)?\s*$/i);
     if(!mValor) return;
-    let valor = parseValorBR(mValor[1]);
-    if(mValor[2] && /-|CR/i.test(mValor[2])) valor = -Math.abs(valor);
+    let valor = parseValorBR(mValor[2]);
+    if(mValor[1] || (mValor[3] && /-|CR/i.test(mValor[3]))) valor = -Math.abs(valor);
     let desc = resto.slice(0, mValor.index).replace(/\s+/g,' ').trim();
     let parcelaAtual = null, parcelaTotal = null;
     // Aceita "Parcela 1 de 2", "PARC 02/10" e "02/10" no fim da descrição.
@@ -3495,11 +3548,55 @@ function parseFaturaTexto(texto, mesRef){
     // Descrição só com valores monetários é cabeçalho (limite/saque), não gasto.
     const descSemValores = desc.replace(/-?\d{1,3}(?:\.\d{3})*,\d{2}/g,'').replace(/[^a-zA-ZÀ-ÿ0-9]/g,'').trim();
     if(!desc || !descSemValores || valor === null || valor === 0) return;
+    // Pagamento da fatura anterior (manual/Pix/boleto) não é gasto do mês:
+    // ele já abateu o saldo anterior no resumo.
+    const descNorm = normalizarTexto(desc);
+    if(/^(pagamento|pgto|pagto)\b/.test(descNorm) &&
+       /fatura|manual|pix|boleto|anterior|recebido|efetuado|realizado/.test(descNorm)) return;
     let ano = mData[3] ? Number(mData[3]) : anoRef;
     if(ano < 100) ano += 2000;
     if(!mData[3] && mesRefNum && Number(mData[2]) > mesRefNum) ano -= 1;
     itens.push({ data: `${ano}-${mData[2]}-${mData[1]}`, desc, valor, parcelaAtual, parcelaTotal });
   });
+  // Cabeçalho repetido em cada página ("data de vencimento + valor da
+  // fatura") pode virar item falso quando a extração junta as colunas:
+  // mesmo valor do total, na data do vencimento e descrição genérica ou
+  // repetida página a página não é compra.
+  if(total !== null && vencimento){
+    const chave = i => i.data + '|' + normalizarTexto(i.desc) + '|' + i.valor.toFixed(2);
+    const contagem = {};
+    itens.forEach(i => { contagem[chave(i)] = (contagem[chave(i)] || 0) + 1; });
+    for(let k = itens.length - 1; k >= 0; k--){
+      const i = itens[k];
+      if(i.data !== vencimento || Math.abs(i.valor - total) > 0.005) continue;
+      const generica = /^(nome|cartao|mes de referencia|valor da fatura|data de vencimento|visa|mastercard|elo|credito|\*|\d|\s)+$/i.test(normalizarTexto(i.desc));
+      if(generica || contagem[chave(i)] >= 2) itens.splice(k, 1);
+    }
+  }
+  // Encargos/IOF do resumo fecham a conta quando não estão no detalhe:
+  // se a diferença para o total é exatamente esse valor, ele entra como item.
+  if(total !== null && itens.length){
+    const somaAntes = itens.reduce((s, i) => s + i.valor, 0);
+    const diferenca = Math.round((total - somaAntes) * 100) / 100;
+    if(diferenca > 0.005){
+      const encargos = [];
+      linhas.forEach(linha => {
+        const norm = normalizarTexto(linha);
+        const m = norm.match(/^(iof( nacional| internacional)?|encargos|juros de mora|multa)\b/);
+        if(!m) return;
+        const vs = dinheiros(linha);
+        if(vs.length) encargos.push({ rotulo: m[1].startsWith('iof') ? 'IOF da fatura' : 'Encargos da fatura', valor: parseValorBR(vs[0]) });
+      });
+      const somaEncargos = encargos.reduce((s, e) => s + e.valor, 0);
+      const jaTem = itens.some(i => /\biof\b|encargos/.test(normalizarTexto(i.desc)));
+      if(encargos.length && !jaTem && Math.abs(somaEncargos - diferenca) <= 0.02){
+        encargos.filter(e => e.valor > 0).forEach(e => itens.push({
+          data: vencimento || (mesRef ? mesRef + '-01' : ''), desc: e.rotulo,
+          valor: e.valor, parcelaAtual: null, parcelaTotal: null
+        }));
+      }
+    }
+  }
   if(total === null && !itens.length)
     return { erro: 'Não reconheci o formato desta fatura (sem total e sem gastos legíveis). Nada foi alterado — lance o valor manualmente em Contas e Cartões.' };
   const somaItens = itens.reduce((s,i) => s + i.valor, 0);
