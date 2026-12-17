@@ -88,6 +88,19 @@ tr:last-child td{border-bottom:0}
 .badge.ifood-tag { background: #fee2e2; color: #ef4444; }
 .badge.tipo-conta { background: #e0f2fe; color: #0284c7; }
 .badge.tipo-cartao { background: #fce7f3; color: #be185d; }
+.badge.vencido{background:var(--danger);color:#fff}
+.badge.vence-breve{background:var(--warning-light);color:var(--warning);border:1px solid var(--warning)}
+.badge.frequencia{background:var(--primary-light);color:var(--primary)}
+.pago-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:16px}
+.pago-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;display:flex;flex-direction:column;gap:4px}
+.pago-card .lbl{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted)}
+.pago-card .val{font-size:19px;font-weight:800}
+.pago-card.vanny{border-color:var(--vanny-color)} .pago-card.vanny .val{color:var(--vanny-color)}
+.pago-card.tami{border-color:var(--tami-color)} .pago-card.tami .val{color:var(--tami-color)}
+.pago-card.casa{border-color:var(--casa-color)} .pago-card.casa .val{color:var(--casa-color)}
+.provisao-box{background:var(--primary-light);border:1px solid var(--primary);border-radius:var(--radius-sm);padding:14px;margin-bottom:16px;font-size:13px}
+.config-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45}
+.config-check input{width:auto;margin-top:3px}
 .bar{height:10px;background:var(--border);border-radius:6px;overflow:hidden;margin-top:8px}
 .bar>div{height:100%;transition:width .4s ease}
 .insights{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
@@ -246,6 +259,8 @@ tr:last-child td{border-bottom:0}
     <div class="info">
       <div><span>Conta:</span> <strong id="modal-nome"></strong></div>
       <div><span>Valor Previsto:</span> <strong id="modal-previsto"></strong></div>
+      <div><span>Já pago:</span> <strong id="modal-ja-pago">R$ 0,00</strong></div>
+      <div><span>Restante:</span> <strong id="modal-restante">R$ 0,00</strong></div>
     </div>
     <input type="hidden" id="modal-id">
     <div class="row" style="grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px;">
@@ -577,6 +592,16 @@ tr:last-child td{border-bottom:0}
           <div><span class="lbl">Já Pago</span><span class="val pos" id="resFixPago">R$ 0,00</span></div>
           <div><span class="lbl">Falta Pagar</span><span class="val neg" id="resFixFalta">R$ 0,00</span></div>
         </div>
+        <h2 style="margin-top:20px"><i class="ph-fill ph-hand-coins"></i> Quanto já foi pago (contas e cartões do mês)</h2>
+        <div class="pago-grid">
+          <div class="pago-card vanny"><span class="lbl">Pago pela Vanny</span><span class="val" id="pagoVanny">R$ 0,00</span></div>
+          <div class="pago-card tami"><span class="lbl">Pago pela Tami</span><span class="val" id="pagoTami">R$ 0,00</span></div>
+          <div class="pago-card casa"><span class="lbl">Pago pelo Casal</span><span class="val" id="pagoCasal">R$ 0,00</span></div>
+          <div class="pago-card"><span class="lbl">Total pago</span><span class="val pos" id="pagoTotal">R$ 0,00</span></div>
+          <div class="pago-card"><span class="lbl">Falta pagar</span><span class="val neg" id="pagoFalta">R$ 0,00</span></div>
+        </div>
+        <div class="acerto-box"><i class="ph-fill ph-handshake"></i><div id="acertoFixasTxt">Acerto 50/50 do que já foi pago: equilibrado.</div></div>
+        <div class="provisao-box" id="provisaoAnualBox" style="display:none"></div>
         <div class="table-responsive">
           <table>
             <thead><tr><th>Nome / Tipo</th><th>Vencimento</th><th>Previsto</th><th>Pago</th><th>Status</th><th>Ações</th></tr></thead>
@@ -591,6 +616,13 @@ tr:last-child td{border-bottom:0}
           <select id="fxTipo"><option value="Conta">Conta</option><option value="Cartão">Cartão</option></select>
           <input type="number" id="fxValor" placeholder="Valor (R$)" step="0.01">
           <input type="number" id="fxDia" placeholder="Dia venc.">
+          <select id="fxFrequencia" onchange="toggleFxParcelas()" title="Frequência">
+            <option value="mensal">Mensal (todo mês)</option>
+            <option value="unica">Única (só neste mês)</option>
+            <option value="anual">Anual (neste mês, todo ano)</option>
+            <option value="parcelada">Parcelada (por X meses)</option>
+          </select>
+          <input type="number" id="fxParcelas" placeholder="Qtd. de meses" min="1" style="display:none">
           <button class="btn-primary" onclick="addFixa()">Adicionar</button>
         </div>
       </div>
@@ -734,6 +766,25 @@ tr:last-child td{border-bottom:0}
         </div>
       </div>
       <div class="card">
+        <h2><i class="ph-fill ph-credit-card"></i> Compras no cartão e fatura</h2>
+        <label class="config-check">
+          <input type="checkbox" id="cfgCartaoNaFatura" onchange="setCartaoNaFatura(this.checked)">
+          <span><strong>Compras no cartão já estão na fatura (não somar duas vezes).</strong><br>
+          Desligado (padrão): comportamento atual — a compra lançada no cartão soma como gasto e a fatura também soma como conta. Ligue só se vocês lançam as compras para controle e pagam a fatura cheia na aba Contas e Cartões; aí as compras com cartão saem dos totais de saldo/divisão (continuam aparecendo nas listas e no controle de iFood).</span>
+        </label>
+      </div>
+      <div class="card">
+        <h2><i class="ph-fill ph-floppy-disk"></i> Backup dos dados</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:0">Exporte um arquivo JSON com tudo (contas, meses, pagamentos, metas e dívidas). Para restaurar, importe o arquivo — ele substitui os dados atuais, por isso o sistema pede confirmação antes.</p>
+        <div class="row">
+          <button class="btn-primary" onclick="exportarBackup()"><i class="ph ph-download-simple"></i> Exportar backup (JSON)</button>
+          <label class="ghost" style="display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:10px 16px;border-radius:var(--radius-sm);font-weight:600;border:1px solid var(--border)">
+            <i class="ph ph-upload-simple"></i> Importar backup
+            <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none" onchange="importarBackupArquivo(this)">
+          </label>
+        </div>
+      </div>
+      <div class="card">
         <h2><i class="ph-fill ph-warning"></i> Zona de Perigo</h2>
         <button class="danger" style="padding:12px;width:100%" onclick="resetarTudo()">🗑️ Resetar Tudo</button>
       </div>
@@ -756,7 +807,7 @@ const auth = firebase.auth();
 const db = firebase.database();
 
 const defaultState = {
-  cfg: { limiteIfood: 600 },
+  cfg: { limiteIfood: 600, comprasCartaoNaFatura: false },
   fixas: [],
   dividas: [],
   metas: [],
@@ -795,10 +846,124 @@ const $ = id => document.getElementById(id);
 const fmt = v => (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const ymd = d => d.toISOString().slice(0,10);
 const ym  = d => d.toISOString().slice(0,7);
+const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ===== Frequência / ocorrência mensal das contas fixas =====
+// Conta antiga (sem campo frequencia) continua mensal, como sempre foi.
+function frequenciaFixa(f){ return (f && f.frequencia) || 'mensal'; }
+function fixaAtivaNoMes(f, mes, incluirArquivada){
+  if(!f || !mes) return false;
+  if(f.arquivada && !incluirArquivada) return false;
+  const inicio = f.startMonth || '0000-01';
+  if(mes < inicio) return false;
+  if(f.endMonth && mes > f.endMonth) return false;
+  const freq = frequenciaFixa(f);
+  if(freq === 'unica') return mes === inicio;
+  if(freq === 'anual') return mes.slice(5,7) === inicio.slice(5,7);
+  return true; // mensal e parcelada (parcelada tem endMonth calculado)
+}
+function fixasDoMes(mes, m){
+  m = m || getMes(mes);
+  return state.fixas.filter(f => fixaAtivaNoMes(f, mes) && !(m.ocultas && m.ocultas[f.id]));
+}
+function vencimentoFixa(f, mes, m){
+  m = m || getMes(mes);
+  return (m.vencimentos && m.vencimentos[f.id]) || `${mes}-${String(f.dia || 1).padStart(2,'0')}`;
+}
+function labelFrequencia(f, mes){
+  const freq = frequenciaFixa(f);
+  if(freq === 'unica') return 'Única';
+  if(freq === 'anual') return 'Anual';
+  if(freq === 'parcelada'){
+    const total = f.parcelasMeses || 0;
+    if(total && f.startMonth && mes){
+      const [a1,m1] = f.startMonth.split('-').map(Number);
+      const [a2,m2] = mes.split('-').map(Number);
+      const atual = (a2-a1)*12 + (m2-m1) + 1;
+      if(atual >= 1 && atual <= total) return `Parcelada ${atual}/${total}`;
+    }
+    return 'Parcelada';
+  }
+  return '';
+}
+// Pagamentos: formato novo {pagamentos:[{valor,data,quem}], valor:total,...};
+// formato antigo {valor,data,quem,...} continua legível como um pagamento só.
+function getPagamentos(m, id){
+  const pg = m && m.fixasPago ? m.fixasPago[id] : null;
+  if(!pg) return [];
+  if(Array.isArray(pg.pagamentos)) return pg.pagamentos;
+  if(pg.valor) return [{ valor: pg.valor, data: pg.data || '', quem: pg.quem || 'Casal (Dividir)' }];
+  return [];
+}
+function totalPagoFixa(m, id){ return getPagamentos(m, id).reduce((s,p)=>s+(p.valor||0),0); }
+function restanteFixa(f, mes, m){
+  m = m || getMes(mes);
+  return Math.max(0, getValorFixa(f, m) - totalPagoFixa(m, f.id));
+}
+function gravarPagamentos(m, f, mes, pagamentos){
+  if(!pagamentos.length){ delete m.fixasPago[f.id]; return; }
+  const total = pagamentos.reduce((s,p)=>s+(p.valor||0),0);
+  const previsto = getValorFixa(f, m);
+  const ultimo = pagamentos[pagamentos.length-1];
+  m.fixasPago[f.id] = {
+    pagamentos, valor: total, data: ultimo.data, quem: ultimo.quem, previsto,
+    juros: total > previsto ? total - previsto : 0,
+    parcial: total < previsto, restante: Math.max(0, previsto - total)
+  };
+}
+// Relatório de quem pagou as contas/cartões do mês (inclui cadastro arquivado
+// com pagamento no mês, para o histórico não sumir do relatório).
+function relatorioPagos(mes){
+  const m = getMes(mes);
+  const rel = { vanny:0, tami:0, casal:0, total:0, previsto:0, falta:0, detalhes:[] };
+  state.fixas.forEach(f => {
+    const oculta = m.ocultas && m.ocultas[f.id];
+    if(oculta) return;
+    const pagamentos = getPagamentos(m, f.id);
+    const ativa = fixaAtivaNoMes(f, mes);
+    if(ativa){
+      rel.previsto += getValorFixa(f, m);
+      rel.falta += restanteFixa(f, mes, m);
+    }
+    if(!ativa && !pagamentos.length) return;
+    pagamentos.forEach(pg => {
+      const v = pg.valor || 0;
+      if(pg.quem === 'Vanny') rel.vanny += v;
+      else if(pg.quem === 'Tami') rel.tami += v;
+      else rel.casal += v;
+      rel.total += v;
+      rel.detalhes.push({ nome: f.nome, quem: pg.quem || 'Casal (Dividir)', valor: v, data: pg.data || '', arquivada: !!f.arquivada });
+    });
+  });
+  // Acerto 50/50: pagamento "Casal" já é meio a meio; só o excedente individual acerta.
+  const efetivoVanny = rel.vanny + rel.casal/2;
+  const efetivoTami = rel.tami + rel.casal/2;
+  rel.efetivoVanny = efetivoVanny; rel.efetivoTami = efetivoTami;
+  const diff = efetivoVanny - efetivoTami;
+  rel.acertoValor = Math.abs(diff)/2;
+  rel.acertoTxt = Math.abs(diff) <= 0.01
+    ? 'Acerto 50/50 do que já foi pago: equilibrado, ninguém deve nada.'
+    : (diff > 0
+        ? `Acerto 50/50 do que já foi pago: a Tami transfere ${fmt(rel.acertoValor)} para a Vanny.`
+        : `Acerto 50/50 do que já foi pago: a Vanny transfere ${fmt(rel.acertoValor)} para a Tami.`);
+  return rel;
+}
+function provisaoAnual(){
+  const anuais = state.fixas.filter(f => !f.arquivada && frequenciaFixa(f) === 'anual');
+  const totalAno = anuais.reduce((s,f)=>s+(f.valor||0),0);
+  return { qtd: anuais.length, totalAno, porMes: totalAno/12, nomes: anuais.map(f=>f.nome) };
+}
+// Dupla contagem cartão: com a opção ligada, compra com cartaoId não soma nos
+// totais (já está na fatura). Desligada por padrão = comportamento atual.
+function valorComputavel(item){
+  if(state.cfg && state.cfg.comprasCartaoNaFatura && item && item.cartaoId) return 0;
+  return (item && item.valor) || 0;
+}
+function somaComputavel(arr){ return (arr||[]).reduce((s,e)=>s+valorComputavel(e),0); }
 
 // Atualiza e preenche os selects de cartão
 function updateCartaoSelects() {
-  const cartoes = state.fixas.filter(f => f.tipo === 'Cartão');
+  const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
   const opts = '<option value="">Nenhum (Débito/Pix)</option>' + cartoes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
   
   ['vCartao', 'tCartao', 'ifCartao', 'oCartao', 'fab-cartao'].forEach(id => {
@@ -828,7 +993,7 @@ function verificarRecorrencia(mes) {
   
   let mudou = false;
   
-  const fixasAtivas = state.fixas.filter(f => !f.startMonth || f.startMonth <= mes);
+  const fixasAtivas = state.fixas.filter(f => fixaAtivaNoMes(f, mes) && ['mensal','parcelada'].includes(frequenciaFixa(f)));
   fixasAtivas.forEach(f => {
     if(!mAtual.vencimentos[f.id] && mAnt.vencimentos && mAnt.vencimentos[f.id]) {
       const p = mAnt.vencimentos[f.id].split('-'); 
@@ -846,7 +1011,10 @@ function verificarRecorrencia(mes) {
 }
 
 function normalizarDados() {
-  if (!state || !state.meses) return;
+  if (!state) return;
+  state.cfg = state.cfg || { limiteIfood: 600 };
+  if (state.cfg.comprasCartaoNaFatura === undefined) state.cfg.comprasCartaoNaFatura = false;
+  if (!state.meses) return;
   let mudou = false;
   
   Object.values(state.meses).forEach(m => {
@@ -899,6 +1067,7 @@ function loadStateFromFirebase() {
       state = data;
       if(!state.dividas) state.dividas = [];
       if(!state.metas) state.metas = [];
+      if(!state.cfg) state.cfg = { limiteIfood: 600, comprasCartaoNaFatura: false };
       normalizarDados();
       localStorage.setItem('financas_local', JSON.stringify(state));
       $('status-offline').style.display = 'none';
@@ -955,12 +1124,13 @@ function resetarTudo() {
 
 function getMes(y){
   if(!state.meses) state.meses = {};
-  if(!state.meses[y]) state.meses[y] = { salarios:{eu:0,esp:0}, extras:[], ifood:[], outros:[], pessoais:[], fixasPago:{}, adiadas:{}, puladas:{}, vencimentos:{}, valoresFixos:{} };
+  if(!state.meses[y]) state.meses[y] = { salarios:{eu:0,esp:0}, extras:[], ifood:[], outros:[], pessoais:[], fixasPago:{}, adiadas:{}, puladas:{}, vencimentos:{}, valoresFixos:{}, ocultas:{} };
   const m = state.meses[y];
   m.salarios = m.salarios || {eu:0,esp:0}; m.extras = m.extras || []; m.ifood = m.ifood || []; m.outros = m.outros || []; m.pessoais = m.pessoais || [];
   m.fixasPago = m.fixasPago || {}; m.adiadas = m.adiadas || {}; m.puladas = m.puladas || {};
   m.vencimentos = m.vencimentos || {};
   m.valoresFixos = m.valoresFixos || {};
+  m.ocultas = m.ocultas || {};
   return m;
 }
 
@@ -986,6 +1156,7 @@ function avancarMes(y, qtd) {
   let [a, m] = y.split('-').map(Number);
   m += qtd;
   while (m > 12) { m -= 12; a++; }
+  while (m < 1) { m += 12; a--; }
   return `${a}-${String(m).padStart(2, '0')}`;
 }
 
@@ -1151,10 +1322,70 @@ function editFixaTipo(id) {
     save();
   }
 }
-function delFixa(id) {
-  if(!confirm('Tem certeza que deseja apagar esta conta/cartão?')) return;
-  state.fixas = state.fixas.filter(f => f.id !== id);
+function toggleFxParcelas(){
+  const el = $('fxParcelas');
+  if(el) el.style.display = $('fxFrequencia').value === 'parcelada' ? 'block' : 'none';
+}
+function editFixaFrequencia(id) {
+  const f = state.fixas.find(x => x.id === id);
+  if (!f) return;
+  const atual = frequenciaFixa(f);
+  const v = prompt(`Frequência de "${f.nome}" (atual: ${atual}).\nDigite: mensal, unica, anual ou parcelada`, atual);
+  if (!v) return;
+  const freq = v.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(!['mensal','unica','anual','parcelada'].includes(freq)) return alert('Frequência inválida. Use: mensal, unica, anual ou parcelada.');
+  const mesAtual = $('mes').value;
+  if(freq === 'mensal'){
+    f.frequencia = 'mensal'; delete f.endMonth; delete f.parcelasMeses;
+    if(!f.startMonth) f.startMonth = mesAtual;
+  } else {
+    const ref = prompt(`Mês de referência de "${f.nome}" (AAAA-MM).\nÚnica: só esse mês. Anual: esse mês todo ano. Parcelada: primeiro mês.`, f.startMonth && frequenciaFixa(f) !== 'mensal' ? f.startMonth : mesAtual);
+    if(!ref || !/^\d{4}-\d{2}$/.test(ref.trim())) return alert('Mês inválido. Use o formato AAAA-MM, ex.: 2026-12.');
+    f.startMonth = ref.trim();
+    f.frequencia = freq;
+    delete f.endMonth;
+    if(freq === 'parcelada'){
+      const qtd = parseInt(prompt('Em quantos meses ela se repete?', f.parcelasMeses || 12));
+      if(!qtd || qtd < 1) return alert('Quantidade de meses inválida.');
+      f.parcelasMeses = qtd;
+      f.endMonth = avancarMes(f.startMonth, qtd - 1);
+    } else {
+      delete f.parcelasMeses;
+    }
+  }
   save();
+}
+// Escopos: 'mes' oculta só a ocorrência do mês; 'encerrar' não aparece daqui
+// pra frente (histórico anterior intacto); 'cadastro' arquiva (soft-delete) —
+// some das listas, mas pagamentos já feitos continuam nos relatórios.
+function excluirFixa(id, escopo, mes){
+  const f = state.fixas.find(x => x.id === id);
+  if(!f) return false;
+  mes = mes || $('mes').value;
+  if(escopo === 'mes'){
+    getMes(mes).ocultas[id] = true;
+  } else if(escopo === 'encerrar'){
+    f.endMonth = avancarMes(mes, -1);
+  } else if(escopo === 'cadastro'){
+    f.arquivada = true;
+    f.arquivadaEm = mes;
+  } else return false;
+  save();
+  return true;
+}
+function delFixa(id) {
+  const f = state.fixas.find(x => x.id === id);
+  if(!f) return;
+  const mes = $('mes').value;
+  const pagoMes = totalPagoFixa(getMes(mes), id);
+  const v = prompt(`Excluir "${f.nome}" — escolha o alcance:\n1 = Só neste mês (${mes})\n2 = Encerrar a partir deste mês (não aparece daqui pra frente)\n3 = Excluir o cadastro inteiro (arquiva; pagamentos já feitos continuam nos relatórios)`, '1');
+  if(!v) return;
+  const escopo = { '1':'mes', '2':'encerrar', '3':'cadastro' }[v.trim()];
+  if(!escopo) return alert('Opção inválida. Digite 1, 2 ou 3.');
+  if(escopo === 'mes' && pagoMes > 0 && !confirm(`"${f.nome}" já tem ${fmt(pagoMes)} pago neste mês. Excluir só este mês tira essa ocorrência (e esse pagamento) dos totais deste mês. Os outros meses não mudam. Continuar?`)) return;
+  if(escopo === 'encerrar' && pagoMes > 0 && !confirm(`"${f.nome}" já tem ${fmt(pagoMes)} pago neste mês e vai deixar de aparecer já neste mês. O histórico dos meses anteriores fica intacto. Continuar?`)) return;
+  if(escopo === 'cadastro' && !confirm(`Excluir o cadastro de "${f.nome}"? Ela some das listas de todos os meses, mas os pagamentos já feitos continuam aparecendo nos relatórios com nome e valor. Para desfazer, restaure um backup.`)) return;
+  excluirFixa(id, escopo, mes);
 }
 function editVencimentoMes(id) {
   const mesAtual = $('mes').value;
@@ -1182,10 +1413,16 @@ function editVencimentoMes(id) {
 function abrirModalPgto(id) {
   const f = state.fixas.find(x => x.id === id);
   if (!f) return;
-  const m = getMes($('mes').value);
-  $('modal-id').value = id; $('modal-nome').textContent = f.nome; 
+  const mes = $('mes').value;
+  const m = getMes(mes);
+  const jaPago = totalPagoFixa(m, id);
+  const restante = restanteFixa(f, mes, m);
+  $('modal-id').value = id; $('modal-nome').textContent = f.nome;
   $('modal-previsto').textContent = fmt(getValorFixa(f, m));
-  $('modal-valor').value = getValorFixa(f, m); $('modal-data').value = ymd(new Date());
+  if($('modal-ja-pago')) $('modal-ja-pago').textContent = fmt(jaPago);
+  if($('modal-restante')) $('modal-restante').textContent = fmt(restante);
+  $('modal-valor').value = restante > 0 ? restante : getValorFixa(f, m);
+  $('modal-data').value = ymd(new Date());
   $('modal-quem').value = 'Casal (Dividir)';
   $('modal-pgto').style.display = 'flex'; $('modal-valor').focus();
 }
@@ -1197,25 +1434,52 @@ function confirmarPagamento() {
   const quem = $('modal-quem').value;
   if (valorReal <= 0 || !dataPgto) return alert('Preencha valor e data.');
   const f = state.fixas.find(x => x.id === id);
-  const m = getMes($('mes').value);
-  const previsto = getValorFixa(f, m);
-  const diferenca = valorReal - previsto;
-  m.fixasPago[id] = { valor: valorReal, data: dataPgto, previsto: previsto, juros: diferenca > 0 ? diferenca : 0, parcial: diferenca < 0, restante: diferenca < 0 ? Math.abs(diferenca) : 0, quem: quem };
+  if(!f) return;
+  const mes = $('mes').value;
+  const m = getMes(mes);
+  const pagamentos = getPagamentos(m, id).slice();
+  pagamentos.push({ valor: valorReal, data: dataPgto, quem: quem });
+  gravarPagamentos(m, f, mes, pagamentos);
   fecharModal(); save();
 }
-function desfazerPgto(id) { delete getMes($('mes').value).fixasPago[id]; save(); }
+function desfazerPgto(id) {
+  const mes = $('mes').value;
+  const m = getMes(mes);
+  const f = state.fixas.find(x => x.id === id);
+  const pagamentos = getPagamentos(m, id).slice();
+  if(!pagamentos.length) return;
+  const ultimo = pagamentos[pagamentos.length-1];
+  const msg = pagamentos.length === 1
+    ? `Desfazer o pagamento de ${fmt(ultimo.valor)} (${ultimo.quem})? A conta volta a ficar pendente neste mês.`
+    : `Desfazer só o último pagamento, de ${fmt(ultimo.valor)} (${ultimo.quem})? Os outros ${pagamentos.length-1} pagamento(s) continuam.`;
+  if(!confirm(msg)) return;
+  pagamentos.pop();
+  if(f) gravarPagamentos(m, f, mes, pagamentos); else delete m.fixasPago[id];
+  save();
+}
 function addFixa(){
   const nome=$('fxNome').value.trim();
   if(!nome) return alert('Informe o nome');
-  state.fixas.push({
-      id:'f'+Date.now(), 
-      nome, 
-      tipo:$('fxTipo').value, 
-      valor:parseFloat($('fxValor').value.replace(',', '.'))||0, 
+  const frequencia = ($('fxFrequencia') && $('fxFrequencia').value) || 'mensal';
+  const nova = {
+      id:'f'+Date.now(),
+      nome,
+      tipo:$('fxTipo').value,
+      valor:parseFloat($('fxValor').value.replace(',', '.'))||0,
       dia:parseInt($('fxDia').value)||1,
-      startMonth: $('mes').value
-  });
-  $('fxNome').value=''; $('fxValor').value=''; $('fxDia').value=''; save();
+      startMonth: $('mes').value,
+      frequencia
+  };
+  if(frequencia === 'parcelada'){
+    const qtd = parseInt($('fxParcelas').value) || 0;
+    if(qtd < 1) return alert('Informe em quantos meses ela se repete.');
+    nova.parcelasMeses = qtd;
+    nova.endMonth = avancarMes(nova.startMonth, qtd - 1);
+  }
+  state.fixas.push(nova);
+  $('fxNome').value=''; $('fxValor').value=''; $('fxDia').value='';
+  if($('fxParcelas')) $('fxParcelas').value='';
+  save();
 }
 function salvarSalarios() {
   const m = getMes($('mes').value);
@@ -1247,7 +1511,49 @@ function editIfood(id){
   item.valor = parseFloat(novoValor.replace(',', '.')) || item.valor;
   save();
 }
-function setLimiteIfood(){ const v = parseFloat($('cfgIfood').value.replace(',', '.')); if(v>0){ state.cfg.limiteIfood = v; save(); } }
+function setLimiteIfood(){ const v = parseFloat($('cfgIfood').value.replace(',', '.')); if(v>0){ state.cfg = state.cfg || {}; state.cfg.limiteIfood = v; save(); } }
+function setCartaoNaFatura(ligado){
+  state.cfg = state.cfg || {};
+  state.cfg.comprasCartaoNaFatura = !!ligado;
+  save();
+}
+function exportarBackup(){
+  const texto = JSON.stringify(state, null, 2);
+  const blob = new Blob([texto], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `financas-vanny-tami-backup-${ymd(new Date())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return texto;
+}
+function validarBackup(obj){
+  return !!obj && typeof obj === 'object' && Array.isArray(obj.fixas)
+    && !!obj.meses && typeof obj.meses === 'object' && !Array.isArray(obj.meses);
+}
+function importarBackupJSON(texto){
+  let obj;
+  try { obj = JSON.parse(texto); } catch(e){ alert('Arquivo inválido: não é um JSON válido.'); return false; }
+  if(!validarBackup(obj)){ alert('Arquivo inválido: não parece um backup do Finanças Vanny & Tami (faltam contas/meses).'); return false; }
+  if(!confirm('Importar este backup substitui TODOS os dados atuais (contas, meses, pagamentos, metas e dívidas). Continuar?')) return false;
+  state = obj;
+  if(!state.dividas) state.dividas = [];
+  if(!state.metas) state.metas = [];
+  if(!state.cfg) state.cfg = { limiteIfood: 600, comprasCartaoNaFatura: false };
+  normalizarDados();
+  save();
+  alert('Backup importado com sucesso.');
+  return true;
+}
+function importarBackupArquivo(input){
+  const arquivo = input.files && input.files[0];
+  if(!arquivo) return;
+  const leitor = new FileReader();
+  leitor.onload = () => { importarBackupJSON(String(leitor.result || '')); input.value = ''; };
+  leitor.onerror = () => { alert('Não consegui ler o arquivo.'); input.value = ''; };
+  leitor.readAsText(arquivo);
+}
 
 function addDivida(){
   const nome = $('dvNome').value.trim();
@@ -1297,9 +1603,10 @@ function copiarResumo() {
   const m = getMes(mes);
   const recTotal = (m.salarios.eu||0) + (m.salarios.esp||0) + m.extras.reduce((s,e)=>s+e.valor,0);
   
-  const gastoCasa = m.outros.reduce((s,e)=>s+e.valor,0) + state.fixas.filter(f => !f.startMonth || f.startMonth <= mes).reduce((s,f)=>s+getValorFixa(f, m),0); 
-  const gastoVanny = m.pessoais.filter(p=>p.pessoa==='Vanny').reduce((s,e)=>s+e.valor,0); 
-  const gastoTami = m.pessoais.filter(p=>p.pessoa==='Tami').reduce((s,e)=>s+e.valor,0); 
+  const gastoCasa = somaComputavel(m.outros) + fixasDoMes(mes, m).reduce((s,f)=>s+getValorFixa(f, m),0);
+  const gastoVanny = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Vanny'));
+  const gastoTami = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Tami'));
+  const relPagos = relatorioPagos(mes);
   
   const saldo = recTotal - (gastoCasa + gastoVanny + gastoTami);
 
@@ -1308,10 +1615,17 @@ function copiarResumo() {
                 `🏠 *Contas + Cartões:* ${fmt(gastoCasa)}\n` +
                 `💅 *Gastos Vanny:* ${fmt(gastoVanny)}\n` +
                 `🌸 *Gastos Tami:* ${fmt(gastoTami)}\n\n` +
+                `✅ *Já pago nas contas/cartões:* ${fmt(relPagos.total)}\n` +
+                `   • Pago pela Vanny: ${fmt(relPagos.vanny)}\n` +
+                `   • Pago pela Tami: ${fmt(relPagos.tami)}\n` +
+                `   • Pago pelo Casal: ${fmt(relPagos.casal)}\n` +
+                `   • Falta pagar: ${fmt(relPagos.falta)}\n` +
+                `🤝 ${relPagos.acertoTxt}\n\n` +
                 `*Saldo em Conta:* ${fmt(saldo)}`;
 
   navigator.clipboard.writeText(texto).then(() => { alert('Resumo copiado! Agora é só colar no WhatsApp.'); })
   .catch(err => { alert('Erro ao copiar. Seu navegador pode não suportar essa função.'); });
+  return texto;
 }
 
 // --- RELATÓRIO PROFISSIONAL ---
@@ -1325,28 +1639,34 @@ function gerarRelatorio() {
   let totalContas = 0;
   let totalCartoes = 0;
   
-  const fixasAtivas = state.fixas.filter(f => !f.startMonth || f.startMonth <= mes);
-  
+  const fixasAtivas = fixasDoMes(mes, m);
+  const relPagos = relatorioPagos(mes);
+  let pagoContas = 0, pagoCartoes = 0;
+
   fixasAtivas.forEach(f => {
-    const pgto = m.fixasPago[f.id];
-    let vencStr = m.vencimentos[f.id] || `${mes}-${String(f.dia).padStart(2, '0')}`;
+    let vencStr = vencimentoFixa(f, mes, m);
     const vencFormatado = vencStr.split('-').reverse().join('/');
-    let status = pgto ? (pgto.parcial ? 'Parcial' : 'Pago') : 'Pendente';
-    let valorPago = pgto ? fmt(pgto.valor) : '-';
-    let valorPrev = getValorFixa(f, m);
-    
-    const item = { nome: f.nome, venc: vencFormatado, previsto: fmt(valorPrev), previstoNum: valorPrev, status: status, pago: valorPago };
+    const pagoNum = totalPagoFixa(m, f.id);
+    const valorPrev = getValorFixa(f, m);
+    const restante = Math.max(0, valorPrev - pagoNum);
+    let status = pagoNum <= 0 ? 'Pendente' : (restante > 0 ? 'Parcial' : 'Pago');
+    if(restante > 0 && new Date(vencStr + 'T12:00:00') < new Date(new Date().toDateString())) status += ' (vencido)';
+    let valorPago = pagoNum > 0 ? fmt(pagoNum) : '-';
+
+    const item = { nome: escHtml(f.nome) + (labelFrequencia(f, mes) ? ` (${labelFrequencia(f, mes)})` : ''), venc: vencFormatado, previsto: fmt(valorPrev), previstoNum: valorPrev, status: status, pago: valorPago, pagoNum };
     
     if (f.tipo === 'Cartão') {
-        cartoesArr.push(item); 
+        cartoesArr.push(item);
         totalCartoes += valorPrev;
+        pagoCartoes += pagoNum;
     } else {
-        contasArr.push(item); 
+        contasArr.push(item);
         totalContas += valorPrev;
+        pagoContas += pagoNum;
     }
   });
 
-  const gastosOutros = m.outros.reduce((s,e)=>s+e.valor,0);
+  const gastosOutros = somaComputavel(m.outros);
   const recTotal = (m.salarios.eu||0) + (m.salarios.esp||0) + m.extras.reduce((s,e)=>s+e.valor,0);
   const totalDespesas = totalContas + totalCartoes + gastosOutros;
   const saldoFinal = recTotal - totalDespesas;
@@ -1383,7 +1703,7 @@ function gerarRelatorio() {
       <tbody>`;
   contasArr.forEach(c => { html += `<tr><td>${c.nome}</td><td>${c.venc}</td><td>${c.status}</td><td>${c.previsto}</td><td>${c.pago}</td></tr>`; });
   if(contasArr.length === 0) html += `<tr><td colspan="5" style="text-align:center;">Nenhuma conta lançada.</td></tr>`;
-  html += `<tr class="subtotal"><td colspan="3">Subtotal Contas da Casa</td><td>${fmt(totalContas)}</td><td>-</td></tr>
+  html += `<tr class="subtotal"><td colspan="3">Subtotal Contas da Casa</td><td>${fmt(totalContas)}</td><td>${fmt(pagoContas)}</td></tr>
       </tbody></table>`;
 
   html += `
@@ -1393,11 +1713,27 @@ function gerarRelatorio() {
       <tbody>`;
   cartoesArr.forEach(c => { html += `<tr><td>${c.nome}</td><td>${c.venc}</td><td>${c.status}</td><td>${c.previsto}</td><td>${c.pago}</td></tr>`; });
   if(cartoesArr.length === 0) html += `<tr><td colspan="5" style="text-align:center;">Nenhum cartão lançado.</td></tr>`;
-  html += `<tr class="subtotal"><td colspan="3">Subtotal Faturas</td><td>${fmt(totalCartoes)}</td><td>-</td></tr>
+  html += `<tr class="subtotal"><td colspan="3">Subtotal Faturas</td><td>${fmt(totalCartoes)}</td><td>${fmt(pagoCartoes)}</td></tr>
       </tbody></table>`;
 
   html += `
-    <div class="pdf-section-title">3. Balanço Financeiro</div>
+    <div class="pdf-section-title">3. Quanto já foi pago, por pessoa</div>
+    <table class="pdf-table">
+      <thead><tr><th>Conta</th><th>Quem pagou</th><th>Data</th><th>Valor pago</th></tr></thead>
+      <tbody>`;
+  relPagos.detalhes.forEach(d => { html += `<tr><td>${escHtml(d.nome)}${d.arquivada ? ' (cadastro excluído)' : ''}</td><td>${escHtml(d.quem)}</td><td>${d.data ? d.data.split('-').reverse().join('/') : '-'}</td><td>${fmt(d.valor)}</td></tr>`; });
+  if(relPagos.detalhes.length === 0) html += `<tr><td colspan="4" style="text-align:center;">Nenhum pagamento registrado neste mês.</td></tr>`;
+  html += `
+      <tr class="subtotal"><td colspan="3">Pago pela Vanny</td><td>${fmt(relPagos.vanny)}</td></tr>
+      <tr class="subtotal"><td colspan="3">Pago pela Tami</td><td>${fmt(relPagos.tami)}</td></tr>
+      <tr class="subtotal"><td colspan="3">Pago pelo Casal (dividir)</td><td>${fmt(relPagos.casal)}</td></tr>
+      <tr class="subtotal"><td colspan="3">Total pago</td><td>${fmt(relPagos.total)}</td></tr>
+      <tr class="subtotal"><td colspan="3">Falta pagar nas contas/cartões do mês</td><td>${fmt(relPagos.falta)}</td></tr>
+      </tbody></table>
+    <p style="font-size:13px;"><strong>${escHtml(relPagos.acertoTxt)}</strong></p>`;
+
+  html += `
+    <div class="pdf-section-title">4. Balanço Financeiro</div>
     <div class="pdf-balance-box">
       <div class="pdf-balance-row">
         <span>(+) Receita Total (Salários + Extras)</span>
@@ -1431,6 +1767,7 @@ function gerarRelatorio() {
   setTimeout(() => {
     window.print();
   }, 100);
+  return html;
 }
 
 function render(){
@@ -1440,7 +1777,8 @@ function render(){
   const m = getMes(mes);
   updateCartaoSelects();
 
-  const fixasAtivas = state.fixas.filter(f => !f.startMonth || f.startMonth <= mes);
+  const fixasAtivas = fixasDoMes(mes, m);
+  const relPagos = relatorioPagos(mes);
 
   const recVanny = (m.salarios.eu||0) + m.extras.filter(e=>e.pessoa==='Vanny').reduce((s,e)=>s+e.valor,0);
   const recTami = (m.salarios.esp||0) + m.extras.filter(e=>e.pessoa==='Tami').reduce((s,e)=>s+e.valor,0);
@@ -1448,22 +1786,28 @@ function render(){
 
   let totalPrevistoFixas = 0;
   let totalPagoFixas = 0;
-  fixasAtivas.forEach(f => { 
-    totalPrevistoFixas += getValorFixa(f, m); 
-    if(m.fixasPago[f.id]) totalPagoFixas += m.fixasPago[f.id].valor; 
+  let totalFaltaFixas = 0;
+  fixasAtivas.forEach(f => {
+    totalPrevistoFixas += getValorFixa(f, m);
+    totalPagoFixas += totalPagoFixa(m, f.id);
+    totalFaltaFixas += restanteFixa(f, mes, m);
   });
-  
-  const gastoCasalOutros = m.outros.reduce((s,e)=>s+e.valor,0);
+
+  const gastoCasalOutros = somaComputavel(m.outros);
   const gastoCasaTotal = totalPrevistoFixas + gastoCasalOutros;
 
-  const gastoVannyP = m.pessoais.filter(p=>p.pessoa==='Vanny').reduce((s,e)=>s+e.valor,0);
-  const gastoVannyTotal = gastoVannyP;
-  const gastoTamiP = m.pessoais.filter(p=>p.pessoa==='Tami').reduce((s,e)=>s+e.valor,0);
-  const gastoTamiTotal = gastoTamiP;
+  const gastoVannyTotal = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Vanny'));
+  const gastoTamiTotal = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Tami'));
+  const gastoVannyLancado = m.pessoais.filter(p=>p.pessoa==='Vanny').reduce((s,e)=>s+e.valor,0);
+  const gastoTamiLancado = m.pessoais.filter(p=>p.pessoa==='Tami').reduce((s,e)=>s+e.valor,0);
 
+  // iFood: cards/limite mostram o consumo lançado; saldo/divisão usam o valor computável
   const ifoodVanny = m.ifood.filter(e=>e.pessoa==='Vanny').reduce((s,e)=>s+e.valor,0);
   const ifoodTami = m.ifood.filter(e=>e.pessoa==='Tami').reduce((s,e)=>s+e.valor,0);
   const ifoodCasalTotal = m.ifood.filter(e=>e.pessoa==='Casal').reduce((s,e)=>s+e.valor,0);
+  const ifoodVannyComp = somaComputavel(m.ifood.filter(e=>e.pessoa==='Vanny'));
+  const ifoodTamiComp = somaComputavel(m.ifood.filter(e=>e.pessoa==='Tami'));
+  const ifoodCasalComp = somaComputavel(m.ifood.filter(e=>e.pessoa==='Casal'));
   const ifoodTotalGeral = ifoodVanny + ifoodTami + ifoodCasalTotal;
 
   const totalGastoGeral = gastoCasaTotal + gastoVannyTotal + gastoTamiTotal;
@@ -1480,34 +1824,18 @@ function render(){
   $('sGastosTami').textContent = fmt(gastoTamiTotal);
   $('sSalGeral').textContent = fmt(saldoGeral);
 
-  let vannyPagou = 0, tamiPagou = 0;
-  fixasAtivas.forEach(f => {
-    const p = m.fixasPago[f.id];
-    if(p) {
-      if(p.quem === 'Vanny') vannyPagou += p.valor;
-      else if(p.quem === 'Tami') tamiPagou += p.valor;
-      else { vannyPagou += p.valor/2; tamiPagou += p.valor/2; }
-    }
-  });
-  const totalCasaPago = vannyPagou + tamiPagou;
-  const metaPorPessoa = totalCasaPago / 2;
-  
-  let acertoTxt = 'As contas da casa estão equilibradas.';
-  if(vannyPagou > metaPorPessoa + 1) {
-    acertoTxt = `A <strong>Tami</strong> deve transferir <strong>${fmt(vannyPagou - metaPorPessoa)}</strong> para a <strong>Vanny</strong>.`;
-  } else if(tamiPagou > metaPorPessoa + 1) {
-    acertoTxt = `A <strong>Vanny</strong> deve transferir <strong>${fmt(tamiPagou - metaPorPessoa)}</strong> para a <strong>Tami</strong>.`;
-  }
-  $('acertoContasBox').innerHTML = `<div class="acerto-box"><i class="ph-fill ph-handshake"></i><div>${acertoTxt}</div></div>`;
+  $('acertoContasBox').innerHTML = `<div class="acerto-box"><i class="ph-fill ph-handshake"></i><div>
+    Pago pela Vanny: <strong>${fmt(relPagos.vanny)}</strong> · Pago pela Tami: <strong>${fmt(relPagos.tami)}</strong> · Pago pelo Casal: <strong>${fmt(relPagos.casal)}</strong> · Falta pagar: <strong>${fmt(relPagos.falta)}</strong><br>${escHtml(relPagos.acertoTxt)}
+  </div></div>`;
 
   // ============= CÁLCULOS DA ABA SPLIT 50/50 =============
   // Bolo da casa: Contas fixas + Outros + iFood Casal
-  const boloCasa = totalPrevistoFixas + gastoCasalOutros + ifoodCasalTotal;
+  const boloCasa = totalPrevistoFixas + gastoCasalOutros + ifoodCasalComp;
   const metadeCasa = boloCasa / 2;
 
   // Custo individual: Gastos pessoais + iFood individual
-  const custoIndVanny = gastoVannyTotal + ifoodVanny;
-  const custoIndTami = gastoTamiTotal + ifoodTami;
+  const custoIndVanny = gastoVannyTotal + ifoodVannyComp;
+  const custoIndTami = gastoTamiTotal + ifoodTamiComp;
 
   // Custo total previsto para cada uma
   const custoTotalVanny = metadeCasa + custoIndVanny;
@@ -1534,7 +1862,7 @@ function render(){
 
   $('splitTotalFixas').textContent = fmt(totalPrevistoFixas);
   $('splitTotalOutros').textContent = fmt(gastoCasalOutros);
-  $('splitTotalIfoodCasal').textContent = fmt(ifoodCasalTotal);
+  $('splitTotalIfoodCasal').textContent = fmt(ifoodCasalComp);
   $('splitTotalCasa').textContent = fmt(boloCasa);
   $('splitMetade').textContent = fmt(metadeCasa);
   // ========================================================
@@ -1546,7 +1874,8 @@ function render(){
     let ymStr = `${temp.getFullYear()}-${String(temp.getMonth()+1).padStart(2,'0')}`;
     let mm = state.meses[ymStr] || {};
     let r = (mm.salarios?.eu||0) + (mm.salarios?.esp||0) + (mm.extras||[]).reduce((s,e)=>s+e.valor,0);
-    let des = state.fixas.filter(f => !f.startMonth || f.startMonth <= ymStr).reduce((s,f)=>s+getValorFixa(f, mm),0) + (mm.outros||[]).reduce((s,e)=>s+e.valor,0) + (mm.pessoais||[]).reduce((s,e)=>s+e.valor,0);
+    const mmFull = state.meses[ymStr] ? getMes(ymStr) : null;
+    let des = (mmFull ? fixasDoMes(ymStr, mmFull).reduce((s,f)=>s+getValorFixa(f, mmFull),0) : 0) + somaComputavel(mm.outros||[]) + somaComputavel(mm.pessoais||[]);
     last6.push({ label: ymStr.split('-')[1], rec: r, des: des });
   }
   const maxVal = Math.max(1, ...last6.flatMap(x => [x.rec, x.des]));
@@ -1568,8 +1897,8 @@ function render(){
   $('donutLegTami').textContent = pctTami.toFixed(0) + '%';
   $('donutChart').style.background = `conic-gradient(var(--casa-color) 0% ${pctCasa}%, var(--vanny-color) ${pctCasa}% ${pctCasa + pctVanny}%, var(--tami-color) ${pctCasa + pctVanny}% 100%)`;
 
-  $('indVannyTotal').textContent = fmt(gastoVannyTotal);
-  $('indTamiTotal').textContent = fmt(gastoTamiTotal);
+  $('indVannyTotal').textContent = fmt(gastoVannyLancado);
+  $('indTamiTotal').textContent = fmt(gastoTamiLancado);
   $('indVannySaldo').innerHTML = `Saldo Livre: <span class="${(recVanny-gastoVannyTotal)>=0?'pos':'neg'}">${fmt(recVanny-gastoVannyTotal)}</span> <br><span style="font-size:10px;color:var(--text-muted)">+ ${fmt(ifoodVanny)} em iFood</span>`;
   $('indTamiSaldo').innerHTML = `Saldo Livre: <span class="${(recTami-gastoTamiTotal)>=0?'pos':'neg'}">${fmt(recTami-gastoTamiTotal)}</span> <br><span style="font-size:10px;color:var(--text-muted)">+ ${fmt(ifoodTami)} em iFood</span>`;
 
@@ -1597,42 +1926,83 @@ function render(){
 
   $('resFixPrevisto').textContent = fmt(totalPrevistoFixas);
   $('resFixPago').textContent = fmt(totalPagoFixas);
-  $('resFixFalta').textContent = fmt(Math.max(0, totalPrevistoFixas - totalPagoFixas));
+  $('resFixFalta').textContent = fmt(totalFaltaFixas);
+  if($('pagoVanny')) $('pagoVanny').textContent = fmt(relPagos.vanny);
+  if($('pagoTami')) $('pagoTami').textContent = fmt(relPagos.tami);
+  if($('pagoCasal')) $('pagoCasal').textContent = fmt(relPagos.casal);
+  if($('pagoTotal')) $('pagoTotal').textContent = fmt(relPagos.total);
+  if($('pagoFalta')) $('pagoFalta').textContent = fmt(relPagos.falta);
+  if($('acertoFixasTxt')) $('acertoFixasTxt').textContent = relPagos.acertoTxt;
+  const prov = provisaoAnual();
+  if($('provisaoAnualBox')){
+    if(prov.qtd > 0){
+      $('provisaoAnualBox').style.display = 'block';
+      $('provisaoAnualBox').innerHTML = `<strong>Provisão para contas anuais:</strong> guardem <strong>${fmt(prov.porMes)}/mês</strong> (${fmt(prov.porMes/2)} para cada uma) para cobrir ${fmt(prov.totalAno)}/ano de ${escHtml(prov.nomes.join(', '))}. Isso é só uma reserva sugerida — não entra como despesa do mês.`;
+    } else {
+      $('provisaoAnualBox').style.display = 'none';
+    }
+  }
+  if($('cfgCartaoNaFatura')) $('cfgCartaoNaFatura').checked = !!(state.cfg && state.cfg.comprasCartaoNaFatura);
 
   const alertas = [];
   const hoje = new Date();
+  const hojeMeiaNoite = new Date(hoje.toDateString());
   fixasAtivas.forEach(f => {
-    if(m.fixasPago[f.id] || m.puladas[f.id] || m.adiadas[f.id]) return;
-    let vencStr = m.vencimentos[f.id] || `${mes}-${String(f.dia).padStart(2, '0')}`;
+    if(restanteFixa(f, mes, m) <= 0 || m.puladas[f.id] || m.adiadas[f.id]) return;
+    let vencStr = vencimentoFixa(f, mes, m);
     const venc = new Date(vencStr + 'T12:00:00');
-    const diffDays = Math.ceil((venc - hoje) / (1000 * 60 * 60 * 24));
-    if (diffDays < 0) alertas.push({tipo:'danger', ttl:'Conta Atrasada!', txt:`A conta <strong>${f.nome}</strong> venceu há ${Math.abs(diffDays)} dias.`});
-    else if (diffDays <= 3) alertas.push({tipo:'warn', ttl:'Vence em breve', txt:`A conta <strong>${f.nome}</strong> vence em ${diffDays} dias.`});
+    const diffDays = Math.round((new Date(venc.toDateString()) - hojeMeiaNoite) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) alertas.push({tipo:'danger', ttl:'Conta Atrasada!', txt:`A conta <strong>${escHtml(f.nome)}</strong> venceu há ${Math.abs(diffDays)} dia(s) e ainda faltam ${fmt(restanteFixa(f, mes, m))}.`});
+    else if (diffDays <= 3) alertas.push({tipo:'warn', ttl:'Vence em breve', txt:`A conta <strong>${escHtml(f.nome)}</strong> vence ${diffDays === 0 ? 'hoje' : diffDays === 1 ? 'amanhã' : 'em ' + diffDays + ' dias'}.`});
   });
   $('alertasVencimento').innerHTML = alertas.length ? alertas.map(a=>`<div class="insight ${a.tipo}"><i class="ph-fill ph-warning-circle"></i><div class="txt"><div class="ttl">${a.ttl}</div>${a.txt}</div></div>`).join('') : '<p class="empty">Nenhuma conta atrasada.</p>';
 
   $('salEu').value = m.salarios.eu || ''; $('salEsp').value = m.salarios.esp || '';
-  $('cfgIfood').value = state.cfg.limiteIfood || '';
+  $('cfgIfood').value = (state.cfg && state.cfg.limiteIfood) || '';
 
-  $('fixasBody').innerHTML = fixasAtivas.map(f => {
-    const pgto = m.fixasPago[f.id];
+  const hojeLista = new Date(new Date().toDateString());
+  const fixasOrdenadas = fixasAtivas.slice().sort((a,b) => {
+    const va = vencimentoFixa(a, mes, m), vb = vencimentoFixa(b, mes, m);
+    const vencidaA = restanteFixa(a, mes, m) > 0 && new Date(va + 'T12:00:00') < hojeLista ? 0 : 1;
+    const vencidaB = restanteFixa(b, mes, m) > 0 && new Date(vb + 'T12:00:00') < hojeLista ? 0 : 1;
+    if(vencidaA !== vencidaB) return vencidaA - vencidaB;
+    return va.localeCompare(vb) || a.nome.localeCompare(b.nome);
+  });
+  $('fixasBody').innerHTML = fixasOrdenadas.map(f => {
+    const pagamentos = getPagamentos(m, f.id);
+    const pagoTotal = totalPagoFixa(m, f.id);
     const valorExibicao = getValorFixa(f, m);
+    const restante = Math.max(0, valorExibicao - pagoTotal);
     const isEdited = m.valoresFixos && m.valoresFixos[f.id] !== undefined;
-    
-    let vencStr = m.vencimentos[f.id] || `${mes}-${String(f.dia).padStart(2, '0')}`;
+
+    let vencStr = vencimentoFixa(f, mes, m);
     const vencFormatado = vencStr.split('-').reverse().join('/');
-    let badge = '<span class="badge pendente">Pendente</span>';
+    const diffDays = Math.round((new Date(new Date(vencStr + 'T12:00:00').toDateString()) - hojeLista) / (1000 * 60 * 60 * 24));
+
+    let badge;
+    if(pagoTotal > 0 && restante <= 0) badge = '<span class="badge pago">✓ Pago</span>';
+    else if(restante > 0 && diffDays < 0) badge = `<span class="badge vencido">Vencido há ${Math.abs(diffDays)} dia(s)${pagoTotal > 0 ? ' · parcial' : ''}</span>`;
+    else if(pagoTotal > 0) badge = `<span class="badge parcial">Parcial · falta ${fmt(restante)}</span>`;
+    else if(diffDays === 0) badge = '<span class="badge vence-breve">Vence hoje</span>';
+    else if(diffDays === 1) badge = '<span class="badge vence-breve">Vence amanhã</span>';
+    else if(m.adiadas[f.id]) badge = '<span class="badge pendente">Rolada</span>';
+    else if(m.puladas[f.id]) badge = '<span class="badge pendente">Pulada</span>';
+    else badge = '<span class="badge pendente">Pendente</span>';
+
     let txtPago = '-';
-    if(pgto) { txtPago = `<div>${fmt(pgto.valor)}</div><div style="font-size:10px">${pgto.quem}</div>`; badge = pgto.parcial ? `<span class="badge parcial">Parcial</span>` : `<span class="badge pago">✓ Pago</span>`; }
-    else if(m.adiadas[f.id]) badge = `<span class="badge adiada">Rolada</span>`;
-    else if(m.puladas[f.id]) badge = '<span class="badge pulada">Pulada</span>';
+    if(pagamentos.length){
+      txtPago = `<div>${fmt(pagoTotal)}</div>` + pagamentos.map(pg =>
+        `<div style="font-size:10px">${escHtml(pg.quem)} · ${fmt(pg.valor)}${pg.data ? ' · ' + pg.data.split('-').reverse().join('/') : ''}</div>`).join('');
+    }
 
     const badgeTipo = f.tipo === 'Cartão' ? 'tipo-cartao' : 'tipo-conta';
+    const freqLabel = labelFrequencia(f, mes);
 
     return `<tr>
       <td>
-        <strong>${f.nome}</strong><br>
+        <strong>${escHtml(f.nome)}</strong><br>
         <span class="badge ${badgeTipo}" style="font-size:9px;padding:2px 6px;cursor:pointer" onclick="editFixaTipo('${f.id}')" title="Mudar Tipo">${f.tipo || 'Conta'}</span>
+        <span class="badge frequencia" style="font-size:9px;padding:2px 6px;cursor:pointer" onclick="editFixaFrequencia('${f.id}')" title="Mudar frequência (mensal, única, anual, parcelada)">${freqLabel || 'Mensal'}</span>
       </td>
       <td>${vencFormatado} <button class="ghost sm" style="margin-left:4px;padding:2px 6px" onclick="editVencimentoMes('${f.id}')">✎</button></td>
       <td>
@@ -1641,11 +2011,12 @@ function render(){
       </td>
       <td>${txtPago}</td><td>${badge}</td>
       <td style="white-space:nowrap">
-        ${!pgto && !m.adiadas[f.id] && !m.puladas[f.id] ? `<button class="ok sm" onclick="abrirModalPgto('${f.id}')">Pagar</button>` : `<button class="danger sm" onclick="desfazerPgto('${f.id}')">Desfazer</button>`}
-        <button class="danger sm" onclick="delFixa('${f.id}')" title="Excluir conta">x</button>
+        ${restante > 0 && !m.adiadas[f.id] && !m.puladas[f.id] ? `<button class="ok sm" onclick="abrirModalPgto('${f.id}')">${pagoTotal > 0 ? 'Pagar restante' : 'Pagar'}</button>` : ''}
+        ${pagamentos.length ? `<button class="danger sm" onclick="desfazerPgto('${f.id}')" title="Desfazer o último pagamento">Desfazer</button>` : ''}
+        <button class="danger sm" onclick="delFixa('${f.id}')" title="Excluir (escolher alcance)">x</button>
       </td>
     </tr>`;
-  }).join('');
+  }).join('') || '<tr><td colspan="6" class="empty">Nenhuma conta neste mês.</td></tr>';
 
   $('extrasBody').innerHTML = m.extras.map(e => `<tr><td>${e.desc}</td><td>${e.pessoa}</td><td class="pos">+${fmt(e.valor)}</td><td><button class="danger" onclick="delExtra(${e.id})">x</button></td></tr>`).join('');
 
@@ -1666,7 +2037,7 @@ function render(){
   $('ifTamiTotal').textContent = fmt(ifoodTami);
   $('ifCasalTotal').textContent = fmt(ifoodCasalTotal);
   
-  const limIf = state.cfg.limiteIfood || 1;
+  const limIf = (state.cfg && state.cfg.limiteIfood) || 1;
   const restIf = limIf - ifoodTotalGeral;
   $('ifLimite').textContent = fmt(limIf);
   $('ifRestante').textContent = fmt(restIf);
