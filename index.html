@@ -3271,7 +3271,12 @@ function temPagamentoOuFaturaNoMes(f, m){
 function fixasDoMes(mes, m){
   m = m || getMes(mes);
   return state.fixas.filter(f => {
-    if(m.ocultas && m.ocultas[f.id]) return false;
+    // Cartão com pagamento/fatura no mês NUNCA some por "oculta" do
+    // cadastro canônico: nos dados reais a duplicada zerada tinha sido
+    // ocultada em dezembro e levou junto MP Tami/NEON/Digio (com
+    // pagamento no registro irmão) de Contas/Checklist/previsto.
+    if(m.ocultas && m.ocultas[f.id] &&
+       !(f.tipo === 'Cartão' && temPagamentoOuFaturaNoMes(f, m))) return false;
     // Excluir cadastro é decisão dela: some da lista (o pagamento
     // continua no relatório e no previsto, sem órfão).
     if(f.arquivada) return false;
@@ -3359,9 +3364,10 @@ function historicoPagamentosHTML(pagamentos, id, nome){
 function relatorioPagos(mes){
   const m = getMes(mes);
   const rel = { vanny:0, tami:0, casal:0, total:0, previsto:0, falta:0, detalhes:[] };
+  const pagamentosVistosGrupo = new Set();
   state.fixas.forEach(f => {
     const oculta = m.ocultas && m.ocultas[f.id];
-    if(oculta) return;
+    if(oculta && !(f.tipo === 'Cartão' && temPagamentoOuFaturaNoMes(f, m))) return;
     const pagamentos = getPagamentos(m, f.id);
     const ativa = fixaAtivaNoMes(f, mes);
     if((ativa || temPagamentoOuFaturaNoMes(f, m)) && ehCartaoCanonico(f)){
@@ -3370,6 +3376,16 @@ function relatorioPagos(mes){
     }
     if(!ativa && !pagamentos.length) return;
     pagamentos.forEach(pg => {
+      // Mesmo pagamento copiado nos dois cadastros do cartão conta uma
+      // vez (valor+data+quem idênticos em registros irmãos). Pagamentos
+      // repetidos no MESMO registro continuam contando.
+      if(f.tipo === 'Cartão'){
+        const chavePg = String(cartaoCanonico(f).id) + '|' + Math.round((pg.valor || 0) * 100) +
+          '|' + (pg.data || '') + '|' + (pg.quem || '');
+        const chaveRegistro = chavePg + '|' + String(f.id);
+        if(pagamentosVistosGrupo.has(chavePg) && !pagamentosVistosGrupo.has(chaveRegistro)) return;
+        pagamentosVistosGrupo.add(chavePg); pagamentosVistosGrupo.add(chaveRegistro);
+      }
       const v = pg.valor || 0;
       if(pg.quem === 'Vanny') rel.vanny += v;
       else if(pg.quem === 'Tami') rel.tami += v;
@@ -3395,24 +3411,100 @@ function relatorioPagos(mes){
 // liquidoEmprestimo > 0 significa: a Tami deve esse valor à Vanny.
 // O empréstimo abate/soma na falta líquida de cada uma, sem dupla
 // contagem e sem transferência entre elas: cada uma paga a sua falta.
-function emprestimoAberto(e){ return Math.max(0, (e.valor||0) - (e.devolvido||0)); }
+function valorEmprestimo(e){
+  if(!e) return 0;
+  const bruto = e.valor ?? e.valorTotal ?? e.quantia ?? e.montante ?? e.total ?? 0;
+  return Math.abs(parseValorInput(bruto));
+}
+function devolvidoEmprestimo(e){
+  if(!e) return 0;
+  if(e.quitado === true || e.pago === true ||
+     ['quitado','pago','encerrado'].includes(String(e.status || '').toLowerCase()))
+    return valorEmprestimo(e);
+  let dev = parseValorInput(e.devolvido ?? e.valorDevolvido ?? e.pagoValor ?? 0);
+  if(Array.isArray(e.devolucoes))
+    dev += e.devolucoes.reduce((soma, d) => soma + parseValorInput(
+      d && typeof d === 'object' ? (d.valor ?? d.quantia ?? 0) : d), 0);
+  if(e.aberto !== undefined && e.aberto !== null && typeof e.aberto !== 'boolean')
+    dev = Math.max(dev, valorEmprestimo(e) - parseValorInput(e.aberto));
+  return Math.max(0, dev);
+}
+function emprestimoAberto(e){
+  return Math.max(0, valorEmprestimo(e) - devolvidoEmprestimo(e));
+}
 function pessoaEmprestimo(nome){
-  const n = String(nome || '').trim();
-  if(['Vanny', 'Vanessa', 'Eu'].includes(n)) return 'Vanny';
-  if(['Tami', 'Tamires', 'Esposa'].includes(n)) return 'Tami';
-  return n;
+  const n = normalizarTexto(String(nome || ''));
+  if(!n) return '';
+  if(['vanny','vanessa','eu'].includes(n) || n.includes('vanessa') || n.includes('vanny')) return 'Vanny';
+  if(['tami','tamires','esposa'].includes(n) || n.includes('tamires') || n.includes('tami')) return 'Tami';
+  return String(nome || '').trim();
 }
 function dataEmprestimoISO(data){
+  if(typeof data === 'number' && data > 0){
+    const d = new Date(data < 1e12 ? data * 1000 : data);
+    return isNaN(d.getTime()) ? '' : ymd(d);
+  }
   const txt = String(data || '').trim();
-  const br = txt.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if(br) return `${br[3]}-${br[2]}-${br[1]}`;
-  return txt.slice(0, 10);
+  let m = txt.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = txt.match(/^(\d{4})-(\d{2})$/);
+  if(m) return `${m[1]}-${m[2]}-01`;
+  m = txt.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})$/);
+  if(m){
+    const ano = m[3].length === 2 ? '20' + m[3] : m[3];
+    return `${ano}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  }
+  m = txt.match(/^(\d{1,2})[\/-](\d{4})$/);
+  if(m) return `${m[2]}-${m[1].padStart(2,'0')}-01`;
+  return '';
+}
+// Formatos reais/legados: lista pode vir como objeto do Firebase,
+// campos de/para com outros nomes, valor em texto "545,00", data em
+// outro formato ou só na descrição ("Vanny emprestou para a Tami").
+// Nada disso pode fazer o empréstimo sumir do relatório.
+function listaEmprestimos(){
+  let lista = state.emprestimos || [];
+  if(typeof lista === 'string'){
+    try { lista = JSON.parse(lista); } catch(e) { lista = []; }
+  }
+  if(lista && !Array.isArray(lista) && typeof lista === 'object')
+    lista = Object.values(lista);
+  return (Array.isArray(lista) ? lista : []).filter(e => e && typeof e === 'object');
+}
+function emprestimoNormalizado(e){
+  let de = pessoaEmprestimo(e.de ?? e.quemEmprestou ?? e.credor ?? e.origem ?? e.pessoaDe ?? e.emprestou ?? '');
+  let para = pessoaEmprestimo(e.para ?? e.quemPegou ?? e.devedor ?? e.destino ?? e.pessoaPara ?? e.pegou ?? '');
+  const desc = String(e.desc || e.descricao || e.obs || '');
+  if((!de || !para) && desc){
+    const d = normalizarTexto(desc);
+    const mencionaVanny = /vanessa|vanny/.test(d), mencionaTami = /tamires|tami/.test(d);
+    if(mencionaVanny && mencionaTami){
+      const vannyAntes = Math.min(...[d.indexOf('vanessa'), d.indexOf('vanny')].filter(x => x >= 0));
+      const tamiAntes = Math.min(...[d.indexOf('tamires'), d.indexOf('tami')].filter(x => x >= 0));
+      if(!de) de = vannyAntes < tamiAntes ? 'Vanny' : 'Tami';
+      if(!para) para = de === 'Vanny' ? 'Tami' : 'Vanny';
+    } else if(mencionaVanny || mencionaTami){
+      const citada = mencionaVanny ? 'Vanny' : 'Tami';
+      if(/para|pra/.test(d) && !para) para = citada;
+      else if(!de) de = citada;
+      if(de && !para) para = de === 'Vanny' ? 'Tami' : 'Vanny';
+      if(para && !de) de = para === 'Vanny' ? 'Tami' : 'Vanny';
+    }
+  }
+  const pessoaUnica = pessoaEmprestimo(e.pessoa || e.quem || '');
+  if(pessoaUnica && (!de || !para)){
+    if(!de) de = pessoaUnica;
+    if(!para) para = de === 'Vanny' ? 'Tami' : 'Vanny';
+  }
+  return { ...e, de, para, valor: valorEmprestimo(e),
+    devolvido: devolvidoEmprestimo(e),
+    data: dataEmprestimoISO(e.data ?? e.dataEmprestimo ?? e.criadoEm ?? e.mes ?? e.mesReferencia ?? ''),
+    desc };
 }
 function emprestimosDoMes(mes){
   const fimMes = mes + '-31';
-  return (state.emprestimos||[]).filter(e => {
-    const data = dataEmprestimoISO(e.data);
-    return !data || data <= fimMes;
+  return listaEmprestimos().map(emprestimoNormalizado).filter(e => {
+    return !e.data || e.data <= fimMes;
   });
 }
 function relatorioCasal(mes){
@@ -3429,10 +3521,6 @@ function relatorioCasal(mes){
   });
   const faltaVanny = metade - rel.efetivoVanny;
   const faltaTami = metade - rel.efetivoTami;
-  // Falta líquida: quem emprestou já adiantou o dinheiro, então o empréstimo
-  // ABATE da falta dela; quem pegou precisa devolver, então SOMA na falta dela.
-  // Ex.: Vanny emprestou 545 -> falta líquida Vanny 1.926,82 - 545 = 1.381,82;
-  // Tami 3.112,91 + 545 = 3.657,91. A soma continua sendo o total que falta.
   const faltaLiquidaVanny = faltaVanny + vannyRecebeu - vannyEmprestou;
   const faltaLiquidaTami = faltaTami + tamiRecebeu - tamiEmprestou;
   const acertoContas = (rel.efetivoVanny - rel.efetivoTami) / 2;
@@ -4417,17 +4505,46 @@ function chaveBancoCartao(f){
 function cartoesMesmoGrupo(a, b){
   if(!a || !b || a.tipo !== 'Cartão' || b.tipo !== 'Cartão') return false;
   if(String(a.id) === String(b.id)) return true;
-  if(chaveBancoCartao(a) !== chaveBancoCartao(b)) return false;
-  const ia = identidadeCartao(a), ib = identidadeCartao(b);
-  if(ia.ultimos4 && ib.ultimos4 && ia.ultimos4 !== ib.ultimos4) return false;
-  if(ia.titular !== ib.titular && ia.titular !== 'Casal' && ib.titular !== 'Casal') return false;
-  return true;
+  return chaveGrupoCartao(a) === chaveGrupoCartao(b);
+}
+function titularGrupoCartao(f){
+  const titular = identidadeCartao(f).titular;
+  if(titular !== 'Casal') return titular;
+  // Cadastro "casal" do mesmo banco só consolida com titular explícito
+  // se houver UM só (NEON casal + NEON Tami). Se existem MP Vanny e
+  // MP Tami, o cadastro casal é grupo próprio — antes ele virava ponte
+  // entre as duas e o canônico entrava em ciclo (nenhum registro era
+  // canônico, a conta sumia de Contas/Checklist/previsto).
+  const banco = chaveBancoCartao(f);
+  const ult4 = identidadeCartao(f).ultimos4;
+  const explicitos = new Set(state.fixas
+    .filter(x => x.tipo === 'Cartão' && chaveBancoCartao(x) === banco &&
+      identidadeCartao(x).titular !== 'Casal' &&
+      (!ult4 || !identidadeCartao(x).ultimos4 || identidadeCartao(x).ultimos4 === ult4))
+    .map(x => identidadeCartao(x).titular));
+  return explicitos.size === 1 ? [...explicitos][0] : 'Casal';
+}
+function chaveGrupoCartao(f){
+  const banco = chaveBancoCartao(f);
+  const titular = titularGrupoCartao(f);
+  let ult4 = identidadeCartao(f).ultimos4;
+  if(!ult4){
+    const preenchidos = new Set(state.fixas
+      .filter(x => x.tipo === 'Cartão' && chaveBancoCartao(x) === banco &&
+        titularGrupoCartao(x) === titular && identidadeCartao(x).ultimos4)
+      .map(x => identidadeCartao(x).ultimos4));
+    if(preenchidos.size === 1) ult4 = [...preenchidos][0];
+  }
+  return banco + '|' + titular + '|' + ult4;
 }
 function grupoCartao(f){
   if(!f || f.tipo !== 'Cartão') return f ? [f] : [];
   // Arquivado entra no grupo: pagamento/fatura dele soma no canônico
-  // em vez de virar órfão fora do previsto.
-  const grupo = state.fixas.filter(x => x.tipo === 'Cartão' && cartoesMesmoGrupo(f, x));
+  // em vez de virar órfão fora do previsto. Grupo por chave de
+  // equivalência: todo registro do grupo enxerga o mesmo grupo e o
+  // mesmo canônico (sem ciclo).
+  const chave = chaveGrupoCartao(f);
+  const grupo = state.fixas.filter(x => x.tipo === 'Cartão' && chaveGrupoCartao(x) === chave);
   return grupo.length ? grupo : [f];
 }
 function pontuacaoCartaoCanonico(f){
@@ -4474,13 +4591,25 @@ function idCartaoCanonico(id){
   const f = cartaoPorId(id);
   return f && f.tipo === 'Cartão' ? cartaoCanonico(f).id : id;
 }
-function totalPagoGrupoCartao(f, m){
-  if(!f || f.tipo !== 'Cartão') return totalPagoFixa(m, f && f.id);
-  return grupoCartao(f).reduce((s, x) => s + totalPagoFixa(m, x.id), 0);
-}
 function pagamentosGrupoCartao(f, m){
   if(!f || f.tipo !== 'Cartão') return getPagamentos(m, f && f.id);
-  return grupoCartao(f).flatMap(x => getPagamentos(m, x.id));
+  // Pagamento idêntico (valor+data+quem) copiado em dois cadastros do
+  // mesmo cartão conta uma vez; repetição no mesmo registro conta.
+  const vistos = new Set(), lista = [];
+  grupoCartao(f).forEach(x => {
+    getPagamentos(m, x.id).forEach(pg => {
+      const chave = Math.round((pg.valor || 0) * 100) + '|' + (pg.data || '') + '|' + (pg.quem || '');
+      if(vistos.has(chave + '|' + String(x.id)) || !vistos.has(chave)){
+        lista.push(pg);
+      }
+      vistos.add(chave); vistos.add(chave + '|' + String(x.id));
+    });
+  });
+  return lista;
+}
+function totalPagoGrupoCartao(f, m){
+  if(!f || f.tipo !== 'Cartão') return totalPagoFixa(m, f && f.id);
+  return pagamentosGrupoCartao(f, m).reduce((s, pg) => s + (pg.valor || 0), 0);
 }
 // Parcela conhecida de fatura já importada: item "Parcela 1 de 2" na
 // fatura de janeiro garante a parcela de fevereiro nas contas, mesmo
@@ -4889,7 +5018,7 @@ function renderFaturaFormacao(mes){
     return `<div class="formacao-card">
       <div class="formacao-topo">${miniCartaoHTML(f, 'md')}
         <div class="txt"><b>${escHtml(nomeCartaoExibicao(f.nome))}</b>
-        <span>${faturaImportada ? `Fatura oficial importada: ${fmt(faturaImportada.total)}` : `Fatura prevista: ${fmt(previsto)}`}${diaFechamentoCartao(f) ? ` · fecha dia ${diaFechamentoCartao(f)}` : ''} · vence dia ${f.dia || '-'}</span></div>
+        <span>${faturaImportada ? `Fatura oficial importada: ${fmt(faturaImportada.total)}` : `Fatura prevista: ${fmt(previsto)}`}${faturaImportada && Math.abs(previsto - (faturaImportada.total || 0)) > 0.005 ? ` · total do mês reconciliado: ${fmt(previsto)} (importada não soma por cima do valor já lançado)` : ''}${diaFechamentoCartao(f) ? ` · fecha dia ${diaFechamentoCartao(f)}` : ''} · vence dia ${f.dia || '-'}</span></div>
         <div class="formacao-total"><span>acumulado lançado</span><b>${fmt(resumo.total)}</b>
         <span>${resumo.qtd} compra(s)${resumo.confirmadas > 0 ? ` · ${fmt(resumo.confirmadas)} confirmado` : ''}${resumo.semCorrespondente > 0 ? ` · ${fmt(resumo.semCorrespondente)} sem correspondente` : ''}</span></div>
       </div>
@@ -4915,9 +5044,14 @@ function faturasImportadasDoMes(mes){
     const atual = porCanonico.get(chave) || { cartaoId: chave, fatura, cartao: canonico || null,
       nome: canonico ? nomeCartaoExibicao(canonico.nome) : 'Cartão removido',
       total: 0, qtdItens: 0, pago: 0, ids: [] };
-    atual.total += fatura.total || 0;
-    atual.qtdItens += (fatura.itens || []).length;
-    atual.pago += totalPagoFixa(m, cartaoId);
+    // Fatura importada em dois cadastros do mesmo cartão é a mesma
+    // fatura: total é o maior registrado, nunca a soma.
+    if((fatura.total || 0) >= atual.total){
+      atual.total = fatura.total || 0;
+      atual.fatura = fatura;
+      atual.qtdItens = (fatura.itens || []).length;
+    }
+    atual.pago = canonico ? totalPagoGrupoCartao(canonico, m) : totalPagoFixa(m, cartaoId);
     atual.ids.push(cartaoId);
     porCanonico.set(chave, atual);
   });
@@ -6552,7 +6686,16 @@ function analiseCartoesSemCache(mes){
   const itens = [];
   const manuaisIgnorados = [];
   const cartoesComFatura = new Set(Object.keys(m.faturas || {}).map(String));
+  const faturaPorGrupo = new Map();
   Object.entries(m.faturas || {}).forEach(([cartaoId, fatura]) => {
+    const chave = String(idCartaoCanonico(cartaoId));
+    const atual = faturaPorGrupo.get(chave);
+    if(!atual || (fatura.total || 0) > (atual.fatura.total || 0) ||
+       ((fatura.total || 0) === (atual.fatura.total || 0) &&
+        (fatura.itens || []).length > (atual.fatura.itens || []).length))
+      faturaPorGrupo.set(chave, { cartaoId, fatura });
+  });
+  faturaPorGrupo.forEach(({ cartaoId, fatura }) => {
     (fatura.itens || []).forEach((i, faturaItemIndex) => itens.push({ ...i, cartaoId, cartao: nomeCartao(cartaoId), origem: 'fatura', mesAnalise: mes, faturaItemIndex }));
   });
   const manuais = [
@@ -6819,13 +6962,10 @@ function normalizarDados() {
       grupo.forEach(x => { if (x.valor) { x.valor = 0; mudou = true; } });
     });
   }
-  (state.emprestimos || []).forEach(e => {
-    const de = pessoaEmprestimo(e.de), para = pessoaEmprestimo(e.para);
-    const data = dataEmprestimoISO(e.data);
-    if (de !== e.de) { e.de = de; mudou = true; }
-    if (para !== e.para) { e.para = para; mudou = true; }
-    if (data && data !== e.data) { e.data = data; mudou = true; }
-  });
+  const emprestimosNorm = listaEmprestimos().map(emprestimoNormalizado);
+  if (JSON.stringify(emprestimosNorm) !== JSON.stringify(state.emprestimos)) {
+    state.emprestimos = emprestimosNorm; mudou = true;
+  }
 
   if (mudou) localStorage.setItem('financas_local', JSON.stringify(state));
 }
@@ -7041,27 +7181,37 @@ function valorIndividualCartao(f, m, mes){
   const acumulado = resumoFaturaEmFormacao(f.id, mes, { individual: true }).total;
   return Math.max(base, acumulado);
 }
+// Total do cartão no mês, reconciliado entre as fontes do grupo
+// duplicado. Regra (caso real dez/2026): valor lançado/legado,
+// fatura importada e formação são REPRESENTAÇÕES da mesma fatura,
+// nunca parcelas que se somam. Vale o maior total conhecido do mês:
+// - MP Tami: lançado 1.809,06, importada registrou 1.089,50 (o que
+//   faltava) e pago 719,56 -> total 1.809,06, falta 1.089,50. A
+//   importada menor não apaga o total já lançado nem o pagamento.
+// - NEON: lançado 1.085,61, importada 909,67 -> total 1.085,61.
+// - Digio: oficial 994,99 com formação 663,70 por cima -> 994,99.
+// Sem fatura importada, formação+parcelas conhecidas alimentam a
+// previsão, sem ficar abaixo do valor já lançado no mês.
+function totalCartaoMes(f, m, mes){
+  const grupo = grupoCartao(f);
+  const bases = grupo.map(x => getValorFixaBase(x, m, mes));
+  const oficiais = grupo.map(x => (m.faturas && m.faturas[x.id] && m.faturas[x.id].total) || 0);
+  const maiorBase = Math.max(0, ...bases);
+  const maiorOficial = Math.max(0, ...oficiais);
+  const pago = totalPagoGrupoCartao(f, m);
+  if(maiorOficial > 0)
+    return Math.max(maiorBase, maiorOficial, pago);
+  const formacao = resumoFaturaEmFormacao(f.id, mes).total;
+  const conhecidas = parcelasConhecidasImportadas(f.id, mes).total;
+  return Math.max(maiorBase, formacao + conhecidas, pago > 0 && maiorBase > 0 ? maiorBase : 0);
+}
 function getValorFixa(f, m, mes) {
   const base = getValorFixaBase(f, m, mes);
   if(!f || f.tipo !== 'Cartão') return base;
   const ref = mes || MES_DO_OBJETO.get(m) || '';
   if(!ref) return base;
-  // Cadastro duplicado: o canônico carrega o grupo inteiro (valor,
-  // formação e fatura importada em qualquer registro); o duplicado
-  // sozinho vale o dele, mas não entra nas listas nem nos totais.
   if(!ehCartaoCanonico(f)) return valorIndividualCartao(f, m, ref);
-  const grupo = grupoCartao(f);
-  let somaIndividual = grupo.reduce((s, x) => s + valorIndividualCartao(x, m, ref), 0);
-  // Legado repetido nos dois cadastros do mesmo cartão é a mesma
-  // fatura: conta o maior uma vez, não soma os dois.
-  const legados = grupo.map(x => valorLegadoCartao(x, m, ref)).filter(v => v > 0);
-  if(legados.length > 1)
-    somaIndividual -= legados.reduce((s, v) => s + v, 0) - Math.max(...legados);
-  const temFaturaImportada = grupo.some(x => m.faturas && m.faturas[x.id]);
-  if(temFaturaImportada) return somaIndividual;
-  const formacao = resumoFaturaEmFormacao(f.id, ref).total;
-  const conhecidas = parcelasConhecidasImportadas(f.id, ref).total;
-  return Math.max(somaIndividual, formacao + conhecidas);
+  return totalCartaoMes(f, m, ref);
 }
 
 
@@ -8524,7 +8674,7 @@ function coletarAlertas(){
           texto: `${nomeCartaoExibicao(f.nome)}: fatura prevista de ${fmt(uso.faturaMes)} é ${Math.round(uso.pct)}% do limite de ${fmt(uso.limite)}${uso.livre >= 0 ? ` (livre: ${fmt(uso.livre)})` : ` (passou ${fmt(Math.abs(uso.livre))})`}.`,
           aba: 'cartoes', ordem: uso.faixa === 'estourado' ? -50 : -10 });
     });
-    (state.emprestimos || []).forEach(e => {
+    listaEmprestimos().map(emprestimoNormalizado).forEach(e => {
       const aberto = emprestimoAberto(e);
       if(aberto > 0) alertas.push({ id: `emprestimo-${e.id}`, tipo: 'emprestimo', nivel: 'info', icone: 'ph-hand-coins',
         titulo: 'Empréstimo em aberto',
@@ -9333,7 +9483,8 @@ function analiseEconomiaSemCache(mes){
     .map(i => ({ nome: i.nome, tipo: i.tipo, valor: i.previsto, restante: i.restante, status: i.status,
       pct: checklist.previsto > 0 ? i.previsto / checklist.previsto * 100 : 0 }));
   const cartoesPrevistos = state.fixas
-    .filter(f => f.tipo === 'Cartão' && !f.arquivada && fixaAtivaNoMes(f, mes))
+    .filter(f => f.tipo === 'Cartão' && !f.arquivada && ehCartaoCanonico(f) &&
+      (fixaAtivaNoMes(f, mes) || temPagamentoOuFaturaNoMes(f, m)))
     .map(f => ({ nome: nomeCartaoExibicao(f.nome), valor: getValorFixa(f, m, mes), limite: f.limite || 0 }))
     .filter(f => f.valor > 0.005).sort((a, b) => b.valor - a.valor);
   const totalFaturas = cartoesPrevistos.reduce((s, f) => s + f.valor, 0);
@@ -9343,7 +9494,7 @@ function analiseEconomiaSemCache(mes){
   const variacoes = [];
   if(temAnterior){
     const mAnt = getMes(mesAnterior);
-    state.fixas.filter(f => fixaAtivaNoMes(f, mes) && fixaAtivaNoMes(f, mesAnterior)).forEach(f => {
+    state.fixas.filter(f => ehCartaoCanonico(f) && fixaAtivaNoMes(f, mes) && fixaAtivaNoMes(f, mesAnterior)).forEach(f => {
       const atual = getValorFixa(f, m, mes);
       const anterior = getValorFixa(f, mAnt, mesAnterior);
       if(Math.abs(atual - anterior) > 0.005)
@@ -9390,11 +9541,12 @@ function analiseEconomiaSemCache(mes){
     futuroComprometido: cats.cartoes.parcelasFuturasTotal + futuroParceladasFixas + terceiros.totalAberto
   };
 
-  const receitas = dash.receitas.total;
+  const receitas = dash.receitas.recebido;
   const despesas = dash.despesasPrevistas;
   const saldo = dash.saldoPrevisto;
   const projecao = {
-    receitas, despesas, saldo,
+    receitas, receitasPrevistas: dash.receitas.total,
+    saldoComReceitasPrevistas: dash.saldoComReceitasPrevistas, despesas, saldo,
     faltaCobrir: Math.max(0, -saldo),
     pctCorteNecessario: despesas > 0 && saldo < 0 ? Math.abs(saldo) / despesas * 100 : 0,
     pctReceitasComprometidas: receitas > 0 ? despesas / receitas * 100 : null,
@@ -9911,11 +10063,11 @@ function renderEconomia(mes){
         ? `Faltam <strong>${fmt(p.faltaCobrir)}</strong> para fechar o mês. Abaixo: onde deu errado, o plano pro mês que vem e os meses seguintes.`
         : `Margem de <strong>${fmt(p.saldo)}</strong> no mês. Abaixo: onde pesou, o plano pro mês que vem e os meses seguintes.`}</p>
       <div class="eco-hero-grid">
-        <div class="eco-hero-item"><span class="lbl">Receitas do mês</span><strong>${fmt(p.receitas)}</strong>
+        <div class="eco-hero-item"><span class="lbl">Receitas que já entraram</span><strong>${fmt(p.receitas)}</strong>
           <span class="sub">${p.receitasPendentes > 0 ? fmt(p.receitasPendentes) + ' ainda vai cair' : 'tudo já entrou'}</span></div>
         <div class="eco-hero-item"><span class="lbl">Despesas previstas</span><strong>${fmt(p.despesas)}</strong>
           <span class="sub">${p.pctReceitasComprometidas !== null ? Math.round(p.pctReceitasComprometidas) + '% das receitas' : 'sem receita lançada'}</span></div>
-        <div class="eco-hero-item"><span class="lbl">Saldo previsto</span>
+        <div class="eco-hero-item"><span class="lbl">Saldo (já entrou − despesas)</span>
           <strong class="${p.saldo >= 0 ? 'pos' : 'neg'}">${fmt(p.saldo)}</strong>
           <span class="sub">${p.faltaCobrir > 0 ? 'faltam ' + fmt(p.faltaCobrir) + ' para fechar no zero' : 'margem do mês'}</span></div>
         <div class="eco-hero-item"><span class="lbl">Falta pagar de contas</span><strong>${fmt(p.faltaPagarContas)}</strong>
@@ -10528,7 +10680,7 @@ function textoRelatorioWhatsApp(mes) {
   const gastoCasa = somaComputavel(m.outros) + fixasDoMes(mes, m).reduce((s,f)=>s+getValorFixa(f, m),0);
   const gastoVanny = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Vanny'));
   const gastoTami = somaComputavel(m.pessoais.filter(p=>p.pessoa==='Tami'));
-  const saldo = rec.total - (gastoCasa + gastoVanny + gastoTami);
+  const saldo = rec.recebido - (gastoCasa + gastoVanny + gastoTami);
   const ter = resumoTerceiros(mes);
   const proximas = proximasContasRelatorio(mes, m, 3);
   const pctPago = rel.previsto > 0 ? Math.round(rel.total / rel.previsto * 100) : 0;
@@ -10613,14 +10765,14 @@ function textoRelatorioWhatsApp(mes) {
 
   partes.push(
     SEP,
-    `💰 *Receitas do mês:* ${fmt(rec.total)}`,
+    `💰 *Receitas que já entraram:* ${fmt(rec.recebido)}` + (rec.pendente > 0.005 ? `\n⏳ *Ainda vai entrar:* ${fmt(rec.pendente)} (saldo com receitas previstas: ${fmt(saldo + rec.pendente)})` : ''),
     `🏠 *Contas + cartões:* ${fmt(gastoCasa)}`
   );
   if(gastoVanny > 0 || gastoTami > 0){
     partes.push(`🛍️ *Gastos pessoais:* ${nomeExibido('Vanny')} ${fmt(gastoVanny)} · ${nomeExibido('Tami')} ${fmt(gastoTami)}`);
   }
   if(ter.doMes > 0) partes.push(`💳 *Cartão de terceiros no mês:* ${fmt(ter.doMes)} a pagar ao(s) dono(s)`);
-  partes.push(`${saldo >= 0 ? '✅' : '⚠️'} *Saldo previsto:* *${fmt(saldo)}*`);
+  partes.push(`${saldo >= 0 ? '✅' : '⚠️'} *Saldo (já entrou − despesas):* *${fmt(saldo)}*`);
 
   return partes.join('\n');
 }
@@ -10937,7 +11089,7 @@ function gerarRelatorio() {
 
   const gastosOutros = somaComputavel(m.outros);
   const totalDespesas = totalContas + totalCartoes + gastosOutros;
-  const saldoFinal = rec.total - totalDespesas;
+  const saldoFinal = rec.recebido - totalDespesas;
 
   const linha = (rotulo, valor, classe, sub) =>
     `<div class="pdf-linha ${classe || ''}"><span>${rotulo}${sub ? `<span class="pdf-sub">${sub}</span>` : ''}</span><strong>${valor}</strong></div>`;
@@ -11080,11 +11232,12 @@ function gerarRelatorio() {
     <div class="pdf-secao">
       <div class="pdf-secao-titulo"><h2>Balanço do mês</h2><span>receitas contra despesas previstas</span></div>
       <div class="pdf-balanco">
-        ${linha('(+) Receitas do mês', fmt(rec.total))}
+        ${linha('(+) Receitas que já entraram', fmt(rec.recebido))}
+        ${rec.pendente > 0.005 ? linha('(+) Ainda vai entrar (receita pendente)', fmt(rec.pendente), '', 'Fora do saldo abaixo; com ela, o saldo seria ' + fmt(saldoFinal + rec.pendente) + '.') : ''}
         ${linha('(-) Contas da casa', fmt(totalContas))}
         ${linha('(-) Faturas de cartão', fmt(totalCartoes))}
         ${linha('(-) Outros gastos variáveis', fmt(gastosOutros))}
-        <div class="pdf-balanco-total"><span>(=) Saldo previsto</span>
+        <div class="pdf-balanco-total"><span>(=) Saldo (já entrou − despesas)</span>
           <span class="val ${saldoFinal >= 0 ? 'positivo' : 'negativo'}">${fmt(saldoFinal)}</span></div>
       </div>
     </div>
@@ -11173,7 +11326,7 @@ function marcarSegmentado(id, ativo){
 function focarNovoEmprestimo(){ abrirModalEmprestimo(); }
 
 function registrarDevolucaoRelatorio(){
-  const abertos = (state.emprestimos||[]).filter(e => emprestimoAberto(e) > 0.005);
+  const abertos = listaEmprestimos().map(emprestimoNormalizado).filter(e => emprestimoAberto(e) > 0.005);
   if(!abertos.length) return;
   if(abertos.length === 1){ devolverEmprestimo(abertos[0].id); return; }
   abrirModal({
@@ -11197,7 +11350,7 @@ function renderRelatorio(mes){
   marcarSegmentado('relModoContas', !comEmprestimo);
   marcarSegmentado('relModoCom', comEmprestimo);
   ['Todas','Vanny','Tami','Casal'].forEach(f => marcarSegmentado('relFiltro' + f, relatorioFiltroPagador === f));
-  const temAberto = (state.emprestimos||[]).some(e => emprestimoAberto(e) > 0.005);
+  const temAberto = listaEmprestimos().some(e => emprestimoAberto(e) > 0.005);
   if($('relBtnDevolucao')) $('relBtnDevolucao').style.display = temAberto ? '' : 'none';
   $('relPrevisto').textContent = fmt(rel.previsto);
   $('relPagoVanny').textContent = fmt(rel.vanny);
@@ -11248,7 +11401,7 @@ function renderRelatorio(mes){
     ? `Cartão de terceiros neste mês (separado das contas da casa): <strong>${fmt(ter.doMes)}</strong> a pagar ao(s) dono(s) do cartão` +
       (ter.doMesPago > 0 ? ` e <strong>${fmt(ter.doMesPago)}</strong> já pago(s)` : '') + '. Detalhes na aba Cartão de terceiros.'
     : '';
-  $('emprestimosBody').innerHTML = (state.emprestimos||[]).slice().sort((a,b) => (b.data||'').localeCompare(a.data||'')).map(e => {
+  $('emprestimosBody').innerHTML = listaEmprestimos().map(emprestimoNormalizado).slice().sort((a,b) => (b.data||'').localeCompare(a.data||'')).map(e => {
     const aberto = emprestimoAberto(e);
     return `<tr>
       <td>${avatarHTML(e.de, 26)} <strong>${escHtml(nomeExibido(e.de))} → ${escHtml(nomeExibido(e.para))}</strong> ${avatarHTML(e.para, 26)}${e.desc ? `<br><span style="font-size:11px;color:var(--text-muted)">${escHtml(e.desc)}</span>` : ''}</td>
@@ -11662,7 +11815,7 @@ function renderReceitas(mes){
         <span>Já recebido</span><span>${fmt(rec.recebido)} de ${fmt(rec.total)} (${Math.round(rec.recebido/rec.total*100)}%)</span>
       </div>
       <div class="progress-track" style="margin-top:6px"><div class="progress-fill ok" style="width:${Math.min(100, rec.recebido/rec.total*100)}%"></div></div>
-      <p class="card-sub" style="margin-top:8px">O saldo previsto do Dashboard usa as receitas previstas (${fmt(rec.total)}); o “já entrou” mostra o que realmente caiu na conta.</p>
+      <p class="card-sub" style="margin-top:8px">O saldo principal do Dashboard usa o que já entrou (${fmt(rec.recebido)}) menos as despesas previstas; receita ainda pendente aparece separada no saldo com receitas previstas.</p>
     </div>`
     : '<p class="empty">Nenhuma receita lançada neste mês. Informe os salários abaixo ou adicione uma receita.</p>';
   const extrasOrdenadas = rec.extras.slice().sort((a, b) =>
@@ -11725,13 +11878,17 @@ function dashboardResumo(mes, hojeISO){
     pagas: todasFixas.filter(f => restanteFixa(f, mes, m) <= 0.005).length };
   return { receitas: rec, previstoContas: rel.previsto, pago: rel.total, falta: rel.falta, checklist,
     pctPago: rel.previsto > 0 ? rel.total / rel.previsto * 100 : 0,
-    saldoPrevisto: rec.total - despesasPrevistas, despesasPrevistas,
+    // Saldo principal = o que JÁ ENTROU menos despesas previstas.
+    // Receita futura pendente não mistura: fica no saldo com
+    // receitas previstas, rotulado separado.
+    saldoPrevisto: rec.recebido - despesasPrevistas,
+    saldoComReceitasPrevistas: rec.total - despesasPrevistas, despesasPrevistas,
     gastoCasa: rel.previsto + gastoCasaOutros, gastoVanny, gastoTami,
     faltaVanny: rel.faltaVanny, faltaTami: rel.faltaTami,
     faltaLiquidaVanny: rel.faltaLiquidaVanny, faltaLiquidaTami: rel.faltaLiquidaTami, liquidoEmprestimo: rel.liquidoEmprestimo,
     acertoLiquido: rel.acertoLiquido, acertoLiquidoTxt: rel.acertoLiquidoTxt,
     anterior: { mes: mesAnterior, receitas: recAnterior, despesas: despAnterior,
-      saldo: recAnterior - despAnterior,
+      saldo: receitasDoMes(mesAnterior).recebido - despAnterior,
       varReceitas: variacao(rec.total, recAnterior),
       varDespesas: variacao(despesasPrevistas, despAnterior) },
     rel, proximos };
@@ -11741,7 +11898,7 @@ function fluxoUltimosMeses(mes, qtd){
   for(let i = (qtd || 6) - 1; i >= 0; i--){
     const ymStr = avancarMes(mes, -i);
     const mm = state.meses && state.meses[ymStr] ? getMes(ymStr) : null;
-    const rec = receitasDoMes(ymStr).total;
+    const rec = receitasDoMes(ymStr).recebido;
     const des = mm
       ? fixasDoMes(ymStr, mm).reduce((s, f) => s + getValorFixa(f, mm, ymStr), 0)
         + somaComputavel(mm.outros) + somaComputavel(mm.pessoais)
@@ -11792,7 +11949,7 @@ function renderDashboard(mes){
   const statusClasse = d.saldoPrevisto < 0 ? 'perigo'
     : (d.receitas.total > 0 && d.saldoPrevisto < d.receitas.total * 0.1) ? 'alerta' : '';
   const statusTxt = d.saldoPrevisto < 0
-    ? `Atenção: as despesas passam as receitas em ${fmt(Math.abs(d.saldoPrevisto))}.`
+      ? `Atenção: as despesas passam o que já entrou em ${fmt(Math.abs(d.saldoPrevisto))}.`
     : statusClasse === 'alerta'
       ? `Margem apertada: sobram ${fmt(d.saldoPrevisto)} previstos.`
       : 'Mês sob controle.';
@@ -11801,12 +11958,12 @@ function renderDashboard(mes){
     <h1>${escHtml(mesPorExtenso(mes).replace(/^./, ch => ch.toUpperCase()))}</h1>
     <div class="dash-hero-grid">
       <div>
-        <div class="hero-saldo-lbl">Saldo previsto do mês</div>
+        <div class="hero-saldo-lbl">Saldo do mês (com o que já entrou)</div>
         <div class="hero-saldo ${d.saldoPrevisto < 0 ? 'negativo' : ''}">${fmt(d.saldoPrevisto)}</div>
         <div class="hero-fluxo">
-          <span>Receitas <b>${fmt(d.receitas.total)}</b></span>
-          <span>Despesas previstas <b>${fmt(d.despesasPrevistas)}</b></span>
           <span>Já entrou <b>${fmt(d.receitas.recebido)}</b></span>
+          <span>Despesas previstas <b>${fmt(d.despesasPrevistas)}</b></span>
+          ${d.receitas.pendente > 0.005 ? `<span>Ainda vai entrar <b>${fmt(d.receitas.pendente)}</b> · saldo com receitas previstas <b>${fmt(d.saldoComReceitasPrevistas)}</b></span>` : `<span>Receitas <b>${fmt(d.receitas.total)}</b></span>`}
         </div>
         <span class="hero-status ${statusClasse}"><span class="ponto"></span>${escHtml(statusTxt)}</span>
       </div>
@@ -12383,7 +12540,7 @@ function render(abaDestino){
   const fixasAtivas = fixasDoMes(mes, m);
   const relPagos = relatorioPagos(mes);
   const relCasal = relatorioCasal(mes);
-  const recTotal = receitasDoMes(mes).total;
+  const recTotal = receitasDoMes(mes).recebido;
 
   let totalPrevistoFixas = 0, totalPagoFixas = 0, totalFaltaFixas = 0;
   fixasAtivas.forEach(f => {
