@@ -130,7 +130,8 @@ function criarAmbiente() {
       mesFaturaCompraCartao, mesInicialCompraCartao, diaFechamentoCartao, textoDestinoFatura,
       grupoCartao, cartaoCanonico, ehCartaoCanonico, cartoesConsolidados, cartaoTemPresencaNoMes,
       parcelasConhecidasImportadas, parsePrintFaturaTexto, mesclarPrintsFatura,
-      processarTextosPrintFatura, lerImagensFatura, dadosChecklist,
+      processarTextosPrintFatura, lerImagensFatura, dadosChecklist, normalizarDados,
+      totalPagoGrupoCartao, pagamentosGrupoCartao,
       get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
       set faturaPreview(v){ faturaPreview = v; }
@@ -3334,6 +3335,141 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(html.includes('lerImagensFatura') && html.includes('multiple') && html.includes('OCR local'),
      'print: UI aceita varios prints com OCR no aparelho');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (57)');
+
+  // ============================================================
+  console.log('\n[58] Regressao dezembro: prints de 17/12 voltam exatos');
+  // Cenario fiel aos prints: MP Tami/NEON/digio legados (valor so no
+  // cadastro f.valor, sem valoresFixos nem fatura importada), digio
+  // duplicado com pagamento no registro irmao, Afinz/MP Vanessa/
+  // Santander com valor do mes, emprestimo de 545 em aberto.
+  const estado58 = () => {
+    const conta = (id, nome, valor, dia) => ({ id, nome, tipo: 'Conta', valor, dia, startMonth: '2026-11' });
+    const cartao = (id, nome, valor, dia, extra) => ({ id, nome, tipo: 'Cartão', valor, dia, startMonth: '2026-11', ...(extra || {}) });
+    const pg = (valor, quem) => ({ pagamentos: [{ valor, data: '2026-12-10', quem }], valor });
+    return {
+      cfg: { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} },
+      fixas: [
+        conta('construtora', 'Construtora', 457.10, 20),
+        cartao('mptami', 'Fatura MP Tami', 1809.06, 7, { limite: 2000,
+          cartaoVisual: { banco: 'mercado-pago', bandeira: 'visa', titular: 'Tami' } }),
+        conta('jota58', 'Jota Nunes', 2773.57, 30),
+        conta('shoppe', 'SHOPPE', 55, 15),
+        conta('energia58', 'Energia', 472.14, 20),
+        cartao('afinz58', 'Fatura Afinz', 0, 3, { limite: 1500 }),
+        conta('caixa58', 'FATURA DA CAIXA ATRASADA', 731.25, 4),
+        cartao('neon58', 'Fatura NEON', 1085.61, 5, { limite: 431.68 }),
+        cartao('digio2-58', 'Fatura digio', 994.99, 6),
+        cartao('digio58', 'Fatura Digio', 0, 8, { limite: 1211 }),
+        conta('empmp', 'Emprestimo MP Vanny', 68.54, 7),
+        cartao('mpv58', 'Fatura MP Vanessa', 0, 7, { limite: 1095.76,
+          cartaoVisual: { banco: 'mercado-pago', bandeira: 'visa', titular: 'Vanny' } }),
+        conta('cond58', 'Condomínio', 184, 10),
+        cartao('sant58', 'Fatura Santander', 0, 11),
+        conta('space58', 'Spacelink', 79.90, 12),
+        conta('agua58', 'Água', 92.07, 13)
+      ],
+      dividas: [], metas: [], terceiros: [], comprasCartao: [],
+      emprestimos: [{ id: 'emp545', de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0,
+        data: '2026-12-10', desc: 'Santander 250 + Digio 295' }],
+      meses: { '2026-12': {
+        salarios: { eu: 4396.18, esp: 4396.18 }, extras: [], ifood: [], outros: [], pessoais: [],
+        fixasPago: {
+          mptami: pg(719.56, 'Tami'),
+          shoppe: pg(55, 'Vanny'), energia58: pg(472.14, 'Vanny'),
+          afinz58: pg(855.10, 'Vanny'), caixa58: pg(731.25, 'Tami'),
+          neon58: pg(1085.61, 'Vanny'),
+          'digio2-58': { pagamentos: [
+            { valor: 295, data: '2026-12-08', quem: 'Vanny' },
+            { valor: 699.99, data: '2026-12-08', quem: 'Casal (Dividir)' }], valor: 994.99 },
+          empmp: pg(68.54, 'Vanny'),
+          mpv58: { pagamentos: [
+            { valor: 142.40, data: '2026-12-07', quem: 'Vanny' },
+            { valor: 721.46, data: '2026-12-07', quem: 'Tami' }], valor: 863.86 },
+          cond58: pg(184, 'Tami'), sant58: pg(252.98, 'Vanny'),
+          space58: pg(79.90, 'Tami'), agua58: pg(92.07, 'Vanny')
+        },
+        adiadas: {}, puladas: {}, vencimentos: {}, ocultas: {},
+        valoresFixos: { afinz58: 855.10, mpv58: 863.86, sant58: 252.98 },
+        faturas: {
+          afinz58: { total: 855.10, itens: [{ data: '2026-12-01', desc: 'ASSAI ATACADISTA', valor: 855.10 }] },
+          mpv58: { total: 863.86, itens: [{ data: '2026-12-02', desc: 'IFOOD', valor: 863.86 }] }
+        }
+      } }
+    };
+  };
+  t.state = estado58(); el('mes').value = '2026-12';
+  const rel58 = t.relatorioCasal('2026-12');
+  perto(rel58.previsto, 10775.17, 'dezembro prints: total previsto 10.775,17');
+  perto(rel58.total, 6455.00, 'dezembro prints: ja pago 6.455,00');
+  perto(rel58.falta, 4320.17, 'dezembro prints: falta pagar 4.320,17');
+  perto(rel58.total + rel58.falta, rel58.previsto, 'dezembro prints: total = pago + falta');
+  perto(rel58.vanny, 3318.84, 'dezembro prints: pago Vanny 3.318,84');
+  perto(rel58.tami, 2436.17, 'dezembro prints: pago Tami 2.436,17');
+  perto(rel58.casal, 699.99, 'dezembro prints: pago casal 699,99');
+  perto(rel58.metade, 5387.59, 'dezembro prints: metade 5.387,59');
+  perto(rel58.faltaVanny, 1718.75, 'dezembro prints: falta nas contas Vanny 1.718,75');
+  perto(rel58.faltaTami, 2601.42, 'dezembro prints: falta nas contas Tami 2.601,42');
+  perto(rel58.liquidoEmprestimo, 545, 'dezembro prints: emprestimo de 545 presente');
+  perto(rel58.faltaLiquidaVanny, 1173.75, 'dezembro prints: falta liquida Vanny com emprestimo');
+  perto(rel58.faltaLiquidaTami, 3146.42, 'dezembro prints: falta liquida Tami com emprestimo');
+  const lista58 = t.fixasDoMes('2026-12');
+  eq(lista58.length, 15, 'dezembro prints: 15 contas na lista, nenhuma fatura paga sumiu');
+  ok(lista58.some(f => f.id === 'mptami') && lista58.some(f => f.id === 'neon58') &&
+     lista58.filter(f => /digio/i.test(f.nome)).length === 1,
+     'dezembro prints: MP Tami, NEON e um Digio so na lista');
+  perto(t.restanteFixa(fixa('mptami'), '2026-12'), 1089.50,
+     'dezembro prints: MP Tami parcial falta 1.089,50');
+  perto(t.getValorFixa(fixa('digio58'), t.getMes('2026-12'), '2026-12'), 994.99,
+     'duplicado legado: valor do irmao no canonico, uma vez so');
+  perto(t.totalPagoGrupoCartao(fixa('digio58'), t.getMes('2026-12')), 994.99,
+     'duplicado legado: pagamentos do irmao somam no grupo');
+  const chk58 = t.dadosChecklist('2026-12');
+  eq(chk58.total, 15, 'dezembro prints: checklist 15 itens');
+  eq(chk58.pagas, 12, 'dezembro prints: checklist 12 de 15 pagas');
+  const dash58 = t.dashboardResumo('2026-12', '2026-12-18');
+  perto(dash58.receitas.total, 8792.36, 'dezembro prints: receitas 8.792,36');
+  perto(dash58.despesasPrevistas, 10775.17, 'dezembro prints: despesas 10.775,17');
+  perto(dash58.saldoPrevisto, -1982.81, 'dezembro prints: saldo -1.982,81');
+  perto(dash58.pago, 6455.00, 'dezembro prints: dash ja pago 6.455,00');
+  perto(dash58.falta, 4320.17, 'dezembro prints: dash falta 4.320,17');
+  const an58 = t.analiseCartoes('2026-12');
+  perto(an58.totalGastos, 1718.96, 'relatorio cartoes: faturas importadas somam, nao zero');
+  perto(an58.porCartaoId.afinz58, 855.10, 'relatorio cartoes: Afinz no relatorio');
+  perto(an58.porCartaoId.mpv58, 863.86, 'relatorio cartoes: MP Vanessa no relatorio');
+  const cats58 = t.categoriasDetalhadas('2026-12');
+  perto(cats58.totalSemDetalhe, 4142.64,
+     'relatorio cartoes: faturas sem detalhe uma vez por cartao (MP Tami+NEON+Digio+Santander)');
+  ok(cats58.ordenadas.length >= 2, 'categorias: nao e tudo uma categoria so');
+  // Mes futuro continua limpo: legado nao vira falsa projecao
+  const marco58 = t.fixasDoMes('2027-03');
+  ok(!marco58.some(f => ['mptami', 'neon58', 'digio58', 'digio2-58', 'afinz58', 'mpv58', 'sant58'].includes(f.id)),
+     'marco limpo: nenhum cartao legado/zerado projetado');
+  perto(t.getValorFixa(fixa('neon58'), t.getMes('2027-01'), '2027-01'), 0,
+     'sem falsa projecao: janeiro nao repete fatura legada de dezembro');
+  // Migracao: legado materializa no mes com presenca e zera o cadastro,
+  // para nao ressuscitar quando o mes virar. Idempotente.
+  t.state = estado58(); t.normalizarDados();
+  perto(t.state.meses['2026-12'].valoresFixos.mptami, 1809.06, 'migracao: MP Tami materializado em dezembro');
+  perto(t.state.meses['2026-12'].valoresFixos.neon58, 1085.61, 'migracao: NEON materializado em dezembro');
+  perto(t.state.meses['2026-12'].valoresFixos.digio58, 994.99, 'migracao: Digio materializado no canonico');
+  eq(fixa('mptami').valor, 0, 'migracao: cadastro legado zerado');
+  eq(fixa('digio2-58').valor, 0, 'migracao: cadastro legado do duplicado zerado');
+  perto(t.relatorioCasal('2026-12').previsto, 10775.17, 'migracao: dezembro continua exato depois');
+  t.normalizarDados();
+  perto(t.relatorioCasal('2026-12').previsto, 10775.17, 'migracao: idempotente, sem duplicar');
+  // Arquivado/duplicado com pagamento no mes nao some do previsto
+  t.state = estado58();
+  fixa('neon58').arquivada = true;
+  perto(t.relatorioCasal('2026-12').previsto, 10775.17,
+     'arquivado com pagamento: previsto nao perde a fatura paga');
+  ok(!t.fixasDoMes('2026-12').some(f => f.id === 'neon58'),
+     'arquivado com pagamento: some da lista (excluir cadastro), previsto preservado');
+  // Emprestimo com nomes legados nao some
+  t.state = estado58();
+  t.state.emprestimos = [{ id: 'e2', de: 'Vanessa', para: 'Tamires', valor: 545, devolvido: 0, data: '10/12/2026' }];
+  perto(t.relatorioCasal('2026-12').liquidoEmprestimo, 545,
+     'emprestimo legado: nomes/data antigos nao somem do relatorio');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (58)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
