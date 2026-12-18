@@ -144,6 +144,9 @@ function criarAmbiente() {
       get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
       estimativaDiaFechamentoCartao, estimativaDiaVencimentoCartao,
+      cartaoPrecisaFechamento, avisoFechamentoCartaoHTML,
+      abrirModalFechamentoCartao, informarFechamentoCartao,
+      valorCartaoFalsaProjecao, vencimentoFixa,
       atualizarFechamentoPreviaFatura, atualizarVencimentoPreviaFatura, trocarMes, tratarTeclaMes, abaVisivelAtual,
       get abaAtivaAtual(){ return abaAtivaAtual; },
       set faturaPreview(v){ faturaPreview = v; }
@@ -4190,6 +4193,149 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(rel64.previsto, 10775.17, 'dezembro64: previsto continua 10.775,17');
   perto(rel64.total, 6455.00, 'dezembro64: pago continua 6.455,00');
   perto(rel64.falta, 4320.17, 'dezembro64: falta continua 4.320,17');
+
+
+  console.log('\n[65] Fechamento informado re-roteia sem reimportar + Santander sem falsa projecao');
+  // Cenario real pos-PR #29: Digio fecha 5/vence 10, mas cadastro
+  // estava vencendo 12 e sem fechamento; print inteiro importado em
+  // dezembro, janeiro so com 123,12 e Santander repetindo 252,98.
+  const itensPrint65 = [
+    { desc: 'MRREAL', valor: 64.00, data: '2026-12-14' },
+    { desc: 'MERCADINHO SERVE', valor: 107.65, data: '2026-12-14' },
+    { desc: 'TENEGAS', valor: 20.76, data: '2026-12-14' },
+    { desc: 'JOSEANYCARLADA', valor: 9.90, data: '2026-12-15' },
+    { desc: 'MP*58782282EDIVA', valor: 10.00, data: '2026-12-15' },
+    { desc: 'GRANPET', valor: 23.00, data: '2026-12-15' },
+    { desc: 'IMARKETMINI', valor: 9.54, data: '2026-12-15' },
+    { desc: 'BRITO E NEVES SER', valor: 75.00, data: '2026-12-15', parcelaAtual: 1, parcelaTotal: 2 },
+    { desc: 'DONA DELIA PANIFICADOR', valor: 17.77, data: '2026-12-16' },
+    { desc: 'SEST SENAT*SESTSENATPAG', valor: 50.00, data: '2026-12-16' },
+    { desc: 'POSTO MANDACARU', valor: 20.61, data: '2026-12-16' },
+    { desc: 'PET E AVES', valor: 35.75, data: '2026-12-16', parcelaAtual: 1, parcelaTotal: 2 }
+  ];
+  const estado65 = () => ({
+    cfg: { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} },
+    fixas: [
+      { id: 'digio65', nome: 'Fatura Digio', tipo: 'Cartão', valor: 0, dia: 12,
+        startMonth: '2026-11', limite: 1211 },
+      { id: 'sant65', nome: 'Fatura Santander', tipo: 'Cartão', valor: 0, dia: 10,
+        startMonth: '2026-11' },
+      { id: 'energia65', nome: 'Energia', tipo: 'Conta', valor: 472.14, dia: 20,
+        startMonth: '2026-11' }
+    ],
+    dividas: [], metas: [], emprestimos: [], terceiros: [],
+    comprasCartao: [{ id: 'assai65', cartaoId: 'digio65', desc: 'Assaí Atacadista',
+      valorTotal: 246.26, data: '2026-12-17', parcelas: 2, quem: 'Casal',
+      categoria: 'Alimentação (feira do mês)', mesFaturaInicial: '2026-12',
+      mesFaturaTravado: true,
+      ocorrencias: { '2026-12': { status: 'mantida' } } }],
+    meses: {
+      '2026-12': { salarios: { eu: 0, esp: 0 }, extras: [], ifood: [], outros: [],
+        pessoais: [], adiadas: {}, puladas: {}, ocultas: {},
+        vencimentos: { digio65: '2026-12-12', sant65: '2026-12-10' },
+        valoresFixos: { digio65: 994.99, sant65: 252.98 },
+        fixasPago: {
+          digio65: { pagamentos: [
+            { valor: 295, data: '2026-12-14', quem: 'Vanny' },
+            { valor: 699.99, data: '2026-12-14', quem: 'Casal (Dividir)' }], valor: 994.99 },
+          sant65: { pagamentos: [
+            { valor: 250, data: '2026-12-14', quem: 'Vanny' },
+            { valor: 2.98, data: '2026-12-17', quem: 'Tami' }], valor: 252.98 },
+          energia65: { pagamentos: [{ valor: 472.14, data: '2026-12-14', quem: 'Vanny' }], valor: 472.14 }
+        },
+        faturas: { digio65: { total: 556.83, origem: 'print', vencimento: '2026-12-12',
+          itens: [
+            { desc: 'CAMPINEIRA', valor: 54.16, data: '2026-12-01' },
+            { desc: 'JORGE', valor: 29.80, data: '2026-12-01' },
+            { desc: 'ASSAI ATACADISTA', valor: 28.89, data: '2026-12-01' },
+            ...itensPrint65.map(i => ({ ...i }))
+          ] } } },
+      '2027-01': { salarios: { eu: 0, esp: 0 }, extras: [], ifood: [], outros: [],
+        pessoais: [], fixasPago: {}, adiadas: {}, puladas: {}, ocultas: {},
+        vencimentos: { digio65: '2027-01-08', sant65: '2027-01-10' },
+        valoresFixos: { digio65: 123.12, sant65: 252.98 }, faturas: {} }
+    }
+  });
+  t.state = estado65(); el('mes').value = '2027-01'; t.render(); t.irParaAba('fixas', true);
+  eq(t.cartaoPrecisaFechamento(fixa('digio65')), true,
+     'fechamento65: Digio importado/formacao sem fechamento precisa informar');
+  ok(el('fixasBody').innerHTML.includes('Falta o dia de fechamento — informar agora') &&
+     el('fixasBody').innerHTML.includes("abrirModalFechamentoCartao('digio65')"),
+     'fechamento65: aviso acionavel em Contas');
+  ok(!t.fixasDoMes('2027-01').some(f => f.id === 'sant65'),
+     'santander65: janeiro repetido sem compra/parcela nao aparece em Contas');
+  perto(t.valorCartaoFalsaProjecao(fixa('sant65'), '2027-01', t.getMes('2027-01')), 252.98,
+     'santander65: 252,98 de janeiro identificado como falsa projecao');
+  perto(t.getValorFixa(fixa('sant65'), t.getMes('2027-01'), '2027-01'), 0,
+     'santander65: janeiro nao entra no previsto');
+  perto(t.getValorFixa(fixa('sant65'), t.getMes('2026-12'), '2026-12'), 252.98,
+     'santander65: dezembro continua 252,98');
+  t.irParaAba('cartoes', true);
+  ok(el('faturaFormacao').innerHTML.includes('Falta o dia de fechamento — informar agora'),
+     'fechamento65: aviso acionavel na fatura em formacao');
+  ok(el('cartoesLimites').innerHTML.includes('Falta o dia de fechamento — informar agora'),
+     'fechamento65: aviso acionavel no card do cartao');
+  t.normalizarDados();
+  eq(t.state.meses['2027-01'].valoresFixos.sant65, undefined,
+     'santander65: normalizacao apaga falsa projecao de janeiro');
+  perto(t.state.meses['2026-12'].valoresFixos.sant65, 252.98,
+     'santander65: normalizacao nao toca dezembro');
+  // Modal sugere 5/10 e confirmar re-roteia sem reimportar
+  el('mes').value = '2027-01'; t.render(); t.irParaAba('fixas', true);
+  eq(t.abrirModalFechamentoCartao('digio65'), true, 'fechamento65: modal abre');
+  eq(t.modalAtual.valores.diaFechamento, 5, 'fechamento65: modal sugere fechamento dia 5');
+  eq(t.modalAtual.valores.diaVencimento, 10, 'fechamento65: modal sugere vencimento dia 10');
+  eq(t.confirmarModalAtual(), true, 'fechamento65: confirmar salva e re-roteia');
+  eq(fixa('digio65').diaFechamento, 5, 'fechamento65: fechamento dia 5 salvo');
+  eq(fixa('digio65').dia, 10, 'fechamento65: vencimento corrigido para dia 10');
+  eq(t.cartaoPrecisaFechamento(fixa('digio65')), false,
+     'fechamento65: aviso some depois de informar');
+  const dez65 = t.state.meses['2026-12'], jan65 = t.state.meses['2027-01'];
+  eq(dez65.faturas.digio65.itens.length, 3, 'reroteia65: itens de 01/12 ficam em dezembro');
+  perto(dez65.faturas.digio65.total, 112.85, 'reroteia65: importada de dezembro 112,85');
+  perto(dez65.valoresFixos.digio65, 994.99, 'reroteia65: fatura paga de dezembro nao muda');
+  perto(t.getValorFixa(fixa('digio65'), dez65, '2026-12'), 994.99,
+     'reroteia65: dezembro Digio continua 994,99');
+  perto(t.totalPagoGrupoCartao(fixa('digio65'), dez65), 994.99,
+     'reroteia65: pagamento de dezembro intacto');
+  eq(jan65.faturas.digio65.itens.length, 12, 'reroteia65: print 14-16/12 vai para janeiro');
+  perto(jan65.faturas.digio65.total, 443.98, 'reroteia65: importada de janeiro 443,98');
+  eq(dez65.faturas.digio65.itens.length + jan65.faturas.digio65.itens.length, 15,
+     'reroteia65: move sem duplicar (15 itens)');
+  perto(t.resumoFaturaEmFormacao('digio65', '2027-01').total, 123.13,
+     'reroteia65: Assai 17/12 1/2 entra na formacao de janeiro');
+  eq(t.comprasCartaoDoMes('2027-01', 'digio65')[0].status, 'mantida',
+     'reroteia65: Assai fora do print continua mantido em janeiro');
+  perto(jan65.valoresFixos.digio65, 567.11,
+     'reroteia65: janeiro = print 443,98 + Assai 123,13');
+  perto(t.getValorFixa(fixa('digio65'), jan65, '2027-01'), 567.11,
+     'reroteia65: conta de janeiro aparece com 567,11');
+  eq(t.vencimentoFixa(fixa('digio65'), '2027-01', jan65), '2027-01-10',
+     'reroteia65: janeiro vence 10/01, nao mais 08/01');
+  ok(t.fixasDoMes('2027-01').some(f => f.id === 'digio65') &&
+     !t.fixasDoMes('2027-01').some(f => f.id === 'sant65'),
+     'reroteia65: janeiro mostra Digio e nao mostra Santander repetido');
+  perto(t.parcelasConhecidasImportadas('digio65', '2027-02').total, 110.75,
+     'reroteia65: Brito + Pet e Aves projetam 2/2 em fevereiro');
+  ok(t.comprasCartaoDoMes('2027-02', 'digio65')
+       .some(c => c.compraId === 'assai65' && c.parcelaAtual === 2),
+     'reroteia65: Assai 2/2 projeta fevereiro');
+  perto(t.getValorFixa(fixa('digio65'), t.getMes('2027-02'), '2027-02'), 233.88,
+     'reroteia65: fevereiro = parcelas conhecidas 110,75 + Assai 123,13');
+  // Valor manual igual ao mes anterior, informado de proposito, fica
+  jan65.valoresFixos.sant65 = 252.98;
+  jan65.valoresFixosOrigem = { ...(jan65.valoresFixosOrigem || {}), sant65: 'manual' };
+  perto(t.getValorFixa(fixa('sant65'), jan65, '2027-01'), 252.98,
+     'santander65: valor manual de janeiro informado de proposito continua');
+  ok(t.fixasDoMes('2027-01').some(f => f.id === 'sant65'),
+     'santander65: manual aparece em Contas');
+  // Dezembro dos prints intacto
+  t.state = estado58(); el('mes').value = '2026-12';
+  const rel65 = t.relatorioCasal('2026-12');
+  perto(rel65.previsto, 10775.17, 'dezembro65: previsto continua 10.775,17');
+  perto(rel65.total, 6455.00, 'dezembro65: pago continua 6.455,00');
+  perto(rel65.falta, 4320.17, 'dezembro65: falta continua 4.320,17');
+  ok(!html.includes('transfere'), 'nenhuma tela menciona transferencia (65)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);

@@ -3340,6 +3340,7 @@ function fixasDoMes(mes, m){
 }
 function cartaoTemPresencaNoMes(f, mes, m){
   m = m || getMes(mes);
+  if(valorCartaoFalsaProjecao(f, mes, m) > 0) return false;
   const ids = idsGrupoCartao(f);
   if(ids.some(id => m.faturas && m.faturas[id])) return true;
   if(ids.some(id => (m.adiadas && m.adiadas[id]) || (m.puladas && m.puladas[id]))) return true;
@@ -4845,6 +4846,277 @@ function moverComprasTempoRealParaPrevia(previa){
   });
   return movidas;
 }
+
+// Cartao com fatura importada/formacao e fechamento em branco: aviso
+// acionavel em Cartoes e Contas. Informar ali salva fechamento e
+// vencimento e RE-ROTEIA o que ja foi importado/lancado pela data da
+// compra, sem precisar reimportar o print (caso Digio dez/2026: o
+// print inteiro tinha ficado em dezembro e janeiro so tinha 123,12).
+function grupoTemFechamentoCartao(f){
+  return !!f && grupoCartao(f).some(x => diaFechamentoCartao(x));
+}
+function cartaoPrecisaFechamento(f){
+  if(!f || f.tipo !== 'Cartão' || grupoTemFechamentoCartao(f)) return false;
+  const ids = idsGrupoCartao(f);
+  const temImportada = Object.values(state.meses || {}).some(m =>
+    ids.some(id => m.faturas && m.faturas[id] &&
+      ((m.faturas[id].itens || []).length || (m.faturas[id].total || 0) > 0)));
+  const temFormacao = comprasCartaoTempoReal().some(c =>
+    ids.includes(String(c.cartaoId)));
+  return temImportada || temFormacao;
+}
+function avisoFechamentoCartaoHTML(f){
+  if(!cartaoPrecisaFechamento(f)) return '';
+  const canonico = cartaoCanonico(f);
+  return `<div class="aviso-box aviso-fechamento-cartao" style="margin-top:10px">
+    <strong>Falta o dia de fechamento — informar agora.</strong>
+    Sem ele, compra depois do fechamento fica no mês errado e a fatura do mês seguinte não aparece direito.
+    <button type="button" class="btn-primary sm" style="margin-left:8px"
+      onclick="abrirModalFechamentoCartao('${canonico.id}')">Informar fechamento</button>
+  </div>`;
+}
+function abrirModalFechamentoCartao(cartaoId){
+  const bruto = cartaoPorId(cartaoId);
+  if(!bruto) return false;
+  const cartao = cartaoCanonico(bruto);
+  const fechSugerido = diaFechamentoCartao(cartao) || estimativaDiaFechamentoCartao(cartao);
+  const vencSugerido = estimativaDiaVencimentoCartao(fechSugerido);
+  abrirModal({
+    titulo: `Fechamento — ${nomeCartaoExibicao(cartao.nome)}`,
+    subtitulo: 'Informe o dia em que a fatura fecha e o dia em que vence. Ao salvar, re-roteio automaticamente os itens já importados e lançados pela data da compra — sem precisar reimportar o print.',
+    icone: 'ph-calendar-check', largo: true,
+    campos: [
+      { id: 'diaFechamento', label: 'Dia de fechamento do cartão', tipo: 'numero',
+        valor: fechSugerido, min: 1, max: 31, obrigatorio: true,
+        erroObrigatorio: 'Informe o dia de fechamento do cartão.',
+        ajuda: 'Compra depois desse dia cai na fatura do mês seguinte; no dia ou antes, na fatura do mês da compra.' },
+      { id: 'diaVencimento', label: 'Dia de vencimento do cartão', tipo: 'numero',
+        valor: vencSugerido, min: 1, max: 31, obrigatorio: true,
+        erroObrigatorio: 'Informe o dia de vencimento do cartão.',
+        ajuda: `Confira no app do cartão: o cadastro estava vencendo dia ${cartao.dia || '-'}.` }
+    ],
+    previaHTML: v => {
+      const fech = parseInt(v.diaFechamento) || 0;
+      const venc = parseInt(v.diaVencimento) || 0;
+      if(!(fech >= 1 && fech <= 31) || !(venc >= 1 && venc <= 31))
+        return 'Informe fechamento e vencimento para ver o re-roteamento.';
+      return `Fecha dia <strong>${fech}</strong> e vence dia <strong>${venc}</strong>: ` +
+        `compra depois do dia ${fech} vai para a fatura do mês seguinte, vencendo dia ${venc}. ` +
+        'Os itens já importados/lançados são movidos pela data, sem duplicar, e as parcelas projetam os meses seguintes.';
+    },
+    textoConfirmar: 'Salvar e re-rotear',
+    onConfirm: v => {
+      const resultado = informarFechamentoCartao(cartao.id, v.diaFechamento, v.diaVencimento);
+      if(resultado.erro) return resultado.erro;
+      save();
+      const mesesTxt = resultado.meses.map(x =>
+        `${mesPorExtenso(x.mes)} ${fmt(x.total)}`).join(' · ');
+      toast(`Fechamento dia ${resultado.diaFechamento} e vencimento dia ${resultado.diaVencimento} salvos. ` +
+        `${resultado.movidosImportados + resultado.movidasTempoReal} item(ns) re-roteado(s) sem duplicar` +
+        (mesesTxt ? `: ${mesesTxt}.` : '.'), 'sucesso');
+      return true;
+    }
+  });
+  return true;
+}
+function informarFechamentoCartao(cartaoId, diaFechamento, diaVencimento){
+  const bruto = cartaoPorId(cartaoId);
+  if(!bruto || bruto.tipo !== 'Cartão') return { erro: 'Cartão não encontrado.' };
+  const cartao = cartaoCanonico(bruto);
+  const ids = idsGrupoCartao(cartao);
+  const fech = parseInt(diaFechamento) || 0;
+  const venc = parseInt(diaVencimento) || 0;
+  if(fech < 1 || fech > 31) return { erro: 'Informe o dia de fechamento do cartão (1 a 31).' };
+  if(venc < 1 || venc > 31) return { erro: 'Informe o dia de vencimento do cartão (1 a 31).' };
+  const destinoData = dataISO => {
+    const mes = String(dataISO || '').slice(0, 7);
+    const dia = parseInt(String(dataISO || '').slice(8, 10)) || 1;
+    return /^\d{4}-\d{2}$/.test(mes) ? (dia > fech ? avancarMes(mes, 1) : mes) : mes;
+  };
+  // Foto do antes (fechamento ainda em branco): base lancada, oficial
+  // importada, pago e formacao de cada mes tocado, para ajustar o
+  // valor do mes sem apagar fatura paga nem somar fonte duplicada.
+  const comprasAntes = comprasCartaoTempoReal()
+    .filter(c => ids.includes(String(c.cartaoId)))
+    .map(compra => ({ compra, inicialAntes: mesInicialCompraCartao(compra),
+      ocorrenciasAntes: ocorrenciasCompraCartao(compra) }));
+  const mesesTocados = new Set();
+  Object.entries(state.meses || {}).forEach(([mes, m]) => {
+    if(ids.some(id => (m.faturas && m.faturas[id]) ||
+        (m.valoresFixos && m.valoresFixos[id] !== undefined) ||
+        getPagamentos(m, id).length))
+      mesesTocados.add(mes);
+    ids.forEach(id => {
+      const fatura = m.faturas && m.faturas[id];
+      if(!fatura || fatura.origem === 'pdf') return;
+      (fatura.itens || []).forEach(item => {
+        if(item.creditoResumo || item.ajusteDivergencia) return;
+        if(dataValidaISO(item.data)) mesesTocados.add(destinoData(item.data));
+      });
+    });
+  });
+  comprasAntes.forEach(({ compra, ocorrenciasAntes }) => {
+    const novoInicial = destinoData(compra.data);
+    ocorrenciasAntes.forEach(oc => mesesTocados.add(oc.mes));
+    for(let i = 0; i < Math.max(1, parseInt(compra.parcelas) || 1); i++)
+      mesesTocados.add(avancarMes(novoInicial, i));
+  });
+  const antes = {};
+  mesesTocados.forEach(mes => {
+    const m = getMes(mes);
+    antes[mes] = {
+      base: Math.max(0, ...ids.map(id =>
+        (m.valoresFixos && Number(m.valoresFixos[id])) || 0)),
+      oficial: Math.max(0, ...ids.map(id =>
+        (m.faturas && m.faturas[id] && Number(m.faturas[id].total)) || 0)),
+      pago: totalPagoGrupoCartao(cartao, m),
+      formacao: resumoFaturaEmFormacao(cartao.id, mes).total
+    };
+  });
+  salvarDiaFechamentoCartao(cartao, fech);
+  salvarDiaVencimentoCartao(cartao, venc);
+  // 1) Tempo real: compra depois do fechamento muda de fatura,
+  //    ocorrencia/status acompanha a parcela, sem duplicar.
+  let movidasTempoReal = 0;
+  comprasAntes.forEach(({ compra, inicialAntes, ocorrenciasAntes }) => {
+    const novoInicial = destinoData(compra.data);
+    if(novoInicial !== inicialAntes) movidasTempoReal++;
+    const novasOcorrencias = {};
+    ocorrenciasAntes.forEach(oc => {
+      const registro = compra.ocorrencias && compra.ocorrencias[oc.mes];
+      if(registro)
+        novasOcorrencias[avancarMes(novoInicial, oc.parcelaAtual - 1)] = registro;
+    });
+    compra.cartaoId = cartao.id;
+    compra.mesFaturaInicial = novoInicial;
+    delete compra.mesFaturaTravado;
+    compra.ocorrencias = novasOcorrencias;
+  });
+  // 2) Importado (print): item a item pela data. PDF de fatura
+  //    fechada nao reparte (total oficial manda naquela fatura).
+  let movidosImportados = 0;
+  const paraDestino = [];
+  Object.entries(state.meses || {}).forEach(([mesOrigem, m]) => {
+    ids.forEach(id => {
+      const fatura = m.faturas && m.faturas[id];
+      if(!fatura || fatura.origem === 'pdf') return;
+      const restantes = [];
+      (fatura.itens || []).forEach(item => {
+        const destino = (item.creditoResumo || item.ajusteDivergencia ||
+            !dataValidaISO(item.data)) ? mesOrigem : destinoData(item.data);
+        if(destino !== mesOrigem){
+          movidosImportados++;
+          paraDestino.push({ destino, item: { ...item, mesDestino: destino } });
+        } else restantes.push({ ...item, mesDestino: mesOrigem });
+      });
+      if(restantes.length !== (fatura.itens || []).length){
+        fatura.itens = restantes;
+        fatura.total = arredondarCentavos(restantes
+          .reduce((acc, i) => acc + valorAnaliseItem(i), 0));
+        if(!restantes.length) delete m.faturas[id];
+      }
+    });
+  });
+  paraDestino.forEach(({ destino, item }) => {
+    const m = getMes(destino);
+    m.faturas = m.faturas || {};
+    const idExistente = ids.find(id => m.faturas[id]);
+    const idDestino = idExistente || cartao.id;
+    if(!m.faturas[idDestino])
+      m.faturas[idDestino] = { total: 0, origem: 'print', itens: [],
+        importadoEm: ymd(new Date()) };
+    const fatura = m.faturas[idDestino];
+    fatura.itens = fatura.itens || [];
+    const chave = chaveMovimentoItemFatura(item);
+    const jaTem = fatura.itens.some(x =>
+      chaveMovimentoItemFatura(x) === chave &&
+      Number(x.parcelaTotal || 0) === Number(item.parcelaTotal || 0) &&
+      Number(x.parcelaAtual || 0) === Number(item.parcelaAtual || 0));
+    if(!jaTem) fatura.itens.push(item);
+    fatura.total = arredondarCentavos(fatura.itens
+      .reduce((acc, i) => acc + valorAnaliseItem(i), 0));
+  });
+  // 3) Concilia so o que casa no destino (sem marcar o resto como
+  //    sem correspondente: Assai fora do print continua mantido).
+  mesesTocados.forEach(mes => {
+    const m = getMes(mes);
+    const itens = ids.flatMap(id => (m.faturas && m.faturas[id] &&
+      m.faturas[id].itens) || []);
+    if(!itens.length) return;
+    const ocorrencias = comprasCartaoDoMes(mes, cartao.id)
+      .filter(o => ['lancada', 'sem-correspondente'].includes(o.status));
+    const usados = new Set();
+    ocorrencias.forEach(oc => {
+      let melhor = -1, melhorPontos = 49;
+      itens.forEach((item, idx) => {
+        if(usados.has(idx)) return;
+        const pontos = pontuarConciliacaoCompra(oc, item);
+        if(pontos > melhorPontos){ melhorPontos = pontos; melhor = idx; }
+      });
+      if(melhor < 0) return;
+      usados.add(melhor);
+      const item = itens[melhor];
+      const compra = comprasCartaoTempoReal()
+        .find(c => String(c.id) === String(oc.compraId));
+      if(compra){
+        compra.ocorrencias = compra.ocorrencias || {};
+        compra.ocorrencias[mes] = { status: 'confirmada',
+          faturaDesc: item.desc, faturaData: item.data || '',
+          conciliadoEm: ymd(new Date()) };
+      }
+      item.compraTempoRealId = oc.compraId;
+      item.nomeManual = oc.desc;
+      if(!subitensValidosCompra(item) && oc.subitens) item.subitens = oc.subitens;
+    });
+  });
+  // 4) Valor e vencimento de cada mes tocado. Dezembro pago nao
+  //    muda: base maior que a importada (fatura oficial paga) fica.
+  //    Janeiro recebe importada + formacao fora do print.
+  mesesTocados.forEach(mes => {
+    const m = getMes(mes);
+    const oficial = Math.max(0, ...ids.map(id =>
+      (m.faturas && m.faturas[id] && Number(m.faturas[id].total)) || 0));
+    const resumo = resumoFaturaEmFormacao(cartao.id, mes);
+    const foraDoPrint = arredondarCentavos(resumo.ocorrencias
+      .filter(o => ['mantida', 'sem-correspondente'].includes(o.status))
+      .reduce((s, o) => s + o.valor, 0));
+    const foto = antes[mes] || { base: 0, oficial: 0, pago: 0, formacao: 0 };
+    let baseNova = null;
+    if(oficial > 0){
+      const alvo = arredondarCentavos(oficial + foraDoPrint);
+      baseNova = foto.base > foto.oficial + 0.005 && foto.pago > 0.005
+        ? foto.base : alvo;
+    } else if(foto.base > 0 && Math.abs(foto.base - foto.oficial) <= 0.01 &&
+        foto.oficial > 0 && !(foto.pago > 0.005)){
+      baseNova = null; // era so a importada que saiu deste mes
+    } else if(foto.base > 0){
+      baseNova = foto.base;
+    }
+    m.valoresFixos = m.valoresFixos || {};
+    ids.forEach(id => { delete m.valoresFixos[id]; });
+    if(baseNova !== null && baseNova > 0.005){
+      m.valoresFixos[cartao.id] = arredondarCentavos(baseNova);
+      m.valoresFixosOrigem = m.valoresFixosOrigem || {};
+      m.valoresFixosOrigem[cartao.id] = oficial > 0 ? 'importada' : 'manual';
+    }
+    const ultimoDia = new Date(Number(mes.slice(0, 4)),
+      Number(mes.slice(5, 7)), 0).getDate();
+    const vencimento = `${mes}-${String(Math.min(venc, ultimoDia)).padStart(2, '0')}`;
+    m.vencimentos = m.vencimentos || {};
+    ids.forEach(id => { delete m.vencimentos[id]; });
+    m.vencimentos[cartao.id] = vencimento;
+    ids.forEach(id => {
+      if(m.faturas && m.faturas[id]) m.faturas[id].vencimento = vencimento;
+    });
+  });
+  invalidarCachesAnalise();
+  const meses = [...mesesTocados].sort().map(mes => ({
+    mes, total: getValorFixa(cartao, getMes(mes), mes),
+    vencimento: vencimentoFixa(cartao, mes, getMes(mes))
+  })).filter(x => x.total > 0.005);
+  return { cartaoId: cartao.id, diaFechamento: fech, diaVencimento: venc,
+    movidosImportados, movidasTempoReal, meses };
+}
 function diffMeses(mesA, mesB){
   const [a1, m1] = String(mesA).split('-').map(Number);
   const [a2, m2] = String(mesB).split('-').map(Number);
@@ -5672,6 +5944,7 @@ function renderFaturaFormacao(mes){
         <div class="formacao-total"><span>acumulado lançado</span><b>${fmt(resumo.total)}</b>
         <span>${resumo.qtd} compra(s)${resumo.confirmadas > 0 ? ` · ${fmt(resumo.confirmadas)} confirmado` : ''}${resumo.semCorrespondente > 0 ? ` · ${fmt(resumo.semCorrespondente)} sem correspondente` : ''}</span></div>
       </div>
+      ${avisoFechamentoCartaoHTML(f)}
       ${uso.pct !== null ? `<div class="limite-barra"><div class="${uso.faixa}" style="width:${Math.min(100, uso.pct)}%"></div></div>
         <span class="limite-selo ${uso.faixa}">${Math.round(uso.pct)}% do limite · ${rotuloFaixaLimite(uso.faixa)}</span>` : ''}
       ${resumo.pendentes.length ? `<div class="aviso-box" style="margin-top:10px"><strong>${resumo.pendentes.length} lançamento(s) não vieram na fatura importada.</strong> Pode ser compra do próximo ciclo ou lançamento errado — decidam manter ou remover em cada linha.</div>` : ''}
@@ -6253,6 +6526,8 @@ async function confirmarFatura(){
     (previa.grupos || []).forEach(grupo => {
       const m = getMes(grupo.mes);
       m.valoresFixos[previa.cartaoId] = Math.max(0, grupo.total);
+      m.valoresFixosOrigem = m.valoresFixosOrigem || {};
+      m.valoresFixosOrigem[previa.cartaoId] = 'importada';
       const vencGrupo = grupo.mes === previa.mes && vencimento ? vencimento : grupo.vencimento;
       if(vencGrupo) m.vencimentos[previa.cartaoId] = vencGrupo;
       m.faturas = m.faturas || {};
@@ -8126,6 +8401,23 @@ function normalizarDados() {
       grupo.forEach(x => { if (x.valor) { x.valor = 0; mudou = true; } });
     });
   }
+  // Falsa projecao gravada em mes futuro (valor do cartao repetido
+  // sem compra/parcela/fatura conhecida) sai do cadastro do mes;
+  // dezembro e meses com presenca real nao sao tocados.
+  if (state.fixas && state.meses) {
+    const atualFalsa = mesAtualISO();
+    Object.keys(state.meses).filter(mes => mes > atualFalsa).forEach(mes => {
+      const mm = state.meses[mes];
+      cartoesConsolidados().forEach(f => {
+        if (!(valorCartaoFalsaProjecao(f, mes, mm) > 0)) return;
+        idsGrupoCartao(f).forEach(id => {
+          if (mm.valoresFixos && mm.valoresFixos[id] !== undefined) {
+            delete mm.valoresFixos[id]; mudou = true;
+          }
+        });
+      });
+    });
+  }
   const emprestimosNorm = listaEmprestimos().map(emprestimoNormalizado);
   if (JSON.stringify(emprestimosNorm) !== JSON.stringify(state.emprestimos)) {
     state.emprestimos = emprestimosNorm; mudou = true;
@@ -8391,7 +8683,39 @@ function valorIndividualCartao(f, m, mes){
 // - Digio: oficial 994,99 com formação 663,70 por cima -> 994,99.
 // Sem fatura importada, formação+parcelas conhecidas alimentam a
 // previsão, sem ficar abaixo do valor já lançado no mês.
+
+// Falsa projecao de cartao em mes futuro: valor mensal gravado igual
+// ao do mes anterior, sem fatura importada, compra lancada, parcela
+// conhecida nem pagamento (Santander jan/2027 repetindo os 252,98 de
+// dezembro). Valor manual informado de proposito tem origem manual
+// gravada e continua valendo; o repetido sem origem sai da conta.
+function valorCartaoFalsaProjecao(f, mes, m){
+  if(!f || f.tipo !== 'Cartão' || !mes || mes <= mesAtualISO()) return 0;
+  m = m || getMes(mes);
+  const ids = idsGrupoCartao(f);
+  const valores = ids.map(id => (m.valoresFixos && Number(m.valoresFixos[id])) || 0)
+    .filter(v => v > 0);
+  if(!valores.length) return 0;
+  const valor = Math.max(...valores);
+  const origemManual = ids.some(id => m.valoresFixosOrigem &&
+    m.valoresFixosOrigem[id] === 'manual');
+  if(origemManual) return 0;
+  if(ids.some(id => m.faturas && m.faturas[id])) return 0;
+  if(totalPagoGrupoCartao(f, m) > 0.005) return 0;
+  if(resumoFaturaEmFormacao(f.id, mes).total > 0.005) return 0;
+  if(parcelasConhecidasImportadas(f.id, mes).total > 0.005) return 0;
+  const mesAnt = avancarMes(mes, -1);
+  const mAnt = (state.meses && state.meses[mesAnt]) || null;
+  if(!mAnt) return 0;
+  const conhecidoAnt = Math.max(0,
+    ...ids.map(id => (mAnt.valoresFixos && Number(mAnt.valoresFixos[id])) || 0),
+    ...ids.map(id => (mAnt.faturas && mAnt.faturas[id] &&
+      Number(mAnt.faturas[id].total)) || 0),
+    totalPagoGrupoCartao(f, mAnt));
+  return conhecidoAnt > 0 && Math.abs(valor - conhecidoAnt) <= 0.01 ? valor : 0;
+}
 function totalCartaoMes(f, m, mes){
+  if(valorCartaoFalsaProjecao(f, mes, m) > 0) return 0;
   const grupo = grupoCartao(f);
   const bases = grupo.map(x => getValorFixaBase(x, m, mes));
   const oficiais = grupo.map(x => (m.faturas && m.faturas[x.id] && m.faturas[x.id].total) || 0);
@@ -8795,10 +9119,17 @@ function aplicarCamposFixa(f, v, mes, m, ehNova){
     f.dia = diaVenc;
     f.startMonth = v.frequencia === 'mensal' ? String(venc).slice(0, 7) : v.mesReferencia;
     getMes(String(venc).slice(0, 7)).vencimentos[f.id] = venc;
-    if(v.tipo === 'Cartão' && valor > 0) getMes(String(venc).slice(0, 7)).valoresFixos[f.id] = valor;
+    if(v.tipo === 'Cartão' && valor > 0){
+      const mesValor = getMes(String(venc).slice(0, 7));
+      mesValor.valoresFixos[f.id] = valor;
+      mesValor.valoresFixosOrigem = mesValor.valoresFixosOrigem || {};
+      mesValor.valoresFixosOrigem[f.id] = 'manual';
+    }
   } else if(v.tipo === 'Cartão'){
     // Fatura muda todo mês: valor editado vale só neste mês.
     m.valoresFixos[f.id] = valor;
+    m.valoresFixosOrigem = m.valoresFixosOrigem || {};
+    m.valoresFixosOrigem[f.id] = 'manual';
     f.dia = diaVenc;
     const mesVencCartao = String(venc).slice(0, 7);
     if(mesVencCartao !== mes){
@@ -8888,7 +9219,15 @@ function abrirModalEditarFixa(id){
     textoConfirmar: 'Salvar alterações',
     onConfirm: v => {
       const mesVenc = String(v.vencimento).slice(0, 7);
+      const fechAntesEditar = diaFechamentoCartao(f);
       aplicarCamposFixa(f, v, mes, m, false);
+      const fechEditar = parseInt(v.diaFechamento) || 0;
+      if(v.tipo === 'Cartão' && fechEditar >= 1 && fechEditar <= 31 &&
+          fechEditar !== fechAntesEditar){
+        const resultado = informarFechamentoCartao(f.id, fechEditar,
+          parseInt(String(v.vencimento).slice(8, 10)) || f.dia || 10);
+        if(resultado.erro) return resultado.erro;
+      }
       if(v.status === 'pago' && restanteAntes > 0.005){
         const contados = pagamentosGrupoCartao(f, m);
         const donoId = contados.length ? contados[contados.length - 1].registroId : f.id;
@@ -9813,10 +10152,17 @@ function editarCartaoConfig(id){
     onConfirm: v => {
       const limite = parseValorInput(v.limite);
       if(limite > 0) f.limite = limite; else delete f.limite;
+      const fechAntes = diaFechamentoCartao(f);
       const fech = parseInt(v.diaFechamento) || 0;
-      if(fech >= 1 && fech <= 31) f.diaFechamento = fech; else delete f.diaFechamento;
-      f.dia = Math.min(31, Math.max(1, parseInt(v.dia) || f.dia || 10));
+      const diaVenc = Math.min(31, Math.max(1, parseInt(v.dia) || f.dia || 10));
       f.cartaoVisual = identidadeDosValores(v, f.nome).cartaoVisual;
+      if(fech >= 1 && fech <= 31 && fech !== fechAntes){
+        const resultado = informarFechamentoCartao(f.id, fech, diaVenc);
+        if(resultado.erro) return resultado.erro;
+      } else {
+        if(fech >= 1 && fech <= 31) f.diaFechamento = fech; else delete f.diaFechamento;
+        f.dia = diaVenc;
+      }
       save();
       toast(`"${f.nome}" atualizado.`, 'sucesso');
       return true;
@@ -12813,6 +13159,7 @@ function renderCartoes(mes){
           <div class="info"><b>${escHtml(nomeCartaoExibicao(f.nome))}</b>
             <span>${escHtml(resumoIdentidadeCartao(f))}</span>
             <span>Fatura prevista ${fmt(faturaMes)} · vence dia ${f.dia || '-'}${f.diaFechamento ? ` · fecha dia ${f.diaFechamento}` : ''}${f.limite ? ` · limite ${fmt(f.limite)}` : ' · sem limite cadastrado'}</span>
+            ${avisoFechamentoCartaoHTML(f)}
             ${pctUso !== null ? `<div class="limite-barra"><div class="${uso.faixa}" style="width:${Math.min(100, pctUso)}%"></div></div>
             <span><span class="limite-selo ${uso.faixa}">${Math.round(pctUso)}% do limite · ${rotuloFaixaLimite(uso.faixa)}</span>
             ${uso.livre >= 0 ? 'livre: ' + fmt(uso.livre) : 'passou ' + fmt(Math.abs(uso.livre)) + ' do limite'}</span>` : ''}
@@ -13778,6 +14125,10 @@ function renderFixas(mes){
   const m = getMes(mes);
   const todas = fixasDoMes(mes, m);
   const lista = filtrarFixas(todas, mes, m, filtroFixas);
+  const avisosFechamentoHTML = cartoesConsolidados()
+    .filter(f => cartaoPrecisaFechamento(f) &&
+      !lista.some(x => String(x.id) === String(f.id)))
+    .map(f => avisoFechamentoCartaoHTML(f)).join('');
   [['fxFiltroTodas', 'todas'], ['fxFiltroPendentes', 'pendentes'], ['fxFiltroVencidas', 'vencidas'], ['fxFiltroPagas', 'pagas']]
     .forEach(([id, valor]) => marcarSegmentado(id, filtroFixas.status === valor));
   [['fxTipoTodas', 'todas'], ['fxTipoConta', 'Conta'], ['fxTipoCartao', 'Cartão']]
@@ -13823,6 +14174,7 @@ function renderFixas(mes){
           ${ehCartao ? `<span>${escHtml(resumoIdentidadeCartao(f))}</span>` : ''}
           ${ehCartao && f.limite ? `<span>Limite <b>${fmt(f.limite)}</b></span>` : ''}
         </div>
+        ${ehCartao ? avisoFechamentoCartaoHTML(f) : ''}
         ${pagoTotal > 0 ? `<div class="conta-progresso"><div style="width:${pctPago}%"></div></div>` : ''}
         ${linhaParcialHTML(pagoTotal, previsto, restante)}
         ${historicoPagamentosHTML(pagamentos, f.id, f.nome, pagamentosIgnoradosGrupoCartao(f, m))}
@@ -13845,11 +14197,11 @@ function renderFixas(mes){
     </div>`;
   };
   if(!lista.length){
-    $('fixasBody').innerHTML = todas.length
+    $('fixasBody').innerHTML = avisosFechamentoHTML + (todas.length
       ? `<p class="empty">Nenhuma conta com esses filtros em ${mesPorExtenso(mes)}.<br>
          <button class="ghost sm" style="margin-top:10px" onclick="limparFiltrosFixas()">Limpar filtros</button></p>`
       : `<p class="empty">Nenhuma conta ou cartão em ${mesPorExtenso(mes)}.<br>
-         <button class="btn-primary sm" style="margin-top:10px" onclick="abrirModalNovaFixa()"><i class="ph ph-plus"></i> Nova conta / cartão</button></p>`;
+         <button class="btn-primary sm" style="margin-top:10px" onclick="abrirModalNovaFixa()"><i class="ph ph-plus"></i> Nova conta / cartão</button></p>`);
     return;
   }
   if(filtroFixas.ordem === 'vencimento' && filtroFixas.status === 'todas'){
@@ -13858,11 +14210,11 @@ function renderFixas(mes){
       ['A vencer', '', lista.filter(f => ['pendente', 'parcial'].includes(statusFixa(f, mes, m)))],
       ['Pagas', '', lista.filter(f => statusFixa(f, mes, m) === 'paga')]
     ];
-    $('fixasBody').innerHTML = grupos.filter(([, , itens]) => itens.length).map(([titulo, classe, itens]) =>
+    $('fixasBody').innerHTML = avisosFechamentoHTML + grupos.filter(([, , itens]) => itens.length).map(([titulo, classe, itens]) =>
       `<div class="grupo-titulo ${classe}">${titulo} · ${itens.length}</div>
        <div class="conta-lista">${itens.map(linha).join('')}</div>`).join('');
   } else {
-    $('fixasBody').innerHTML = `<div class="conta-lista">${lista.map(linha).join('')}</div>`;
+    $('fixasBody').innerHTML = avisosFechamentoHTML + `<div class="conta-lista">${lista.map(linha).join('')}</div>`;
   }
 }
 
