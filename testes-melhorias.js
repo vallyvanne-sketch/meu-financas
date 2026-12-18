@@ -132,7 +132,7 @@ function criarAmbiente() {
       parcelasConhecidasImportadas, parsePrintFaturaTexto, mesclarPrintsFatura,
       processarTextosPrintFatura, lerImagensFatura, dadosChecklist, normalizarDados,
       totalPagoGrupoCartao, pagamentosGrupoCartao, pagamentosGrupoCartaoDetalhado,
-      pagamentosIgnoradosGrupoCartao, historicoPagamentosHTML, listaEmprestimos, emprestimoNormalizado,
+      pagamentosIgnoradosGrupoCartao, historicoPagamentosHTML, contarPagamentoMesmoAssim, listaEmprestimos, emprestimoNormalizado,
       get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
       set faturaPreview(v){ faturaPreview = v; }
@@ -3715,6 +3715,89 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(relParcialDez.liquidoEmprestimo, 0,
     'parcial dela: 250+295 nao viram emprestimo');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (60)');
+
+
+  // ============================================================
+  console.log('\n[61] Quarta correcao: duplicado no MESMO registro canonico');
+  // Real pos-PR25 identico: historico MP Tami todo num registro
+  // (719,56 14/12 + 38 14/12 + 38 17/12 + 719,56 15/12, Tami) e
+  // Neon idem (160 casal 05/12 + 1.085,61 Tami 07/12). A regra
+  // entre irmaos nao disparava porque nao havia pagamento no irmao.
+  const estado61 = () => {
+    const e = estado59();
+    const m = e.meses['2026-12'];
+    m.fixasPago.mptami = { pagamentos: [
+      { valor: 719.56, data: '2026-12-14', quem: 'Tami' },
+      { valor: 38, data: '2026-12-14', quem: 'Tami' },
+      { valor: 38, data: '2026-12-17', quem: 'Tami' },
+      { valor: 719.56, data: '2026-12-15', quem: 'Tami' }], valor: 1515.12 };
+    delete m.fixasPago.mptami2;
+    m.fixasPago.neon58 = { pagamentos: [
+      { valor: 160, data: '2026-12-05', quem: 'Casal (Dividir)' },
+      { valor: 1085.61, data: '2026-12-07', quem: 'Tami' }], valor: 1245.61 };
+    delete m.fixasPago['neon2-59'];
+    // Pagador Neon real e Tami; compensa nas alocacoes fabricadas do
+    // cenario 58 para manter pago/falta dos prints exatos.
+    m.fixasPago.caixa58.pagamentos[0].quem = 'Vanny';
+    m.fixasPago.cond58.pagamentos[0].quem = 'Vanny';
+    m.fixasPago.space58.pagamentos[0].quem = 'Vanny';
+    m.fixasPago.mpv58.pagamentos[0].valor = 232.86;
+    m.fixasPago.mpv58.pagamentos[1].valor = 631.00;
+    return e;
+  };
+  t.state = estado61(); el('mes').value = '2026-12';
+  const m61 = t.getMes('2026-12');
+  perto(t.totalPagoGrupoCartao(fixa('mptami'), m61), 719.56,
+    'real61: MP pago 719,56, conjunto copiado no mesmo registro uma vez');
+  perto(t.restanteFixa(fixa('mptami'), '2026-12'), 1089.50,
+    'real61: MP falta 1.089,50');
+  eq(t.pagamentosIgnoradosGrupoCartao(fixa('mptami'), m61).length, 3,
+    'real61: MP historico mostra 3 ignorados do conjunto');
+  perto(t.getValorFixa(fixa('neon58'), m61, '2026-12'), 1085.61,
+    'real61: Neon previsto 1.085,61, excedente nao infla');
+  perto(t.totalPagoGrupoCartao(fixa('neon58'), m61), 1085.61,
+    'real61: Neon pago 1.085,61, 160 excedente ignorado');
+  eq(t.pagamentosIgnoradosGrupoCartao(fixa('neon58'), m61).length, 1,
+    'real61: Neon historico mostra o 160 ignorado');
+  const rel61 = t.relatorioCasal('2026-12');
+  perto(rel61.previsto, 10775.17, 'real61: previsto 10.775,17');
+  perto(rel61.total, 6455.00, 'real61: pago 6.455,00');
+  perto(rel61.falta, 4320.17, 'real61: falta 4.320,17');
+  perto(rel61.faltaVanny, 1718.75, 'real61: falta Vanny 1.718,75');
+  perto(rel61.faltaTami, 2601.42, 'real61: falta Tami 2.601,42');
+  perto(rel61.liquidoEmprestimo, 0, 'real61: sem emprestimo');
+  perto(t.dashboardResumo('2026-12', '2026-12-18').saldoPrevisto, -1982.81,
+    'real61: saldo -1.982,81');
+  eq(t.dadosChecklist('2026-12').pagas, 12, 'real61: checklist 12 de 15');
+  // Botao contar mesmo assim: aparece, persiste no mes e soma.
+  const ign61 = t.pagamentosIgnoradosGrupoCartao(fixa('mptami'), m61);
+  const hist61 = t.historicoPagamentosHTML(
+    t.pagamentosGrupoCartao(fixa('mptami'), m61), 'mptami', 'Fatura MP Tami', ign61);
+  ok(hist61.includes('Contar mesmo assim') &&
+     hist61.includes('conjunto de pagamentos copiado'),
+    'real61: historico explica e oferece contar mesmo assim');
+  const ign38 = ign61.find(pg => pg.valor === 38);
+  t.contarPagamentoMesmoAssim(ign38.cartaoCanonicoId, ign38.chaveForcar);
+  perto(t.totalPagoGrupoCartao(fixa('mptami'), t.getMes('2026-12')), 757.56,
+    'contar mesmo assim: 38 forcado soma 719,56+38');
+  ok(t.state.meses['2026-12'].pagamentosForcadosReconciliacao[ign38.cartaoCanonicoId]
+       .includes(ign38.chaveForcar),
+    'contar mesmo assim: escolha gravada no mes (persiste no save)');
+  // Repeticao unica legitima no mesmo registro/pagador conta as duas.
+  t.state = estadoRep();
+  t.state.meses['2026-12'].fixasPago.neon58 = { pagamentos: [
+    { valor: 100, data: '2026-12-05', quem: 'Tami' },
+    { valor: 100, data: '2026-12-12', quem: 'Tami' }], valor: 200 };
+  perto(t.totalPagoGrupoCartao(fixa('neon58'), t.getMes('2026-12')), 200,
+    'repetido legitimo61: 100+100 mesmo pagador sem par conta os dois');
+  // Parciais dela 250/295 continuam intactos.
+  t.state = estado61(); el('mes').value = '2026-12';
+  const rel61b = t.relatorioCasal('2026-12');
+  eq(rel61b.detalhes.filter(d => d.valor === 252.98 && d.quem === 'Vanny').length, 1,
+    'real61: Santander dela uma vez, sem duplicar');
+  eq(rel61b.detalhes.filter(d => d.valor === 295 && d.quem === 'Vanny').length, 1,
+    'real61: parcial dela 295 Digio uma vez');
+  ok(!html.includes('transfere'), 'nenhuma tela menciona transferencia (61)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
