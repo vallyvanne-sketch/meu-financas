@@ -3349,12 +3349,15 @@ function linhaParcialHTML(pago, previsto, restante){
   return `<div class="pago-parcial-linha">Pago <b>${fmt(pago)}</b> de <b>${fmt(previsto)}</b> · <span class="falta">falta ${fmt(restante)}</span></div>`;
 }
 // Histórico expansível dos pagamentos (parciais ou não): quem, quanto, quando.
-function historicoPagamentosHTML(pagamentos, id, nome){
-  if(!pagamentos || !pagamentos.length) return '';
-  const itens = pagamentos.map((pg, idx) =>
+function historicoPagamentosHTML(pagamentos, id, nome, ignorados){
+  const listaIgnorados = ignorados || [];
+  if((!pagamentos || !pagamentos.length) && !listaIgnorados.length) return '';
+  const itens = (pagamentos || []).map((pg, idx) =>
     `<li>${avatarHTML(pg.quem, 20)} <span><b>${escHtml(pg.quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(pg.quem))}</b> pagou <b>${fmt(pg.valor)}</b>${pg.data ? ' em ' + dataBR(pg.data) : ''}${idx === pagamentos.length - 1 && pagamentos.length > 1 ? ' (último)' : ''}</span></li>`).join('');
-  return `<details class="historico-pgtos"><summary>Histórico de pagamentos (${pagamentos.length})</summary>
-    <ul>${itens}</ul>
+  const itensIgnorados = listaIgnorados.map(pg =>
+    `<li style="opacity:.75"><span>Duplicado ignorado na reconciliação: <b>${fmt(pg.valor)}</b>${pg.data ? ' em ' + dataBR(pg.data) : ''} no cadastro irmão${pg.registroNome ? ' "' + escHtml(pg.registroNome) + '"' : ''} — ${escHtml(pg.motivo || 'mesmo pagamento copiado entre cadastros do mesmo cartão')}; não entra no total.</span></li>`).join('');
+  return `<details class="historico-pgtos"><summary>Histórico de pagamentos (${(pagamentos || []).length}${listaIgnorados.length ? ' · ' + listaIgnorados.length + ' duplicado(s) ignorado(s)' : ''})</summary>
+    <ul>${itens}${itensIgnorados}</ul>
     <button type="button" class="ghost sm desfazer-ultimo" onclick="desfazerPgto('${id}')"
       aria-label="Desfazer último pagamento de ${escHtml(nome || '')}"><i class="ph ph-arrow-counter-clockwise"></i> Desfazer último pagamento</button>
   </details>`;
@@ -3363,29 +3366,25 @@ function historicoPagamentosHTML(pagamentos, id, nome){
 // com pagamento no mês, para o histórico não sumir do relatório).
 function relatorioPagos(mes){
   const m = getMes(mes);
-  const rel = { vanny:0, tami:0, casal:0, total:0, previsto:0, falta:0, detalhes:[] };
-  const pagamentosVistosGrupo = new Set();
+  const rel = { vanny:0, tami:0, casal:0, total:0, previsto:0, falta:0, detalhes:[], pagamentosIgnorados:[] };
   state.fixas.forEach(f => {
     const oculta = m.ocultas && m.ocultas[f.id];
     if(oculta && !(f.tipo === 'Cartão' && temPagamentoOuFaturaNoMes(f, m))) return;
-    const pagamentos = getPagamentos(m, f.id);
+    // Cartão duplicado entra uma vez só, pelo canônico, com os
+    // pagamentos reconciliados do grupo (cópia no irmão não soma).
+    if(f.tipo === 'Cartão' && !ehCartaoCanonico(f)) return;
+    const detalhado = f.tipo === 'Cartão'
+      ? pagamentosGrupoCartaoDetalhado(f, m)
+      : { pagamentos: getPagamentos(m, f.id), ignorados: [] };
+    const pagamentos = detalhado.pagamentos;
+    rel.pagamentosIgnorados.push(...detalhado.ignorados.map(pg => ({ ...pg, nome: f.nome })));
     const ativa = fixaAtivaNoMes(f, mes);
-    if((ativa || temPagamentoOuFaturaNoMes(f, m)) && ehCartaoCanonico(f)){
+    if(ativa || temPagamentoOuFaturaNoMes(f, m)){
       rel.previsto += getValorFixa(f, m, mes);
       rel.falta += restanteFixa(f, mes, m);
     }
     if(!ativa && !pagamentos.length) return;
     pagamentos.forEach(pg => {
-      // Mesmo pagamento copiado nos dois cadastros do cartão conta uma
-      // vez (valor+data+quem idênticos em registros irmãos). Pagamentos
-      // repetidos no MESMO registro continuam contando.
-      if(f.tipo === 'Cartão'){
-        const chavePg = String(cartaoCanonico(f).id) + '|' + Math.round((pg.valor || 0) * 100) +
-          '|' + (pg.data || '') + '|' + (pg.quem || '');
-        const chaveRegistro = chavePg + '|' + String(f.id);
-        if(pagamentosVistosGrupo.has(chavePg) && !pagamentosVistosGrupo.has(chaveRegistro)) return;
-        pagamentosVistosGrupo.add(chavePg); pagamentosVistosGrupo.add(chaveRegistro);
-      }
       const v = pg.valor || 0;
       if(pg.quem === 'Vanny') rel.vanny += v;
       else if(pg.quem === 'Tami') rel.tami += v;
@@ -3413,20 +3412,32 @@ function relatorioPagos(mes){
 // contagem e sem transferência entre elas: cada uma paga a sua falta.
 function valorEmprestimo(e){
   if(!e) return 0;
-  const bruto = e.valor ?? e.valorTotal ?? e.quantia ?? e.montante ?? e.total ?? 0;
+  const bruto = e.valor ?? e.valorTotal ?? e.quantia ?? e.montante ?? e.total ??
+    e.amount ?? e.value ?? e.principal ?? e.saldoDevedor ??
+    (typeof e.aberto === 'number' || typeof e.aberto === 'string' ? e.aberto : undefined) ??
+    e.saldoAberto ?? e.saldo ?? 0;
   return Math.abs(parseValorInput(bruto));
 }
 function devolvidoEmprestimo(e){
   if(!e) return 0;
-  if(e.quitado === true || e.pago === true ||
-     ['quitado','pago','encerrado'].includes(String(e.status || '').toLowerCase()))
+  if(e.quitado === true || e.pago === true || e.aberto === false ||
+     ['quitado','pago','encerrado','baixado','finalizado'].includes(String(e.status || '').toLowerCase()))
     return valorEmprestimo(e);
-  let dev = parseValorInput(e.devolvido ?? e.valorDevolvido ?? e.pagoValor ?? 0);
-  if(Array.isArray(e.devolucoes))
-    dev += e.devolucoes.reduce((soma, d) => soma + parseValorInput(
-      d && typeof d === 'object' ? (d.valor ?? d.quantia ?? 0) : d), 0);
-  if(e.aberto !== undefined && e.aberto !== null && typeof e.aberto !== 'boolean')
-    dev = Math.max(dev, valorEmprestimo(e) - parseValorInput(e.aberto));
+  let dev = parseValorInput(e.devolvido ?? e.valorDevolvido ?? e.pagoValor ??
+    e.amortizado ?? e.valorPago ?? 0);
+  const listas = [e.devolucoes, e.pagamentos, e.parcelasPagas];
+  listas.forEach(lista => {
+    if(Array.isArray(lista))
+      dev = Math.max(dev, lista.reduce((soma, d) => soma + parseValorInput(
+        d && typeof d === 'object' ? (d.valor ?? d.quantia ?? d.amount ?? 0) : d), 0));
+  });
+  const abertoNum = e.aberto !== undefined && e.aberto !== null && typeof e.aberto !== 'boolean'
+    ? parseValorInput(e.aberto)
+    : (e.saldoAberto !== undefined ? parseValorInput(e.saldoAberto)
+      : (e.saldo !== undefined && (e.valor !== undefined || e.valorTotal !== undefined)
+        ? parseValorInput(e.saldo) : null));
+  if(abertoNum !== null)
+    dev = Math.max(dev, valorEmprestimo(e) - abertoNum);
   return Math.max(0, dev);
 }
 function emprestimoAberto(e){
@@ -3456,12 +3467,55 @@ function dataEmprestimoISO(data){
   }
   m = txt.match(/^(\d{1,2})[\/-](\d{4})$/);
   if(m) return `${m[2]}-${m[1].padStart(2,'0')}-01`;
+  const mesesNome = { janeiro:1, fevereiro:2, marco:3, abril:4, maio:5, junho:6,
+    julho:7, agosto:8, setembro:9, outubro:10, novembro:11, dezembro:12,
+    jan:1, fev:2, mar:3, abr:4, mai:5, jun:6, jul:7, ago:8, set:9, out:10, nov:11, dez:12 };
+  const norm = normalizarTexto(txt);
+  m = norm.match(/([a-z]{3,9})(?:\s+de)?\s+(\d{4})/);
+  if(m && mesesNome[m[1]])
+    return `${m[2]}-${String(mesesNome[m[1]]).padStart(2,'0')}-01`;
   return '';
 }
-// Formatos reais/legados: lista pode vir como objeto do Firebase,
-// campos de/para com outros nomes, valor em texto "545,00", data em
-// outro formato ou só na descrição ("Vanny emprestou para a Tami").
-// Nada disso pode fazer o empréstimo sumir do relatório.
+// Direção a partir da descrição: "Vanny emprestou para a Tami",
+// "Tami pegou emprestado da Vanny", "Tami deve 545 para a Vanny",
+// "empréstimo da Vanny para a Tami", "adiantou para a Tami".
+function direcaoEmprestimoDescricao(desc, pessoa){
+  const d = normalizarTexto(desc || '');
+  const pos = nome => {
+    const idx = [d.indexOf(nome[0]), d.indexOf(nome[1])].filter(x => x >= 0);
+    return idx.length ? Math.min(...idx) : -1;
+  };
+  const pv = pos(['vanessa','vanny']), pt = pos(['tamires','tami']);
+  const citada = pv >= 0 && pt >= 0 ? null : (pv >= 0 ? 'Vanny' : (pt >= 0 ? 'Tami' : ''));
+  const outra = x => x === 'Vanny' ? 'Tami' : 'Vanny';
+  if(pv >= 0 && pt >= 0){
+    const primeira = pv < pt ? 'Vanny' : 'Tami';
+    const segunda = outra(primeira);
+    if(/pegou|deve|devedor/.test(d) && d.search(/pegou|deve|devedor/) < Math.max(pv, pt))
+      return { de: segunda, para: primeira };
+    return { de: primeira, para: segunda };
+  }
+  if(citada){
+    if(new RegExp('(para|pra|a)\\s+(a\\s+)?(vanessa|vanny|tamires|tami)').test(d) &&
+       !/(da|do|de)\\s+(a\\s+)?(vanessa|vanny|tamires|tami)/.test(d))
+      return { de: pessoa && pessoa !== citada ? pessoa : outra(citada), para: citada };
+    if(/(da|do|de)\\s+(a\\s+)?(vanessa|vanny|tamires|tami)/.test(d) || /emprestou|adiantou/.test(d))
+      return { de: citada, para: pessoa && pessoa !== citada ? pessoa : outra(citada) };
+    if(/deve|pegou/.test(d))
+      return { de: pessoa && pessoa !== citada ? pessoa : outra(citada), para: citada };
+    if(pessoa && pessoa !== citada) return { de: pessoa, para: citada };
+  }
+  if(pessoa) return { de: pessoa, para: outra(pessoa) };
+  return { de: '', para: '' };
+}
+// Só empréstimo registrado explicitamente entra no acerto.
+// Vanessa retirou o empréstimo de dezembro/2026 de propósito: ele
+// virou pagamento parcial em dois cartões, já contado no pago, e
+// ela não precisa receber de volta. Por isso NADA é colhido de
+// lançamento, conta, dívida, terceiro ou outra chave — isso
+// ressuscitaria o empréstimo retirado e contaria duas vezes.
+// Formatos do registro explícito (objeto do Firebase, texto JSON,
+// campos alternativos) continuam normalizados para o futuro.
 function listaEmprestimos(){
   let lista = state.emprestimos || [];
   if(typeof lista === 'string'){
@@ -3472,39 +3526,42 @@ function listaEmprestimos(){
   return (Array.isArray(lista) ? lista : []).filter(e => e && typeof e === 'object');
 }
 function emprestimoNormalizado(e){
-  let de = pessoaEmprestimo(e.de ?? e.quemEmprestou ?? e.credor ?? e.origem ?? e.pessoaDe ?? e.emprestou ?? '');
-  let para = pessoaEmprestimo(e.para ?? e.quemPegou ?? e.devedor ?? e.destino ?? e.pessoaPara ?? e.pegou ?? '');
-  const desc = String(e.desc || e.descricao || e.obs || '');
+  let de = pessoaEmprestimo(e.de ?? e.quemEmprestou ?? e.credor ?? e.origem ??
+    e.pessoaDe ?? e.emprestou ?? e.emprestador ?? e.lender ?? e.from ?? '');
+  let para = pessoaEmprestimo(e.para ?? e.quemPegou ?? e.devedor ?? e.destino ??
+    e.pessoaPara ?? e.pegou ?? e.tomador ?? e.borrower ?? e.to ??
+    e.beneficiario ?? e.recebedor ?? '');
+  const desc = String(e.desc || e.descricao || e.obs || e.observacao ||
+    e.nome || e.titulo || e.motivo || '');
+  const pessoaUnica = pessoaEmprestimo(e.pessoa || e.quem || e.responsavel || '');
   if((!de || !para) && desc){
-    const d = normalizarTexto(desc);
-    const mencionaVanny = /vanessa|vanny/.test(d), mencionaTami = /tamires|tami/.test(d);
-    if(mencionaVanny && mencionaTami){
-      const vannyAntes = Math.min(...[d.indexOf('vanessa'), d.indexOf('vanny')].filter(x => x >= 0));
-      const tamiAntes = Math.min(...[d.indexOf('tamires'), d.indexOf('tami')].filter(x => x >= 0));
-      if(!de) de = vannyAntes < tamiAntes ? 'Vanny' : 'Tami';
-      if(!para) para = de === 'Vanny' ? 'Tami' : 'Vanny';
-    } else if(mencionaVanny || mencionaTami){
-      const citada = mencionaVanny ? 'Vanny' : 'Tami';
-      if(/para|pra/.test(d) && !para) para = citada;
-      else if(!de) de = citada;
-      if(de && !para) para = de === 'Vanny' ? 'Tami' : 'Vanny';
-      if(para && !de) de = para === 'Vanny' ? 'Tami' : 'Vanny';
-    }
+    const dir = direcaoEmprestimoDescricao(desc,
+      ['Vanny','Tami'].includes(pessoaUnica) ? pessoaUnica : '');
+    if(!de) de = dir.de;
+    if(!para) para = dir.para;
   }
-  const pessoaUnica = pessoaEmprestimo(e.pessoa || e.quem || '');
-  if(pessoaUnica && (!de || !para)){
+  if(pessoaUnica && (!de || !para) && ['Vanny','Tami'].includes(pessoaUnica)){
     if(!de) de = pessoaUnica;
     if(!para) para = de === 'Vanny' ? 'Tami' : 'Vanny';
   }
-  return { ...e, de, para, valor: valorEmprestimo(e),
+  const mesReferencia = String(e.mesReferencia || e.mes || e.competencia || '').slice(0, 7);
+  return { ...e, id: e.id ?? ('emp-' + [de, para, Math.round(valorEmprestimo(e) * 100),
+      e.data || mesReferencia || desc].join('-')),
+    de, para, valor: valorEmprestimo(e),
     devolvido: devolvidoEmprestimo(e),
-    data: dataEmprestimoISO(e.data ?? e.dataEmprestimo ?? e.criadoEm ?? e.mes ?? e.mesReferencia ?? ''),
+    data: dataEmprestimoISO(e.data ?? e.dataEmprestimo ?? e.criadoEm ??
+      e.createdAt ?? e.mes ?? e.mesReferencia ?? e.competencia ?? ''),
+    mesReferencia: /^\d{4}-\d{2}$/.test(mesReferencia) ? mesReferencia : '',
     desc };
 }
 function emprestimosDoMes(mes){
   const fimMes = mes + '-31';
   return listaEmprestimos().map(emprestimoNormalizado).filter(e => {
-    return !e.data || e.data <= fimMes;
+    // Registro de novembro em aberto entra em dezembro; mês de
+    // referência até o mês consultado também entra, mesmo se a
+    // data gravada for o vencimento/devolução futura.
+    return !e.data || e.data <= fimMes ||
+      (e.mesReferencia && e.mesReferencia <= mes);
   });
 }
 function relatorioCasal(mes){
@@ -3586,8 +3643,10 @@ function abrirModalEmprestimo(){
 }
 
 function devolverEmprestimo(id){
-  const e = (state.emprestimos||[]).find(x => String(x.id) === String(id));
+  let e = listaEmprestimos().find(x => String(x.id) === String(id));
   if(!e) return;
+  if(!Array.isArray(state.emprestimos)) state.emprestimos = listaEmprestimos();
+  e = state.emprestimos.find(x => String(x.id) === String(id)) || e;
   const aberto = emprestimoAberto(e);
   if(aberto <= 0) return;
   abrirModal({
@@ -3619,14 +3678,19 @@ function devolverEmprestimo(id){
 }
 
 function delEmprestimo(id){
-  const e = (state.emprestimos||[]).find(x => String(x.id) === String(id));
+  const e = listaEmprestimos().map(emprestimoNormalizado)
+    .find(x => String(x.id) === String(id));
   if(!e) return;
   confirmarAcao({
     titulo: 'Excluir empréstimo?',
     mensagem: `Excluir o empréstimo de ${fmt(e.valor)} da ${e.de} para a ${e.para}? Ele deixa de abater no acerto do casal.`,
     textoConfirmar: 'Excluir empréstimo', perigo: true,
     toastSucesso: 'Empréstimo excluído.',
-    onConfirm: () => { state.emprestimos = state.emprestimos.filter(x => String(x.id) !== String(id)); save(); return true; }
+    onConfirm: () => {
+      state.emprestimos = listaEmprestimos()
+        .filter(x => String(x.id) !== String(id));
+      save(); return true;
+    }
   });
 }
 
@@ -4591,21 +4655,82 @@ function idCartaoCanonico(id){
   const f = cartaoPorId(id);
   return f && f.tipo === 'Cartão' ? cartaoCanonico(f).id : id;
 }
-function pagamentosGrupoCartao(f, m){
-  if(!f || f.tipo !== 'Cartão') return getPagamentos(m, f && f.id);
-  // Pagamento idêntico (valor+data+quem) copiado em dois cadastros do
-  // mesmo cartão conta uma vez; repetição no mesmo registro conta.
-  const vistos = new Set(), lista = [];
-  grupoCartao(f).forEach(x => {
-    getPagamentos(m, x.id).forEach(pg => {
-      const chave = Math.round((pg.valor || 0) * 100) + '|' + (pg.data || '') + '|' + (pg.quem || '');
-      if(vistos.has(chave + '|' + String(x.id)) || !vistos.has(chave)){
-        lista.push(pg);
-      }
-      vistos.add(chave); vistos.add(chave + '|' + String(x.id));
+// Reconciliação de pagamentos entre cadastros irmãos do mesmo cartão.
+// Caso real dez/2026: MP Tami com 719,56 no cadastro principal e a
+// cópia divergente no irmão (719,56 em outra data + 38 + 38), Neon
+// quitada com 1.085,61 no principal e 160 solto no irmão. Regra:
+// - registro que quita a fatura manda; havendo valor copiado entre
+//   irmãos, o conjunto de menor total é o reconciliado; repetição
+//   legítima no mesmo cadastro conta todas as vezes;
+// - registro irmão que já contém cópia de um valor contado é cópia
+//   do mesmo histórico: nada dele soma de novo (mesmo com data ou
+//   pagador diferentes), e cada item aparece como duplicado ignorado;
+// - fatura já quitada no principal não aceita pagamento extra do
+//   irmão (é a mesma fatura paga duas vezes no cadastro duplicado);
+// - irmão sem valor copiado e fatura ainda não quitada é pagamento
+//   parcial legítimo dividido entre cadastros: conta normalmente
+//   (ex.: Digio 295 + 699,99).
+function pagamentosGrupoCartaoDetalhado(f, m){
+  if(!f || f.tipo !== 'Cartão')
+    return { pagamentos: getPagamentos(m, f && f.id), ignorados: [] };
+  const canonico = cartaoCanonico(f);
+  const mes = MES_DO_OBJETO.get(m) || '';
+  const grupo = grupoCartao(f);
+  const baseConhecida = Math.max(0, ...grupo.map(x => Math.max(
+    getValorFixaBase(x, m, mes),
+    (m.faturas && m.faturas[x.id] && m.faturas[x.id].total) || 0)));
+  const registros = grupo
+    .map(x => ({ x, lista: getPagamentos(m, x.id),
+      total: getPagamentos(m, x.id).reduce((soma, pg) => soma + (pg.valor || 0), 0) }))
+    .filter(r => r.lista.length);
+  if(registros.length <= 1)
+    return { pagamentos: registros.length
+      ? registros[0].lista.map(pg => ({ ...pg, registroId: registros[0].x.id })) : [],
+      ignorados: [] };
+  const valoresPorRegistro = registros.map(r =>
+    new Set(r.lista.map(pg => Math.round((pg.valor || 0) * 100))));
+  const temSobreposicao = valoresPorRegistro.some((valores, i) =>
+    valoresPorRegistro.some((outros, j) => j !== i &&
+      [...valores].some(v => outros.has(v))));
+  const quitado = registros.find(r =>
+    baseConhecida > 0.005 && r.total >= baseConhecida - 0.005);
+  // Ordem de reconciliação: registro que quita a fatura manda;
+  // havendo valor copiado entre irmãos, o conjunto de menor total é
+  // o histórico reconciliado (a cópia divergente traz resíduo junto);
+  // sem cópia, o canônico abre e parciais divididos somam.
+  const ordenados = quitado
+    ? [quitado, ...registros.filter(r => r !== quitado)]
+    : temSobreposicao
+      ? registros.slice().sort((a, b) => a.total - b.total)
+      : [registros.find(r => String(r.x.id) === String(canonico.id)) || registros[0],
+         ...registros.filter(r => String(r.x.id) !== String(canonico.id))];
+  const pagamentos = [], ignorados = [];
+  const valoresContados = new Set();
+  let totalContado = 0, algumRegistroContado = false;
+  ordenados.forEach(({ x, lista }) => {
+    const temCopia = lista.some(pg => valoresContados.has(Math.round((pg.valor || 0) * 100)));
+    const quitada = baseConhecida > 0.005 && totalContado >= baseConhecida - 0.005;
+    if(algumRegistroContado && (temCopia || quitada)){
+      lista.forEach(pg => ignorados.push({ ...pg, registroId: x.id, registroNome: x.nome,
+        motivo: temCopia
+          ? 'mesmo pagamento copiado entre cadastros do mesmo cartão'
+          : 'fatura já quitada no cadastro principal do cartão' }));
+      return;
+    }
+    lista.forEach(pg => {
+      pagamentos.push({ ...pg, registroId: x.id });
+      valoresContados.add(Math.round((pg.valor || 0) * 100));
+      totalContado += pg.valor || 0;
     });
+    algumRegistroContado = true;
   });
-  return lista;
+  return { pagamentos, ignorados };
+}
+function pagamentosGrupoCartao(f, m){
+  return pagamentosGrupoCartaoDetalhado(f, m).pagamentos;
+}
+function pagamentosIgnoradosGrupoCartao(f, m){
+  return pagamentosGrupoCartaoDetalhado(f, m).ignorados;
 }
 function totalPagoGrupoCartao(f, m){
   if(!f || f.tipo !== 'Cartão') return totalPagoFixa(m, f && f.id);
@@ -5213,7 +5338,7 @@ function divergenciaFatura(previa, total){
   const soma = (previa.itens || []).reduce((acc, i) => acc + valorAnaliseItem(i), 0);
   const valorLancado = cartao ? getValorFixaBase(cartao, m, previa.mes) : 0;
   const acumuladoTempoReal = cartao ? resumoFaturaEmFormacao(cartao.id, previa.mes).total : 0;
-  const pago = totalPagoFixa(m, previa.cartaoId);
+  const pago = cartao ? totalPagoGrupoCartao(cartao, m) : totalPagoFixa(m, previa.cartaoId);
   const diferencaItens = total - soma;
   const diferencaLancado = total - valorLancado;
   // Total maior que o acumulado lançado é normal (nem tudo foi
@@ -5517,13 +5642,15 @@ async function confirmarFatura(){
     let pagamentoDuplicado = false;
     if(pagamentoAnterior){
       const cartao = state.fixas.find(f => String(f.id) === String(previa.cartaoId));
-      const existentes = getPagamentos(m, previa.cartaoId).slice();
-      pagamentoDuplicado = existentes.some(pg =>
-        Math.abs((pg.valor || 0) - pagamentoAnterior.valor) < 0.005 &&
-        pg.quem === pagamentoAnterior.quem && pg.data === pagamentoAnterior.data);
+      const contados = cartao ? pagamentosGrupoCartao(cartao, m) : getPagamentos(m, previa.cartaoId);
+      pagamentoDuplicado = contados.some(pg =>
+        Math.abs((pg.valor || 0) - pagamentoAnterior.valor) < 0.005);
       if(!pagamentoDuplicado && cartao){
-        existentes.push(pagamentoAnterior);
-        gravarPagamentos(m, cartao, previa.mes, existentes);
+        const donoId = contados.length ? contados[contados.length - 1].registroId : cartao.id;
+        const dono = state.fixas.find(x => String(x.id) === String(donoId)) || cartao;
+        const listaDono = getPagamentos(m, dono.id).slice();
+        listaDono.push(pagamentoAnterior);
+        gravarPagamentos(m, dono, previa.mes, listaDono);
       }
     }
     // Grava local + agenda nuvem, sem renderizar as 11 páginas:
@@ -7670,11 +7797,14 @@ function abrirModalEditarFixa(id){
       const mesVenc = String(v.vencimento).slice(0, 7);
       aplicarCamposFixa(f, v, mes, m, false);
       if(v.status === 'pago' && restanteAntes > 0.005){
-        const pagamentos = getPagamentos(m, f.id).slice();
+        const contados = pagamentosGrupoCartao(f, m);
+        const donoId = contados.length ? contados[contados.length - 1].registroId : f.id;
+        const dono = state.fixas.find(x => String(x.id) === String(donoId)) || f;
+        const pagamentos = getPagamentos(m, dono.id).slice();
         pagamentos.push({ valor: restanteAntes, data: ymd(new Date()), quem: v.quemPagou });
-        gravarPagamentos(m, f, mes, pagamentos);
+        gravarPagamentos(m, dono, mes, pagamentos);
       } else if(v.status === 'pendente' && pagoAntes > 0 && restanteAntes <= 0.005){
-        gravarPagamentos(m, f, mes, []);
+        (f.tipo === 'Cartão' ? grupoCartao(f) : [f]).forEach(x => gravarPagamentos(m, x, mes, []));
       }
       save();
       if(mesVenc !== mes){
@@ -7869,9 +7999,12 @@ function abrirModalPgto(id, modo){
       if(!(valor > 0)) return 'Informe quanto foi pago agora (maior que zero). Nada foi aplicado.';
       if(restante > 0.005 && valor > restante + 0.005)
         return `Esse valor passa do restante de ${fmt(restante)}. Confira — nada foi aplicado.`;
-      const lista = getPagamentos(m, id).slice();
+      const contados = pagamentosGrupoCartao(f, m);
+      const donoId = contados.length ? contados[contados.length - 1].registroId : id;
+      const dono = state.fixas.find(x => String(x.id) === String(donoId)) || f;
+      const lista = getPagamentos(m, dono.id).slice();
       lista.push({ valor, data: v.data, quem: v.quem });
-      gravarPagamentos(m, f, mes, lista);
+      gravarPagamentos(m, dono, mes, lista);
       save();
       const falta = restanteFixa(f, mes, m);
       const acumulado = totalPagoGrupoCartao(f, m);
@@ -7889,25 +8022,27 @@ function desfazerPgto(id){
   const mes = $('mes').value;
   const m = getMes(mes);
   const f = state.fixas.find(x => String(x.id) === String(id));
-  // O último pagamento pode estar no cadastro duplicado irmão.
-  const donoId = getPagamentos(m, id).length ? id
-    : (f && f.tipo === 'Cartão'
-      ? (grupoCartao(f).find(x => getPagamentos(m, x.id).length) || {}).id
-      : id);
-  const pagamentos = getPagamentos(m, donoId).slice();
-  if(!pagamentos.length) return;
-  const ultimo = pagamentos[pagamentos.length - 1];
+  if(!f) return;
+  const contados = pagamentosGrupoCartao(f, m);
+  if(!contados.length) return;
+  const ultimo = contados[contados.length - 1];
   confirmarAcao({
     titulo: 'Desfazer pagamento?',
-    mensagem: pagamentos.length === 1
-      ? `Desfazer o pagamento de ${fmt(ultimo.valor)} (${ultimo.quem})${f ? ` em "${f.nome}"` : ''}? A conta volta a ficar pendente neste mês.`
-      : `Desfazer só o último pagamento, de ${fmt(ultimo.valor)} (${ultimo.quem})${f ? ` em "${f.nome}"` : ''}? Os outros ${pagamentos.length - 1} pagamento(s) continuam.`,
+    mensagem: contados.length === 1
+      ? `Desfazer o pagamento de ${fmt(ultimo.valor)} (${ultimo.quem}) em "${f.nome}"? A conta volta a ficar pendente neste mês.`
+      : `Desfazer só o último pagamento, de ${fmt(ultimo.valor)} (${ultimo.quem}) em "${f.nome}"? Os outros ${contados.length - 1} pagamento(s) continuam.`,
     textoConfirmar: 'Desfazer pagamento',
     toastSucesso: 'Pagamento desfeito.',
     onConfirm: () => {
-      pagamentos.pop();
+      const donoId = ultimo.registroId || id;
+      const lista = getPagamentos(m, donoId).slice();
+      for(let i = lista.length - 1; i >= 0; i--){
+        if(Math.abs((lista[i].valor || 0) - (ultimo.valor || 0)) < 0.005 &&
+           (lista[i].data || '') === (ultimo.data || '') &&
+           (lista[i].quem || '') === (ultimo.quem || '')){ lista.splice(i, 1); break; }
+      }
       const dono = state.fixas.find(x => String(x.id) === String(donoId));
-      if(dono) gravarPagamentos(m, dono, mes, pagamentos); else delete m.fixasPago[donoId];
+      if(dono) gravarPagamentos(m, dono, mes, lista); else delete m.fixasPago[donoId];
       save();
       return true;
     }
@@ -8953,6 +9088,7 @@ function dadosChecklist(mes, hojeISO){
     return {
       id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', cartaoVisual: f.cartaoVisual, venc, previsto, pago, restante,
       status, pagamentos: pagamentosGrupoCartao(f, m),
+      pagamentosIgnorados: pagamentosIgnoradosGrupoCartao(f, m),
       frequencia: labelFrequencia(f, mes),
       adiada: !!(m.adiadas && m.adiadas[f.id]),
       pulada: !!(m.puladas && m.puladas[f.id]),
@@ -9045,7 +9181,7 @@ function renderChecklist(mes){
         </div>
         ${i.pago > 0.005 ? `<div class="conta-progresso"><div style="width:${pctPago}%"></div></div>` : ''}
         ${linhaParcialHTML(i.pago, i.previsto, i.restante)}
-        ${historicoPagamentosHTML(i.pagamentos, i.id, i.nome)}
+        ${historicoPagamentosHTML(i.pagamentos, i.id, i.nome, i.pagamentosIgnorados)}
       </div>
       <div class="chk-valores">
         <div class="chk-valor">${fmt(paga ? i.pago : i.restante)}</div>
@@ -9075,7 +9211,7 @@ function alternarChecklist(id){
     abrirModalPgto(id);
     return;
   }
-  const pagamentos = getPagamentos(m, id).slice();
+  const pagamentos = pagamentosGrupoCartao(f, m);
   const total = pagamentos.reduce((s, p) => s + (p.valor || 0), 0);
   confirmarAcao({
     titulo: 'Desmarcar conta paga?',
@@ -9084,7 +9220,10 @@ function alternarChecklist(id){
       : `Remover os ${pagamentos.length} pagamentos de "${f.nome}" (${fmt(total)} no total)? Ela volta a ficar pendente em ${mesPorExtenso(mes)}.`,
     textoConfirmar: 'Desmarcar pagamento',
     toastSucesso: `"${f.nome}" desmarcada.`,
-    onConfirm: () => { gravarPagamentos(m, f, mes, []); save(); return true; }
+    onConfirm: () => {
+      (f.tipo === 'Cartão' ? grupoCartao(f) : [f]).forEach(x => gravarPagamentos(m, x, mes, []));
+      save(); return true;
+    }
   });
 }
 function linkChecklist(){
@@ -12460,7 +12599,7 @@ function renderFixas(mes){
         </div>
         ${pagoTotal > 0 ? `<div class="conta-progresso"><div style="width:${pctPago}%"></div></div>` : ''}
         ${linhaParcialHTML(pagoTotal, previsto, restante)}
-        ${historicoPagamentosHTML(pagamentos, f.id, f.nome)}
+        ${historicoPagamentosHTML(pagamentos, f.id, f.nome, pagamentosIgnoradosGrupoCartao(f, m))}
       </div>
       <div class="conta-valores">
         <div class="previsto">${fmt(previsto)}</div>
