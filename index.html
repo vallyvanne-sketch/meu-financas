@@ -3696,9 +3696,11 @@ function parseFaturaTexto(texto, mesRef){
   // + juros) que NÃO são o valor da fatura; o total de verdade costuma vir
   // como "Valor da fatura" no cabeçalho repetido e no resumo.
   const padroesTotal = [
+    ['valor liquido da fatura', 112], ['total liquido a pagar', 110],
     ['valor total da fatura', 100], ['valor da fatura', 100],
-    ['total da fatura', 92], ['total a pagar', 80],
-    ['valor a pagar', 76], ['total fatura', 70], ['total geral', 58]
+    ['saldo a pagar', 94], ['total da fatura', 92], ['total a pagar', 84],
+    ['valor total a pagar', 84], ['valor a pagar', 78],
+    ['total fatura', 70], ['valor total', 62], ['total geral', 58]
   ];
   const mesesNome = '(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)';
   // "Total da fatura de novembro" é o fechamento do mês anterior, nunca o total atual.
@@ -3751,25 +3753,59 @@ function parseFaturaTexto(texto, mesRef){
         }
       }
       if(valor === null || !(valor > 0)) continue;
+      // "Valor total das compras/despesas" é o bruto antes de
+      // estorno/crédito: nunca pode vencer o líquido a pagar.
+      const contextoBruto = /(compras|despesas|consumos|gastos)/.test(norm) &&
+        !/(a pagar|liquido|saldo)/.test(norm);
+      if(contextoBruto) pontos -= 70;
       if(/resumo/.test(norm)) pontos += 10;
       if(norm.includes('vencimento')) pontos += 12;
       if(i < 12) pontos += 8;
-      candidatos.push({ valor, pontos, i });
+      candidatos.push({ valor, pontos, i, bruto: contextoBruto });
     }
   }
-  // Valor repetido no cabeçalho de cada página e no resumo é o total real.
+  // Valor repetido no cabeçalho de cada página e no resumo é sinal forte,
+  // mas a escolha final só acontece depois de ler itens/estornos: o total
+  // lançado tem que ser o LÍQUIDO que fecha compras − estornos, nunca o
+  // bruto de "mil e pouco" quando a fatura mostra estorno e líquido menor.
   candidatos.forEach(c => {
     c.pontos += Math.min(24, (candidatos.filter(o => Math.abs(o.valor - c.valor) < 0.005).length - 1) * 12);
   });
+  if(!candidatos.length){
+    // Resumo costuma fechar com uma linha só "Total R$ X".
+    linhas.forEach((linha, i) => {
+      const m = linha.match(/^total\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(?!\d|%)$/i);
+      if(m) candidatos.push({ valor: parseValorBR(m[1]), pontos: 55, i, bruto: false });
+    });
+  }
+  // Resumo da fatura: bruto, estornos/créditos e pagamento anterior são
+  // coisas diferentes. Pagamento da fatura anterior NÃO é estorno de
+  // compra; estorno nomeado abate do bruto para chegar no líquido.
   candidatos.sort((a, b) => b.pontos - a.pontos || a.i - b.i);
   if(candidatos.length) total = candidatos[0].valor;
-  if(total === null){
-    // Resumo costuma fechar com uma linha só "Total R$ X".
-    for(const linha of linhas){
-      const m = linha.match(/^total\s+(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(?!\d|%)$/i);
-      if(m) total = parseValorBR(m[1]);
-    }
-  }
+  const resumoLido = { saldoAnterior: null, pagamentosAnteriores: null,
+    totalBruto: null, creditos: [] };
+  const ultimoValorLinha = linha => {
+    const vs = dinheiros(linha);
+    return vs.length ? parseValorBR(vs[vs.length - 1]) : null;
+  };
+  const ehCreditoNomeado = norm =>
+    /\b(estorno|reversao|devolucao|reembolso|chargeback)\b/.test(norm) ||
+    /\bcredito\b.*\b(de|da|do|na fatura|devolvido)\b/.test(norm);
+  linhas.forEach((linha, idxLinha) => {
+    const norm = normalizarTexto(linha);
+    const valor = ultimoValorLinha(linha);
+    if(valor === null) return;
+    if(/saldo (da fatura )?anterior|total da fatura anterior|fatura anterior/.test(norm) &&
+       !/pagamento/.test(norm) && resumoLido.saldoAnterior === null)
+      resumoLido.saldoAnterior = Math.abs(valor);
+    if(/pagamentos? (efetuados?|recebidos?|realizados?|anteriores?)|pagamento da fatura anterior|pagamentos e creditos devolvidos/.test(norm) &&
+       resumoLido.pagamentosAnteriores === null)
+      resumoLido.pagamentosAnteriores = Math.abs(valor);
+    if(/^(total das compras|total de compras|compras do mes|compras e despesas|despesas do mes|consumos( de| do periodo)?|total dos consumos)\b/.test(norm) &&
+       resumoLido.totalBruto === null)
+      resumoLido.totalBruto = Math.abs(valor);
+  });
   const ignorar = ['total a pagar','valor total','total da fatura','valor da fatura','pagamento da fatura','pagamento de fatura','pagamento fatura','pagamento anterior','pagamento recebido','pagamento efetuado','pagamento realizado','saldo anterior','limite','saque total','vencimento','vence em','fechamento','melhor dia','total geral','valor a pagar','pagamento minimo'];
   const itens = [];
   linhas.forEach(linha => {
@@ -3780,10 +3816,10 @@ function parseFaturaTexto(texto, mesRef){
     const resto = mData[4];
     // Crédito vem como "-R$ 32,90" ou "32,90 CR": o sinal faz parte do valor,
     // senão reversão/estorno entra somando como gasto.
-    const mValor = resto.match(/(?:^|\s)(-)?\s*(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(?!\d|%)\s*(-|CR|D)?\s*$/i);
+    const mValor = resto.match(/(?:^|\s)(-)?\s*(?:R\$\s*)?(\()?\s*(-?\d{1,3}(?:\.\d{3})*,\d{2})(?!\d|%)\s*(\))?\s*(-|CR|C|D)?\s*$/i);
     if(!mValor) return;
-    let valor = parseValorBR(mValor[2]);
-    if(mValor[1] || (mValor[3] && /-|CR/i.test(mValor[3]))) valor = -Math.abs(valor);
+    let valor = parseValorBR(mValor[3]);
+    if(mValor[1] || mValor[2] || (mValor[5] && /-|CR|^C$/i.test(mValor[5]))) valor = -Math.abs(valor);
     let desc = resto.slice(0, mValor.index).replace(/\s+/g,' ').trim();
     let parcelaAtual = null, parcelaTotal = null;
     // Aceita "Parcela 1 de 2", "PARC 02/10" e "02/10" no fim da descrição.
@@ -3803,10 +3839,38 @@ function parseFaturaTexto(texto, mesRef){
     const descNorm = normalizarTexto(desc);
     if(/^(pagamento|pgto|pagto)\b/.test(descNorm) &&
        /fatura|manual|pix|boleto|anterior|recebido|efetuado|realizado/.test(descNorm)) return;
+    // Estorno/devolução/reembolso com valor positivo na fatura continua
+    // sendo crédito: o sinal é do significado, não só da formatação.
+    if(ehCreditoNomeado(descNorm)) valor = -Math.abs(valor);
     let ano = mData[3] ? Number(mData[3]) : anoRef;
     if(ano < 100) ano += 2000;
     if(!mData[3] && mesRefNum && Number(mData[2]) > mesRefNum) ano -= 1;
     itens.push({ data: `${ano}-${mData[2]}-${mData[1]}`, desc, valor, parcelaAtual, parcelaTotal });
+  });
+  // Estorno/crédito sem data no extrato ou só no resumo também entra
+  // automaticamente, nomeado pela origem — ela não lança na mão o que
+  // já está no PDF. Linha agregada do resumo ("Total de estornos") é
+  // marcada para não duplicar quando o detalhe já traz cada estorno.
+  linhas.forEach(linha => {
+    if(/^\d{2}\/\d{2}/.test(linha)) return;
+    const norm = normalizarTexto(linha);
+    if(emOferta[linhas.indexOf(linha)]) return;
+    if(/pagamento|saldo anterior|fatura anterior|limite|saque|oferta|parcelamento|despesas e creditos/.test(norm)) return;
+    const agregado = /^(total de )?(estornos|creditos|devolucoes|reembolsos)( e (estornos|creditos|devolucoes|reembolsos))?( do mes| na fatura)?\b/.test(norm);
+    if(!agregado && !ehCreditoNomeado(norm)) return;
+    const mValor = linha.match(/(?:^|\s)(-)?\s*(?:R\$\s*)?(\()?\s*(-?\d{1,3}(?:\.\d{3})*,\d{2})(?!\d|%)\s*(\))?\s*(-|CR|C)?\s*$/i);
+    if(!mValor) return;
+    const valor = Math.abs(parseValorBR(mValor[3]));
+    if(!(valor > 0)) return;
+    let desc = linha.slice(0, mValor.index).replace(/\s+/g, ' ').trim()
+      .replace(/[:\-–—]\s*$/, '').trim();
+    if(!desc) desc = agregado ? 'Estornos e créditos da fatura' : 'Estorno na fatura';
+    // Mesma linha repetida no cabeçalho/resumo não duplica.
+    if(itens.some(i => normalizarTexto(i.desc) === normalizarTexto(desc) &&
+       Math.abs(Math.abs(i.valor) - valor) < 0.005)) return;
+    itens.push({ data: vencimento || (mesRef ? mesRef + '-01' : ''), desc,
+      valor: -valor, parcelaAtual: null, parcelaTotal: null,
+      creditoResumo: true, creditoAgregado: agregado });
   });
   // Cabeçalho repetido em cada página ("data de vencimento + valor da
   // fatura") pode virar item falso quando a extração junta as colunas:
@@ -3847,17 +3911,68 @@ function parseFaturaTexto(texto, mesRef){
       }
     }
   }
+  // Agregado do resumo não duplica estorno já detalhado: se o detalhe
+  // soma menos que o agregado, só a diferença entra; se já cobre, sai.
+  const creditosDetalhe = itens.filter(i => i.valor < 0 && !i.creditoAgregado)
+    .reduce((acc, i) => acc + Math.abs(i.valor), 0);
+  for(let k = itens.length - 1; k >= 0; k--){
+    if(!itens[k].creditoAgregado) continue;
+    const restante = Math.round((Math.abs(itens[k].valor) - creditosDetalhe) * 100) / 100;
+    if(restante <= 0.005) itens.splice(k, 1);
+    else itens[k].valor = -restante;
+  }
+  const totalComprasItens = Math.round(itens.filter(i => i.valor > 0)
+    .reduce((acc, i) => acc + i.valor, 0) * 100) / 100;
+  const totalEstornosItens = Math.round(itens.filter(i => i.valor < 0)
+    .reduce((acc, i) => acc + Math.abs(i.valor), 0) * 100) / 100;
+  const somaLiquidaItens = Math.round((totalComprasItens - totalEstornosItens) * 100) / 100;
+  const brutoResumo = resumoLido.totalBruto;
+  // Escolha final do total: quem fecha a conta compras − estornos (ou
+  // bruto do resumo − estornos, ou saldo anterior − pagamento anterior
+  // + líquido do mês) é o valor a pagar. Bruto nunca vence líquido.
+  candidatos.forEach(c => {
+    if(itens.length && Math.abs(c.valor - somaLiquidaItens) <= 0.05) c.pontos += 300;
+    if(brutoResumo !== null && totalEstornosItens > 0 &&
+       Math.abs(c.valor - (brutoResumo - totalEstornosItens)) <= 0.05) c.pontos += 300;
+    if(resumoLido.saldoAnterior !== null && resumoLido.pagamentosAnteriores !== null &&
+       Math.abs(c.valor - (resumoLido.saldoAnterior - resumoLido.pagamentosAnteriores + somaLiquidaItens)) <= 0.05)
+      c.pontos += 250;
+    if(totalEstornosItens > 0 && Math.abs(c.valor - totalComprasItens) <= 0.05 &&
+       Math.abs(c.valor - somaLiquidaItens) > 0.05) c.pontos -= 300;
+    if(brutoResumo !== null && Math.abs(c.valor - brutoResumo) <= 0.05 &&
+       totalEstornosItens > 0) c.pontos -= 300;
+  });
+  candidatos.sort((a, b) => b.pontos - a.pontos || a.i - b.i);
+  if(candidatos.length) total = candidatos[0].valor;
+  // Só achou o bruto, mas o estorno está nomeado: líquido é derivado
+  // da conta aberta, não o bruto lançado por padrão.
+  if(total !== null && totalEstornosItens > 0 &&
+     Math.abs(total - totalComprasItens) <= 0.05 && somaLiquidaItens > 0)
+    total = somaLiquidaItens;
+  else if(total !== null && brutoResumo !== null && totalEstornosItens > 0 &&
+     Math.abs(total - brutoResumo) <= 0.05 && brutoResumo - totalEstornosItens > 0)
+    total = Math.round((brutoResumo - totalEstornosItens) * 100) / 100;
   if(total === null && !itens.length)
     return { erro: 'Não reconheci o formato desta fatura (sem total e sem gastos legíveis). Nada foi alterado — lance o valor manualmente em Contas e Cartões.' };
-  const somaItens = itens.reduce((s,i) => s + i.valor, 0);
+  const somaItens = somaLiquidaItens;
   const avisos = [];
-  if(total === null){ total = Math.round(somaItens * 100) / 100; avisos.push('Não achei o "total a pagar" no PDF: usei a soma dos gastos lidos. Confira antes de confirmar.'); }
+  if(total === null){ total = somaItens; avisos.push('Não achei o "total a pagar" no PDF: usei a soma líquida dos gastos lidos (compras − estornos). Confira antes de confirmar.'); }
   else if(itens.length && Math.abs(somaItens - total) > 0.05)
-    avisos.push(`A soma dos gastos lidos (${fmt(somaItens)}) não bate com o total da fatura (${fmt(total)}). Pode faltar gasto de outra página ou ter pagamento/estorno no meio. Confira a prévia.`);
+    avisos.push(`A conta não fecha: compras ${fmt(totalComprasItens)} − estornos/créditos ${fmt(totalEstornosItens)} = ${fmt(somaItens)}, mas o valor da fatura lido é ${fmt(total)} (diferença de ${fmt(Math.abs(total - somaItens))}). Confira a prévia e o motivo antes de confirmar.`);
   if(!vencimento) avisos.push('Não achei a data de vencimento no PDF. Informe na prévia, se quiser atualizar.');
   if(!itens.length) avisos.push('Li o total, mas não consegui detalhar os gastos desta fatura. A página Cartões vai mostrar só o que já estiver lançado manualmente.');
+  const resumoConta = {
+    totalCompras: brutoResumo !== null ? brutoResumo : totalComprasItens,
+    totalComprasItens, totalEstornos: totalEstornosItens,
+    estornos: itens.filter(i => i.valor < 0)
+      .map(i => ({ desc: i.desc, valor: Math.abs(i.valor), data: i.data || '' })),
+    totalLiquido: total, saldoAnterior: resumoLido.saldoAnterior,
+    pagamentosAnteriores: resumoLido.pagamentosAnteriores,
+    fecha: itens.length > 0 && Math.abs(somaItens - total) <= 0.05,
+    diferenca: Math.round((total - somaItens) * 100) / 100
+  };
   const { limiteTotal, limiteDisponivel } = extrairLimiteFatura(linhas);
-  return { total, vencimento, itens, somaItens, avisos, limiteTotal, limiteDisponivel };
+  return { total, vencimento, itens, somaItens, avisos, limiteTotal, limiteDisponivel, resumoConta };
 }
 async function extrairTextoPdf(arquivo, senha){
   if(typeof pdfjsLib === 'undefined') throw new Error('A biblioteca de leitura de PDF não carregou (sem internet?). Tente de novo ou lance manualmente.');
@@ -4193,8 +4308,13 @@ function conciliarComprasCartaoComFatura(cartaoId, mes, itensFatura, opcoes){
       }
     });
   }
+  const itensNovosLista = itens.filter((item, idx) => !itensCasados.has(idx));
   return { confirmadas, semCorrespondente,
-    itensNovos: itens.filter((item, idx) => !itensCasados.has(idx) && naturezaItemFatura(item) === 'gasto').length,
+    itensNovos: itensNovosLista.filter(item => naturezaItemFatura(item) === 'gasto').length,
+    creditosNovos: itensNovosLista.filter(item => naturezaItemFatura(item) === 'credito').length,
+    itensNovosTotal: itensNovosLista.length,
+    totalItensNovos: arredondarCentavos(itensNovosLista
+      .reduce((acc, item) => acc + valorAnaliseItem(item), 0)),
     totalConfirmado: arredondarCentavos(confirmadas.reduce((s, c) => s + c.valor, 0)),
     totalSemCorrespondente: arredondarCentavos(semCorrespondente.reduce((s, o) => s + o.valor, 0)) };
 }
@@ -4515,8 +4635,10 @@ function divergenciaFatura(previa, total){
   // Total maior que o acumulado lançado é normal (nem tudo foi
   // lançado na hora): só é divergência se a soma dos itens não
   // fecha com o total ou já existe pagamento registrado.
-  const tem = Math.abs(diferencaItens) > 0.05 || pago > 0.005 ||
-    (acumuladoTempoReal <= 0.005 && Math.abs(diferencaLancado) > 0.05);
+  // Conta fechando (compras − estornos = total) confirma direto: valor
+  // lançado antes e pagamento já registrado o sistema já conhece, não
+  // precisa perguntar nem ela lançar nada na mão.
+  const tem = Math.abs(diferencaItens) > 0.05;
   return { tem, soma, total, valorLancado, acumuladoTempoReal, pago, diferencaItens, diferencaLancado,
     faltaApos: Math.max(0, total - pago) };
 }
@@ -4541,7 +4663,14 @@ function divergenciaFaturaHTML(previa, total){
   const d = divergenciaFatura(previa, total);
   if(!d.tem) return '';
   const linhas = [];
-  linhas.push(`Total da fatura: <b>${fmt(d.total)}</b> · soma dos gastos lidos: <b>${fmt(d.soma)}</b>` +
+  const comprasDiv = (previa.itens || []).filter(i => naturezaItemFatura(i) === 'gasto')
+    .reduce((acc, i) => acc + Math.abs(valorAnaliseItem(i)), 0);
+  const estornosDiv = (previa.itens || []).filter(i => naturezaItemFatura(i) === 'credito');
+  const totalEstornosDiv = estornosDiv.reduce((acc, i) => acc + Math.abs(valorAnaliseItem(i)), 0);
+  if(totalEstornosDiv > 0.005)
+    linhas.push(`Conta aberta: compras <b>${fmt(comprasDiv)}</b> − estornos/créditos <b>${fmt(totalEstornosDiv)}</b>` +
+      ` (${estornosDiv.map(i => escHtml(i.desc) + ' ' + fmt(Math.abs(valorAnaliseItem(i)))).join('; ')}) = <b>${fmt(d.soma)}</b>.`);
+  linhas.push(`Total da fatura: <b>${fmt(d.total)}</b> · soma líquida dos gastos lidos: <b>${fmt(d.soma)}</b>` +
     (Math.abs(d.diferencaItens) > 0.05
       ? ` · diferença de <b>${fmt(Math.abs(d.diferencaItens))}</b> ${d.diferencaItens > 0 ? 'a mais no total (pode ser juros/encargo ou gasto que não foi lido)' : 'a menos no total (pode ser crédito/estorno ou pagamento já feito)'}.`
       : ' · soma bate com o total.'));
@@ -4585,6 +4714,34 @@ function divergenciaFaturaHTML(previa, total){
   </div>`;
 }
 
+// Conta aberta da prévia: compras − estornos nomeados = valor da
+// fatura (líquido). É a prova visual de que o bruto não foi lançado.
+function contaFaturaPreviaHTML(previa, total){
+  const itens = previa.itens || [];
+  const compras = itens.filter(i => naturezaItemFatura(i) === 'gasto')
+    .reduce((acc, i) => acc + Math.abs(valorAnaliseItem(i)), 0);
+  const estornos = itens.filter(i => naturezaItemFatura(i) === 'credito');
+  const totalEstornos = estornos.reduce((acc, i) => acc + Math.abs(valorAnaliseItem(i)), 0);
+  const resumo = previa.resumoConta || {};
+  if(totalEstornos <= 0.005 && !resumo.saldoAnterior && !resumo.pagamentosAnteriores) return '';
+  const liquido = Math.round((compras - totalEstornos) * 100) / 100;
+  const fecha = Math.abs(liquido - total) <= 0.05;
+  return `<div class="creditos-fatura" id="faturaContaAberta">
+    <b>Conta da fatura:</b> compras <b>${fmt(compras)}</b>` +
+    (totalEstornos > 0.005
+      ? ` − estornos/créditos <b>${fmt(totalEstornos)}</b> = <b>${fmt(liquido)}</b> a pagar.` +
+        `<br>Estorno/crédito de onde veio: ${estornos.map(i =>
+          `<b>${escHtml(i.desc)}</b> −${fmt(Math.abs(valorAnaliseItem(i)))}`).join(' · ')}.`
+      : ` = <b>${fmt(liquido)}</b> a pagar.`) +
+    (resumo.saldoAnterior !== null && resumo.saldoAnterior !== undefined
+      ? `<br>Saldo anterior: ${fmt(resumo.saldoAnterior)}` +
+        (resumo.pagamentosAnteriores ? ` · pagamento da fatura anterior: −${fmt(resumo.pagamentosAnteriores)} (não é estorno de compra)` : '') + '.'
+      : '') +
+    `<br>${fecha
+      ? 'Fecha com o valor da fatura: é o <b>líquido</b> que entra no sistema, não o total bruto das compras.'
+      : `Ainda difere do valor da fatura (${fmt(total)}) em <b>${fmt(Math.abs(total - liquido))}</b> — o motivo é perguntado abaixo, sem lançar o bruto por padrão.`}
+  </div>`;
+}
 function renderFaturaPreview(){
   const box = $('faturaPreview');
   if(!box) return;
@@ -4635,7 +4792,7 @@ function renderFaturaPreview(){
       <h3>Prévia da fatura — ${escHtml(mesPorExtenso(faturaPreview.mes))}</h3>
       <p>Confira total, vencimento e gastos. Só entra no sistema quando você confirmar; cancelar não altera nada.</p>
       <div class="fatura-previa-campos">
-        <div><label for="faturaTotalInput">Valor total da fatura</label>
+        <div><label for="faturaTotalInput">Valor da fatura a pagar (líquido)</label>
           <input type="number" id="faturaTotalInput" step="0.01" inputmode="decimal" value="${faturaPreview.total}" onchange="atualizarTotalPreviaFatura(this.value)"></div>
         <div><label for="faturaVencInput">Vencimento</label>
           <input type="date" id="faturaVencInput" value="${faturaPreview.vencimento || ''}"></div>
@@ -4647,12 +4804,13 @@ function renderFaturaPreview(){
       </div>
       <div class="fatura-previa-resumo">
         <span class="selo-fatura"><i class="ph ph-list-bullets"></i>${itens.length} gasto(s) lido(s)</span>
-        <span class="selo-fatura" id="faturaSomaItens">Soma dos gastos: ${fmt(soma)}</span>
+        <span class="selo-fatura" id="faturaSomaItens">Soma líquida: ${fmt(soma)}</span>
         ${Math.abs(soma - faturaPreview.total) > 0.05
           ? `<span class="selo-fatura parcela">diferença de ${fmt(Math.abs(soma - faturaPreview.total))} para o total</span>` : ''}
       </div>
     </div>
     ${faturaPreview.avisos.length ? `<div class="aviso-box fatura-previa-avisos">${faturaPreview.avisos.map(escHtml).join('<br>')}</div>` : ''}
+    <div style="margin:0 16px">${contaFaturaPreviaHTML(faturaPreview, faturaPreview.total)}</div>
     ${duplicada ? `<div class="fatura-duplicada" id="faturaDuplicada">
       <h4><i class="ph-fill ph-copy"></i> Parece importação duplicada</h4>
       ${duplicada.igualAnterior ? `Este cartão já tem fatura importada neste mês com o mesmo total (${fmt(duplicada.totalAnterior)}) e ${Math.round(duplicada.pctRepetidos * 100)}% dos gastos repetidos. Confirmar <b>substitui</b> o detalhe anterior — não soma de novo.` : ''}
@@ -4661,11 +4819,11 @@ function renderFaturaPreview(){
     </div>` : ''}
     ${(() => {
       const conc = conciliarComprasCartaoComFatura(faturaPreview.cartaoId, faturaPreview.mes, itens, { simular: true });
-      if(!conc.confirmadas.length && !conc.semCorrespondente.length) return '';
-      return `<div class="aviso-box" style="margin:12px 16px 0"><strong>Conciliação com as compras lançadas em tempo real:</strong>
-        ${conc.confirmadas.length} compra(s) casam com a fatura (${fmt(conc.totalConfirmado)}) e serão confirmadas sem duplicar${conc.confirmadas.some(c => ehMercadoPagoSemVendedor(c.descFatura)) ? ', inclusive compra sem vendedor ganhando o nome que vocês deram' : ''}.
-        ${conc.semCorrespondente.length ? `${conc.semCorrespondente.length} lançamento(s) (${fmt(conc.totalSemCorrespondente)}) não vieram nesta fatura e ficarão avisados para manter ou remover.` : ''}
-        ${conc.itensNovos} gasto(s) da fatura sem lançamento entram normalmente.</div>`;
+      if(!conc.confirmadas.length && !conc.semCorrespondente.length && !conc.itensNovosTotal) return '';
+      return `<div class="aviso-box" style="margin:12px 16px 0"><strong>Conciliação automática com o PDF:</strong>
+        ${conc.confirmadas.length ? `${conc.confirmadas.length} compra(s) lançada(s) casam com a fatura (${fmt(conc.totalConfirmado)}) e serão confirmadas sem duplicar${conc.confirmadas.some(c => ehMercadoPagoSemVendedor(c.descFatura)) ? ', inclusive compra sem vendedor ganhando o nome que vocês deram' : ''}.` : ''}
+        ${conc.itensNovosTotal ? `${conc.itensNovos} gasto(s)${conc.creditosNovos ? ` e ${conc.creditosNovos} estorno(s)/crédito(s)` : ''} que estão no PDF e faltavam no lançamento <b>entram automaticamente</b> ao confirmar — sem lançar na mão.` : ''}
+        ${conc.semCorrespondente.length ? `${conc.semCorrespondente.length} lançamento(s) (${fmt(conc.totalSemCorrespondente)}) não vieram nesta fatura e ficarão avisados para manter ou remover.` : ''}</div>`;
     })()}
     ${divergenciaFaturaHTML(faturaPreview, faturaPreview.total)}
     <div id="faturaErroConfirmar"></div>
@@ -4755,7 +4913,8 @@ async function confirmarFatura(){
         totalConfirmado: conciliacao.totalConfirmado,
         semCorrespondente: conciliacao.semCorrespondente.length,
         totalSemCorrespondente: conciliacao.totalSemCorrespondente,
-        itensNovos: conciliacao.itensNovos, em: ymd(new Date()) },
+        itensNovos: conciliacao.itensNovos, creditosNovos: conciliacao.creditosNovos,
+        itensNovosTotal: conciliacao.itensNovosTotal, em: ymd(new Date()) },
       limiteTotal: limiteConfirmado > 0 ? limiteConfirmado : (previa.limiteTotal || null),
       limiteDisponivel: previa.limiteDisponivel || null,
       divergencia: divergencia.tem ? { motivo, observacao,
@@ -4798,7 +4957,9 @@ async function confirmarFatura(){
         ? `Fatura registrada com pagamento anterior de ${fmt(pagamentoAnterior.valor)} — a falta já caiu.`
         : conciliacao.confirmadas.length || conciliacao.semCorrespondente.length
           ? `Fatura registrada e conciliada: ${conciliacao.confirmadas.length} compra(s) lançada(s) confirmada(s) sem duplicar${conciliacao.semCorrespondente.length ? `; ${conciliacao.semCorrespondente.length} sem correspondente para decidir na fatura em formação` : ''}.`
-          : 'Fatura registrada: o valor entrou em Contas e Cartões e os gastos estão na página Cartões.', 'sucesso');
+          : conciliacao.itensNovosTotal
+            ? `Fatura registrada pelo valor líquido: ${conciliacao.itensNovosTotal} item(ns) do PDF entraram automaticamente, sem lançar na mão.`
+            : 'Fatura registrada: o valor entrou em Contas e Cartões e os gastos estão na página Cartões.', 'sucesso');
     return true;
   } catch(e) {
     // Erro: prévia continua na tela, botão reabilita, nada se perde.
