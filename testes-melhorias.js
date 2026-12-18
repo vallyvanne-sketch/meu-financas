@@ -127,6 +127,10 @@ function criarAmbiente() {
       resumoFaturaEmFormacao, conciliarComprasCartaoComFatura, decidirCompraSemCorrespondente,
       abrirModalCompraCartao, renderFaturaFormacao, categoriaSugeridaCompraCartao, getValorFixaBase,
       renderPagina, mostrarMaisComprasCartao, mostrarSeletorCategoria, mostrarMaisLancamentos,
+      mesFaturaCompraCartao, mesInicialCompraCartao, diaFechamentoCartao, textoDestinoFatura,
+      grupoCartao, cartaoCanonico, ehCartaoCanonico, cartoesConsolidados, cartaoTemPresencaNoMes,
+      parcelasConhecidasImportadas, parsePrintFaturaTexto, mesclarPrintsFatura,
+      processarTextosPrintFatura, lerImagensFatura, dadosChecklist,
       get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
       set faturaPreview(v){ faturaPreview = v; }
@@ -1634,11 +1638,11 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(t.rotuloCartaoSelect(fixa('neon')).includes('Mastercard') && t.rotuloCartaoSelect(fixa('neon')).includes('final 1234'),
      'cartao visual: seletor mostra bandeira e final');
   // Onde aparece
-  ok(el('fixasBody').innerHTML.includes('mini-cartao sm') && el('fixasBody').innerHTML.includes('Santander'),
-     'cartao visual: Contas e Cartoes com mini cartao');
+  ok(el('fixasBody').innerHTML.includes('mini-cartao sm') && el('fixasBody').innerHTML.includes('Fatura NEON'),
+     'cartao visual: Contas e Cartoes com mini cartao (zerado sem fatura nao vira conta)');
   t.renderChecklist('2026-12');
-  ok(el('checklistLista').innerHTML.includes('mini-cartao sm') && el('checklistLista').innerHTML.includes('Mercado Pago'),
-     'cartao visual: Checklist com mini cartao');
+  ok(el('checklistLista').innerHTML.includes('mini-cartao sm') && el('checklistLista').innerHTML.includes('Fatura NEON'),
+     'cartao visual: Checklist com mini cartao (zerado fora do checklist)');
   t.renderCartoes('2026-12');
   ok(el('cartoesLimites').innerHTML.includes('mini-cartao lg') && el('cartoesLimites').innerHTML.includes('Afinz') && el('cartoesLimites').innerHTML.includes('Digio'),
      'cartao visual: pagina Cartoes com mini cartoes grandes dos bancos dela');
@@ -3183,6 +3187,153 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      'abertura: login escondido por padrão, sem flash para quem está logado');
   ok(html.includes('id="carregando-pagina"'), 'troca de página: indicador discreto existe');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (56)');
+
+
+  console.log('\n[57] Fechamento, parcela em todos os meses, mês futuro limpo e print OCR');
+  const estado57 = () => ({
+    cfg: { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} },
+    fixas: [
+      { id: 'digio2', nome: 'Fatura digio', tipo: 'Cartão', valor: 0, dia: 6, startMonth: '2026-11', limite: 1211 },
+      { id: 'digio', nome: 'Fatura Digio', tipo: 'Cartão', valor: 0, dia: 8, startMonth: '2026-11', limite: 1211, diaFechamento: 10 },
+      { id: 'neon', nome: 'Fatura NEON', tipo: 'Cartão', valor: 0, dia: 5, startMonth: '2026-11', limite: 431.68 },
+      { id: 'neon2', nome: 'Fatura NEON', tipo: 'Cartão', valor: 0, dia: 5, startMonth: '2026-11',
+        cartaoVisual: { banco: 'neon', bandeira: 'visa', titular: 'Tami' } },
+      { id: 'afinz', nome: 'Fatura Afinz', tipo: 'Cartão', valor: 0, dia: 3, startMonth: '2026-11', limite: 1500 },
+      { id: 'mpv', nome: 'Fatura MP Vanessa', tipo: 'Cartão', valor: 0, dia: 7, startMonth: '2026-11', limite: 1095.76 },
+      { id: 'caixa', nome: 'FATURA DA CAIXA ATRASADA', tipo: 'Conta', valor: 731.25, dia: 4, startMonth: '2026-11' },
+      { id: 'energia57', nome: 'Energia', tipo: 'Conta', valor: 400, dia: 20, startMonth: '2026-11' }
+    ],
+    dividas: [], metas: [], emprestimos: [], terceiros: [], comprasCartao: [],
+    meses: { '2026-12': { salarios: { eu: 3000, esp: 4000 }, extras: [], ifood: [], outros: [], pessoais: [],
+      fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {}, valoresFixos: {}, ocultas: {}, faturas: {} } }
+  });
+  t.state = estado57(); el('mes').value = '2026-12'; t.render();
+  // Fechamento dia 10: compra 17/12 cai em janeiro; 05/12 cai em dezembro
+  eq(t.mesFaturaCompraCartao(fixa('digio'), '2026-12-17'), '2027-01',
+     'fechamento: compra 17/12 depois do fechamento dia 10 cai em janeiro');
+  eq(t.mesFaturaCompraCartao(fixa('digio'), '2026-12-05'), '2026-12',
+     'fechamento: compra antes do fechamento cai no mes da compra');
+  eq(t.mesFaturaCompraCartao(fixa('digio'), '2026-12-10'), '2026-12',
+     'fechamento: compra no dia do fechamento cai na fatura atual');
+  // Parcelada lançada 17/12 (caso dela): jan, fev e mar visíveis
+  const compra57 = t.adicionarCompraCartao({ cartaoId: 'digio2', desc: 'Loja parcelada',
+    valorTotal: 300, data: '2026-12-17', parcelas: 3 }).compra;
+  eq(compra57.cartaoId, 'digio', 'duplicado: lancamento no digio duplicado vai para o canonico');
+  eq(t.mesInicialCompraCartao(compra57), '2027-01', 'fechamento: 1a parcela em janeiro');
+  perto(t.resumoFaturaEmFormacao('digio', '2026-12').total, 0,
+     'fechamento: dezembro sem a compra pos-fechamento');
+  perto(t.resumoFaturaEmFormacao('digio', '2027-01').total, 100, 'parcela: janeiro 1/3');
+  perto(t.resumoFaturaEmFormacao('digio', '2027-02').total, 100, 'parcela: fevereiro 2/3 nao some');
+  perto(t.resumoFaturaEmFormacao('digio', '2027-03').total, 100, 'parcela: marco 3/3');
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2027-02'), '2027-02'), 100,
+     'parcela: fevereiro nas contas conhecidas');
+  ok(t.fixasDoMes('2027-02').some(f => f.id === 'digio'),
+     'parcela: linha do Digio existe em fevereiro');
+  // Março/2027 limpo: sem cartões zerados, sem duplicados (print dela)
+  const marco57 = t.fixasDoMes('2027-03');
+  eq(marco57.filter(f => f.tipo === 'Cartão').length, 1,
+     'marco limpo: so o cartao com parcela conhecida, nenhum zerado');
+  eq(marco57.filter(f => /digio/i.test(f.nome)).length, 1, 'marco limpo: Digio uma linha so');
+  eq(marco57.filter(f => /neon/i.test(f.nome)).length, 0, 'marco limpo: NEON zerado fora');
+  ok(marco57.some(f => f.id === 'caixa'), 'marco limpo: conta real continua');
+  t.renderFixas('2027-03');
+  const htmlMarco = el('fixasBody').innerHTML;
+  ok(!htmlMarco.includes('Fatura Afinz') && !htmlMarco.includes('Fatura NEON') &&
+     !htmlMarco.includes('Fatura MP Vanessa') && (htmlMarco.match(/conta-row/g) || []).length === 3 && htmlMarco.includes('Fatura Digio'),
+     'marco limpo: tela sem cartoes zerados nem duplicados');
+  ok(!t.dadosChecklist('2027-03').itens.some(i => /neon|afinz/i.test(i.nome)),
+     'marco limpo: checklist sem cartao zerado');
+  eq(t.cartoesConsolidados().filter(f => /digio/i.test(f.nome)).length, 1,
+     'duplicado: seletores com um Digio so');
+  eq(t.cartoesConsolidados().filter(f => /neon/i.test(f.nome)).length, 1,
+     'duplicado: NEON casal+Tami consolidado');
+  // Histórico/pagamento do duplicado preservado e somado no canônico
+  t.getMes('2026-12').valoresFixos.digio2 = 200;
+  t.getMes('2026-12').fixasPago.digio2 = { pagamentos: [{ valor: 200, data: '2026-12-08', quem: 'Vanny' }], valor: 200 };
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2026-12'), '2026-12'), 200,
+     'duplicado: valor do registro duplicado soma no canonico');
+  eq(t.relatorioPagos('2026-12').vanny, 200, 'duplicado: pagamento antigo preservado no relatorio');
+  perto(t.relatorioPagos('2026-12').previsto, 731.25 + 400 + 200,
+     'duplicado: previsto conta o grupo uma vez so');
+  // Modal mostra fatura destino antes de confirmar
+  t.abrirModalCompraCartao('digio');
+  t.modalCampo('valor', '300,00', true);
+  t.modalCampo('data', '2026-12-17', true);
+  ok(el('modal-previa').innerHTML.includes('fatura de janeiro de 2027'),
+     'modal: mostra que cai na fatura de janeiro pelo fechamento');
+  t.fecharModalSistema();
+  // Parcela conhecida de fatura importada projeta sem lançamento manual
+  t.state = estado57();
+  t.getMes('2027-01').faturas.digio = { total: 150, itens: [
+    { data: '2026-12-14', desc: 'BRITO E NEVES SER', valor: 75, parcelaAtual: 1, parcelaTotal: 2 },
+    { data: '2026-12-16', desc: 'PET E AVES', valor: 35.75, parcelaAtual: 1, parcelaTotal: 2 },
+    { data: '2026-12-15', desc: 'GRANPET', valor: 23 } ] };
+  t.getMes('2027-01').valoresFixos.digio = 133.75;
+  perto(t.parcelasConhecidasImportadas('digio', '2027-02').total, 110.75,
+     'importada: parcelas 2/2 conhecidas em fevereiro');
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2027-02'), '2027-02'), 110.75,
+     'importada: fevereiro com parcela conhecida nas contas');
+  ok(t.fixasDoMes('2027-02').some(f => f.id === 'digio'),
+     'importada: linha do cartao existe em fevereiro so pela parcela');
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2027-03'), '2027-03'), 0,
+     'importada: marco volta a zero apos ultima parcela, sem falsa projecao');
+
+  // Print real dela (texto OCR simulado)
+  const printReal = [
+    'Fatura atual', '14/12/2026',
+    'MRREAL R$ 64,00', 'MERCADINHO SERVE R$ 107,65', 'TENEGAS R$ 20,76',
+    '15/12/2026',
+    'JOSEANYCARLADA R$ 9,90', 'MP*58782282EDIVA R$ 10,00', 'GRANPET R$ 23,00',
+    'IMARKETMINI R$ 9,54', 'BRITO E NEVES SER R$ 75,00', 'Parcela 1 de 2',
+    '16/12/2026',
+    'DONA DELIA PANIFICADOR R$ 17,77', 'SEST SENAT*SESTSENATPAG R$ 50,00',
+    'POSTO MANDACARU R$ 20,61', 'PET E AVES R$ 35,75', 'Parcela 1 de 2'
+  ].join('\n');
+  const parsedPrint = t.parsePrintFaturaTexto(printReal, '2026-12');
+  eq(parsedPrint.itens.length, 12, 'print: 12 compras lidas do print real');
+  perto(parsedPrint.somaItens, 443.98, 'print: soma conferida 443,98');
+  eq(parsedPrint.itens.find(i => i.desc.includes('BRITO')).parcelaTotal, 2,
+     'print: parcela 1 de 2 gruda na compra anterior');
+  eq(parsedPrint.itens.find(i => i.desc.includes('PET E AVES')).data, '2026-12-16',
+     'print: data do cabecalho aplicada');
+  eq(parsedPrint.conferir.length, 0, 'print: nenhuma linha para conferir no print limpo');
+  // OCR falhando: marca conferir, não inventa
+  const printFalha = t.parsePrintFaturaTexto(
+    '14/12/2026\nLOJA BOA R$ 50,00\nLOJA RUIM R$ 6?,00\nOUTRA LOJA R$', '2026-12');
+  eq(printFalha.itens.length, 1, 'print falha: so a linha legivel entra');
+  eq(printFalha.conferir.length, 2, 'print falha: linhas ilegiveis marcadas para conferir');
+  perto(printFalha.somaItens, 50, 'print falha: soma sem valor inventado');
+  // Vários prints: emenda deduplicada
+  const printA = '14/12/2026\nMRREAL R$ 64,00\nGRANPET R$ 23,00';
+  const printB = '14/12/2026\nGRANPET R$ 23,00\n15/12/2026\nIMARKETMINI R$ 9,54';
+  const mesclado57 = t.mesclarPrintsFatura([
+    t.parsePrintFaturaTexto(printA, '2026-12'), t.parsePrintFaturaTexto(printB, '2026-12')]);
+  eq(mesclado57.itens.length, 3, 'prints: emenda deduplicada');
+  eq(mesclado57.duplicadasRemovidas, 1, 'prints: uma repetida removida');
+  // Prévia do print: mês pelo fechamento, concilia sem duplicar, confirma
+  t.state = estado57(); el('mes').value = '2026-12'; t.render();
+  t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Granpet', valorTotal: 23, data: '2026-12-15' });
+  const previaPrint = t.processarTextosPrintFatura([printReal], 'digio2', '2026-12');
+  eq(previaPrint.mes, '2027-01', 'print: fatura de janeiro pelo fechamento dia 10');
+  eq(previaPrint.cartaoId, 'digio', 'print: cartao duplicado canonizado');
+  perto(previaPrint.total, 443.98, 'print: total da previa = soma conferida');
+  const htmlPreviaPrint = el('faturaPreview').innerHTML;
+  ok(htmlPreviaPrint.includes('print da fatura atual') && /brito e neves/i.test(htmlPreviaPrint),
+     'print: previa editavel igual a do PDF, nome original visivel');
+  ok(htmlPreviaPrint.includes('Conciliação automática') && htmlPreviaPrint.includes('sem duplicar'),
+     'print: conciliacao com lancamento em tempo real na previa');
+  el('faturaTotalInput').value = '443.98'; el('faturaVencInput').value = '2027-01-08';
+  el('faturaLimiteInput').value = '';
+  eq(await t.confirmarFatura(), true, 'print: confirma a fatura do print');
+  perto(t.state.meses['2027-01'].valoresFixos.digio, 443.98, 'print: valor lancado em janeiro');
+  eq(t.state.meses['2027-01'].faturas.digio.origem, 'print', 'print: origem registrada');
+  perto(t.analiseCartoes('2027-01').totalGastos, 443.98,
+     'print: analise sem duplicar a compra lancada em tempo real');
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2027-02'), '2027-02'), 110.75,
+     'print: parcelas 2/2 projetadas em fevereiro respeitando fechamento');
+  ok(html.includes('lerImagensFatura') && html.includes('multiple') && html.includes('OCR local'),
+     'print: UI aceita varios prints com OCR no aparelho');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (57)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
