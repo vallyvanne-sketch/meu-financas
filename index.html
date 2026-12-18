@@ -3257,15 +3257,31 @@ function fixaAtivaNoMes(f, mes, incluirArquivada){
   if(freq === 'anual') return mes.slice(5,7) === inicio.slice(5,7);
   return true; // mensal e parcelada (parcelada tem endMonth calculado)
 }
+function mesAtualISO(){ return ymd(new Date()).slice(0, 7); }
+// Presença real no mês: pagamento ou fatura importada (no grupo todo
+// do cartão duplicado). Conta/cartão com presença NUNCA some da lista
+// nem do previsto do mês atual/passado, mesmo fora da
+// frequência — pagamento órfão quebra total = pago + falta.
+function temPagamentoOuFaturaNoMes(f, m){
+  if(!f || !m) return false;
+  const ids = f.tipo === 'Cartão' ? idsGrupoCartao(f) : [String(f.id)];
+  return ids.some(id => (m.faturas && m.faturas[id]) ||
+    getPagamentos(m, id).length > 0);
+}
 function fixasDoMes(mes, m){
   m = m || getMes(mes);
   return state.fixas.filter(f => {
-    if(!fixaAtivaNoMes(f, mes) || (m.ocultas && m.ocultas[f.id])) return false;
+    if(m.ocultas && m.ocultas[f.id]) return false;
+    // Excluir cadastro é decisão dela: some da lista (o pagamento
+    // continua no relatório e no previsto, sem órfão).
+    if(f.arquivada) return false;
+    const presenca = temPagamentoOuFaturaNoMes(f, m);
+    if(!fixaAtivaNoMes(f, mes) && !presenca) return false;
     if(f.tipo !== 'Cartão') return true;
     // Uma linha por cartão: cadastro duplicado consolida no canônico
     // e cartão sem fatura/formação/parcela conhecida/pagamento no mês
     // não vira conta de R$ 0,00 (sem falsa projeção, sem bagunça).
-    return ehCartaoCanonico(f) && cartaoTemPresencaNoMes(f, mes, m);
+    return ehCartaoCanonico(f) && (presenca || cartaoTemPresencaNoMes(f, mes, m));
   });
 }
 function cartaoTemPresencaNoMes(f, mes, m){
@@ -3348,7 +3364,7 @@ function relatorioPagos(mes){
     if(oculta) return;
     const pagamentos = getPagamentos(m, f.id);
     const ativa = fixaAtivaNoMes(f, mes);
-    if(ativa && ehCartaoCanonico(f)){
+    if((ativa || temPagamentoOuFaturaNoMes(f, m)) && ehCartaoCanonico(f)){
       rel.previsto += getValorFixa(f, m, mes);
       rel.falta += restanteFixa(f, mes, m);
     }
@@ -3380,9 +3396,24 @@ function relatorioPagos(mes){
 // O empréstimo abate/soma na falta líquida de cada uma, sem dupla
 // contagem e sem transferência entre elas: cada uma paga a sua falta.
 function emprestimoAberto(e){ return Math.max(0, (e.valor||0) - (e.devolvido||0)); }
+function pessoaEmprestimo(nome){
+  const n = String(nome || '').trim();
+  if(['Vanny', 'Vanessa', 'Eu'].includes(n)) return 'Vanny';
+  if(['Tami', 'Tamires', 'Esposa'].includes(n)) return 'Tami';
+  return n;
+}
+function dataEmprestimoISO(data){
+  const txt = String(data || '').trim();
+  const br = txt.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if(br) return `${br[3]}-${br[2]}-${br[1]}`;
+  return txt.slice(0, 10);
+}
 function emprestimosDoMes(mes){
   const fimMes = mes + '-31';
-  return (state.emprestimos||[]).filter(e => !e.data || e.data <= fimMes);
+  return (state.emprestimos||[]).filter(e => {
+    const data = dataEmprestimoISO(e.data);
+    return !data || data <= fimMes;
+  });
 }
 function relatorioCasal(mes){
   const rel = relatorioPagos(mes);
@@ -3392,8 +3423,9 @@ function relatorioCasal(mes){
   emps.forEach(e => {
     const aberto = emprestimoAberto(e);
     if(aberto <= 0) return;
-    if(e.de === 'Vanny' && e.para === 'Tami'){ liquido += aberto; vannyEmprestou += aberto; tamiRecebeu += aberto; }
-    else if(e.de === 'Tami' && e.para === 'Vanny'){ liquido -= aberto; tamiEmprestou += aberto; vannyRecebeu += aberto; }
+    const de = pessoaEmprestimo(e.de), para = pessoaEmprestimo(e.para);
+    if(de === 'Vanny' && para === 'Tami'){ liquido += aberto; vannyEmprestou += aberto; tamiRecebeu += aberto; }
+    else if(de === 'Tami' && para === 'Vanny'){ liquido -= aberto; tamiEmprestou += aberto; vannyRecebeu += aberto; }
   });
   const faltaVanny = metade - rel.efetivoVanny;
   const faltaTami = metade - rel.efetivoTami;
@@ -4393,7 +4425,9 @@ function cartoesMesmoGrupo(a, b){
 }
 function grupoCartao(f){
   if(!f || f.tipo !== 'Cartão') return f ? [f] : [];
-  const grupo = state.fixas.filter(x => x.tipo === 'Cartão' && !x.arquivada && cartoesMesmoGrupo(f, x));
+  // Arquivado entra no grupo: pagamento/fatura dele soma no canônico
+  // em vez de virar órfão fora do previsto.
+  const grupo = state.fixas.filter(x => x.tipo === 'Cartão' && cartoesMesmoGrupo(f, x));
   return grupo.length ? grupo : [f];
 }
 function pontuacaoCartaoCanonico(f){
@@ -4413,7 +4447,8 @@ function pontuacaoCartaoCanonico(f){
 function cartaoCanonico(f){
   const grupo = grupoCartao(f);
   return grupo.slice().sort((a, b) =>
-    pontuacaoCartaoCanonico(b) - pontuacaoCartaoCanonico(a)
+    (!!a.arquivada - !!b.arquivada)
+    || pontuacaoCartaoCanonico(b) - pontuacaoCartaoCanonico(a)
     || state.fixas.indexOf(a) - state.fixas.indexOf(b))[0] || f;
 }
 function ehCartaoCanonico(f){
@@ -6560,7 +6595,7 @@ function analiseCartoesSemCache(mes){
   const totalGastos = relatorio.totalGastos;
   const porCartao = {}, porCategoria = {}, porCartaoId = {};
   relatorio.porCartao.forEach(c => {
-    porCartao[c.cartao] = c.totalLiquido;
+    porCartao[c.cartao] = (porCartao[c.cartao] || 0) + c.totalLiquido;
     if(c.cartaoId) porCartaoId[c.cartaoId] = c.totalLiquido;
   });
   relatorio.categorias.forEach(c => { porCategoria[c.nome] = c.total; });
@@ -6748,6 +6783,50 @@ function normalizarDados() {
     });
   }
 
+  // Migração do valor legado de cartão: materializa f.valor como
+  // valor do mês com presença real (pagamento/fatura) até hoje,
+  // no registro canônico do
+  // grupo, e zera o cadastro. Sem isso, dezembro perde a fatura do
+  // previsto (pagamento órfão) ou o legado ressuscita no mês
+  // seguinte como falsa projeção. Idempotente.
+  if (state.fixas && state.meses) {
+    const atual = mesAtualISO();
+    const processados = new Set();
+    state.fixas.filter(f => f.tipo === 'Cartão' && f.valor > 0).forEach(f => {
+      const canonico = cartaoCanonico(f);
+      if (processados.has(String(canonico.id))) return;
+      processados.add(String(canonico.id));
+      const grupo = grupoCartao(f);
+      const legado = Math.max(...grupo.map(x => x.valor || 0));
+      if (!(legado > 0)) return;
+      const ids = grupo.map(x => String(x.id));
+      const mesesPresenca = Object.keys(state.meses).sort().filter(mes =>
+        mes <= atual && ids.some(id => {
+          const mm = state.meses[mes];
+          return (mm.faturas && mm.faturas[id]) || getPagamentos(mm, id).length > 0;
+        }));
+      // Sem presença em nenhum mês, não ancora nem zera: o legado
+      // só entra quando houver pagamento/fatura naquele mês.
+      const alvos = mesesPresenca;
+      if (!alvos.length) return;
+      alvos.forEach(mes => {
+        const mm = getMes(mes);
+        const jaTem = ids.some(id =>
+          (mm.valoresFixos && mm.valoresFixos[id] !== undefined) ||
+          (mm.faturas && mm.faturas[id]));
+        if (!jaTem) { mm.valoresFixos[canonico.id] = legado; mudou = true; }
+      });
+      grupo.forEach(x => { if (x.valor) { x.valor = 0; mudou = true; } });
+    });
+  }
+  (state.emprestimos || []).forEach(e => {
+    const de = pessoaEmprestimo(e.de), para = pessoaEmprestimo(e.para);
+    const data = dataEmprestimoISO(e.data);
+    if (de !== e.de) { e.de = de; mudou = true; }
+    if (para !== e.para) { e.para = para; mudou = true; }
+    if (data && data !== e.data) { e.data = data; mudou = true; }
+  });
+
   if (mudou) localStorage.setItem('financas_local', JSON.stringify(state));
 }
 
@@ -6918,13 +6997,30 @@ function getMes(y){
   return m;
 }
 
+// Valor legado do cartão (f.valor do cadastro, de antes da fatura
+// em formação): era a fatura lançada do mês. Vale no mês atual e
+// nos passados com presença real (pagamento/fatura) — apagar isso
+// fez dezembro perder MP Tami/NEON/digio do previsto com os
+// pagamentos contados. No futuro vale ZERO: nada de repetir a
+// fatura anterior como previsão (falsa projeção). A migração em
+// normalizarDados materializa o legado no mês certo e zera o
+// cadastro, para ele não ressuscitar quando o mês virar.
+function valorLegadoCartao(f, m, mes){
+  if(!f || f.tipo !== 'Cartão' || !(f.valor > 0)) return 0;
+  if(m.valoresFixos && m.valoresFixos[f.id] !== undefined) return 0;
+  if(m.faturas && m.faturas[f.id]) return 0;
+  const ref = mes || MES_DO_OBJETO.get(m) || '';
+  if(!ref || ref > mesAtualISO()) return 0;
+  // Sem presença real no mês, legado é só a fatura anterior
+  // cadastrada: não vira previsão do mês (falsa projeção).
+  return temPagamentoOuFaturaNoMes(f, m) ? f.valor : 0;
+}
 function getValorFixaBase(f, m, mes) {
   if(m.valoresFixos && m.valoresFixos[f.id] !== undefined) return m.valoresFixos[f.id];
-  // Cartão muda todo mês: sem valor lançado/importado neste mês, a
-  // base é ZERO. Nada de repetir a fatura anterior como previsão
-  // (falsa projeção); só entra o acumulado em tempo real e as
+  // Cartão muda todo mês: sem valor lançado/importado/legado neste
+  // mês, a base é ZERO. Só entra o acumulado em tempo real e as
   // parcelas/assinaturas realmente conhecidas daquele ciclo.
-  if(f && f.tipo === 'Cartão') return 0;
+  if(f && f.tipo === 'Cartão') return valorLegadoCartao(f, m, mes);
   // Valor vigente "daqui pra frente": última vigência até o mês consultado.
   if(Array.isArray(f.valoresVigencia) && f.valoresVigencia.length){
     const ref = mes || MES_DO_OBJETO.get(m) || ($('mes') && $('mes').value) || '';
@@ -6955,7 +7051,12 @@ function getValorFixa(f, m, mes) {
   // sozinho vale o dele, mas não entra nas listas nem nos totais.
   if(!ehCartaoCanonico(f)) return valorIndividualCartao(f, m, ref);
   const grupo = grupoCartao(f);
-  const somaIndividual = grupo.reduce((s, x) => s + valorIndividualCartao(x, m, ref), 0);
+  let somaIndividual = grupo.reduce((s, x) => s + valorIndividualCartao(x, m, ref), 0);
+  // Legado repetido nos dois cadastros do mesmo cartão é a mesma
+  // fatura: conta o maior uma vez, não soma os dois.
+  const legados = grupo.map(x => valorLegadoCartao(x, m, ref)).filter(v => v > 0);
+  if(legados.length > 1)
+    somaIndividual -= legados.reduce((s, v) => s + v, 0) - Math.max(...legados);
   const temFaturaImportada = grupo.some(x => m.faturas && m.faturas[x.id]);
   if(temFaturaImportada) return somaIndividual;
   const formacao = resumoFaturaEmFormacao(f.id, ref).total;
@@ -7248,7 +7349,7 @@ function camposFixaModal(f, mes, m){
   const freq = f ? frequenciaFixa(f) : 'mensal';
   const valorMes = f ? getValorFixa(f, m, mes) : '';
   const restante = f ? restanteFixa(f, mes, m) : 0;
-  const pagoTotal = f ? totalPagoFixa(m, f.id) : 0;
+  const pagoTotal = f ? totalPagoGrupoCartao(f, m) : 0;
   return [
     { id: 'valor', label: f ? `Valor em ${mesPorExtenso(mes)}` : 'Valor padrão', tipo: 'valorGrande',
       valor: valorMes, obrigatorio: true, minimo: 0, erroMinimo: 'O valor não pode ser negativo.' },
@@ -7392,7 +7493,7 @@ function abrirModalEditarFixa(id){
   const f = state.fixas.find(x => String(x.id) === String(id));
   if(!f) return;
   const restanteAntes = restanteFixa(f, mes, m);
-  const pagoAntes = totalPagoFixa(m, f.id);
+  const pagoAntes = totalPagoGrupoCartao(f, m);
   abrirModal({
     titulo: `Editar ${f.nome}`,
     subtitulo: 'Ajuste o valor, o vencimento e de quanto em quanto tempo essa conta se repete. Se cancelar, nada muda.',
@@ -7552,11 +7653,11 @@ function abrirModalPgto(id, modo){
   const mes = $('mes').value;
   const m = getMes(mes);
   const previsto = getValorFixa(f, m, mes);
-  const jaPago = totalPagoFixa(m, id);
+  const jaPago = totalPagoGrupoCartao(f, m);
   const restante = restanteFixa(f, mes, m);
   const base = restante > 0 ? restante : previsto;
   const parcial = modo === 'parcial';
-  const pagamentos = getPagamentos(m, id);
+  const pagamentos = pagamentosGrupoCartao(f, m);
   const pctPago = previsto > 0 ? Math.min(100, jaPago / previsto * 100) : 0;
   abrirModal({
     titulo: parcial ? `Pagar parcial — ${f.nome}` : `Pagar ${f.nome}`,
@@ -7623,7 +7724,7 @@ function abrirModalPgto(id, modo){
       gravarPagamentos(m, f, mes, lista);
       save();
       const falta = restanteFixa(f, mes, m);
-      const acumulado = totalPagoFixa(m, id);
+      const acumulado = totalPagoGrupoCartao(f, m);
       toast(falta > 0.005
         ? `Pagamento parcial de ${fmt(valor)} registrado em "${f.nome}". Pago ${fmt(acumulado)} de ${fmt(previsto)} · ainda faltam ${fmt(falta)}.`
         : `"${f.nome}" quitada: ${fmt(valor)} por ${v.quem === 'Casal (Dividir)' ? 'vocês duas' : 'a ' + v.quem}. Pago ${fmt(acumulado)} de ${fmt(previsto)}.`, 'sucesso');
@@ -7638,7 +7739,12 @@ function desfazerPgto(id){
   const mes = $('mes').value;
   const m = getMes(mes);
   const f = state.fixas.find(x => String(x.id) === String(id));
-  const pagamentos = getPagamentos(m, id).slice();
+  // O último pagamento pode estar no cadastro duplicado irmão.
+  const donoId = getPagamentos(m, id).length ? id
+    : (f && f.tipo === 'Cartão'
+      ? (grupoCartao(f).find(x => getPagamentos(m, x.id).length) || {}).id
+      : id);
+  const pagamentos = getPagamentos(m, donoId).slice();
   if(!pagamentos.length) return;
   const ultimo = pagamentos[pagamentos.length - 1];
   confirmarAcao({
@@ -7650,7 +7756,8 @@ function desfazerPgto(id){
     toastSucesso: 'Pagamento desfeito.',
     onConfirm: () => {
       pagamentos.pop();
-      if(f) gravarPagamentos(m, f, mes, pagamentos); else delete m.fixasPago[id];
+      const dono = state.fixas.find(x => String(x.id) === String(donoId));
+      if(dono) gravarPagamentos(m, dono, mes, pagamentos); else delete m.fixasPago[donoId];
       save();
       return true;
     }
@@ -9184,9 +9291,10 @@ function categoriasDetalhadasSemCache(mes){
     itens: semClassificacaoItens,
     estabelecimentos: agruparEstabelecimentosCartao(semClassificacaoItens)
   };
-  const idsComDetalhe = new Set(cartoes.itens.map(i => String(i.cartaoId)));
+  const idsComDetalhe = new Set(cartoes.itens.map(i => String(idCartaoCanonico(i.cartaoId))));
   const faturasSemDetalhe = state.fixas
-    .filter(f => f.tipo === 'Cartão' && !f.arquivada && fixaAtivaNoMes(f, mes))
+    .filter(f => f.tipo === 'Cartão' && ehCartaoCanonico(f) &&
+      (fixaAtivaNoMes(f, mes) || temPagamentoOuFaturaNoMes(f, m)))
     .map(f => ({ id: f.id, nome: nomeCartaoExibicao(f.nome), valor: getValorFixa(f, m, mes) }))
     .filter(f => f.valor > 0.005 && !idsComDetalhe.has(String(f.id)));
   const provaveisItens = [...relatorio.provaveis.itens,
@@ -11599,7 +11707,7 @@ function dashboardResumo(mes, hojeISO){
   const hoje = hojeISO || ymd(new Date());
   const proximos = fixasDoMes(mes, m)
     .map(f => ({ id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', cartaoVisual: f.cartaoVisual, vencimento: vencimentoFixa(f, mes, m),
-      restante: restanteFixa(f, mes, m), previsto: getValorFixa(f, m, mes), pago: totalPagoFixa(m, f.id) }))
+      restante: restanteFixa(f, mes, m), previsto: getValorFixa(f, m, mes), pago: totalPagoGrupoCartao(f, m) }))
     .filter(x => x.restante > 0.005)
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento))
     .map(x => ({ ...x, vencido: x.vencimento < hoje,
@@ -11822,7 +11930,7 @@ function lancamentosDoMes(mes){
     forma:'', cartao:'', status:e.statusMes === 'recebido' ? 'pago' : 'pendente', valor:e.valor || 0 }));
   const hoje = ymd(new Date());
   fixasDoMes(mes, m).forEach(f => {
-    const pago = totalPagoFixa(m, f.id);
+    const pago = totalPagoGrupoCartao(f, m);
     const restante = restanteFixa(f, mes, m);
     const venc = vencimentoFixa(f, mes, m);
     const status = restante <= 0.005 ? 'pago' : (venc < hoje ? 'vencido' : (pago > 0 ? 'parcial' : 'pendente'));
@@ -12280,7 +12388,7 @@ function render(abaDestino){
   let totalPrevistoFixas = 0, totalPagoFixas = 0, totalFaltaFixas = 0;
   fixasAtivas.forEach(f => {
     totalPrevistoFixas += getValorFixa(f, m, mes);
-    totalPagoFixas += totalPagoFixa(m, f.id);
+    totalPagoFixas += totalPagoGrupoCartao(f, m);
     totalFaltaFixas += restanteFixa(f, mes, m);
   });
   const gastoCasaTotal = totalPrevistoFixas + somaComputavel(m.outros);
