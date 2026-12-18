@@ -42,7 +42,7 @@ function criarAmbiente() {
   }
   const storage = {};
   const sandbox = {
-    console, setTimeout, Date, JSON, Math, Promise, Blob: class Blob { constructor(parts) { this.parts = parts; } },
+    console, setTimeout, clearTimeout, Date, JSON, Math, Promise, Blob: class Blob { constructor(parts) { this.parts = parts; } },
     File: class File { constructor(parts, name, opts) { this.parts = parts; this.name = name; this.type = opts && opts.type; } },
     __textosCanvas: [],
     URL: { createObjectURL: () => 'blob:teste', revokeObjectURL: () => {} },
@@ -143,6 +143,9 @@ function criarAmbiente() {
       get divisaoCompraEditor(){ return divisaoCompraEditor; },
       get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
+      estimativaDiaFechamentoCartao, estimativaDiaVencimentoCartao,
+      atualizarFechamentoPreviaFatura, atualizarVencimentoPreviaFatura, trocarMes,
+      get abaAtivaAtual(){ return abaAtivaAtual; },
       set faturaPreview(v){ faturaPreview = v; }
     };`;
   vm.runInContext(script + hooks, sandbox, { filename: 'index-script.js' });
@@ -241,7 +244,7 @@ eq(el('pagoCasal').textContent, t.fmt(20), 'card Pago pelo Casal na aba Contas')
 
 console.log('\n[5] Pagamento parcial + restante + desfazer só o último');
 t.state = estadoBase(); t.state.meses['2026-12'].fixasPago = {};
-el('mes').value = '2026-12'; t.render();
+el('mes').value = '2026-12'; t.render(); t.irParaAba('fixas', true);
 t.abrirModalPgto('energia');
 eq(t.modalAtual.valores.valor, 110, 'modal de pagar abre com o restante/previsao (110 customizado)');
 ok(el('modal-root').innerHTML.includes('Quem pagou?') && el('modal-root').innerHTML.includes('avatar-chip'),
@@ -400,6 +403,7 @@ eq(t.emprestimoAberto(t.state.emprestimos[0]), 0, 'devolução total quita o emp
 perto(t.relatorioCasal('2026-12').acertoLiquido, 593.05, 'empréstimo quitado NÃO abate mais');
 perto(t.relatorioCasal('2026-12').faltaLiquidaVanny, t.relatorioCasal('2026-12').faltaVanny, 'quitado: falta líquida da Vanny volta a ser a falta das contas');
 perto(t.relatorioCasal('2026-12').faltaLiquidaTami, t.relatorioCasal('2026-12').faltaTami, 'quitado: falta líquida da Tami volta a ser a falta das contas');
+t.irParaAba('relatorio', true);
 ok(el('emprestimosBody').innerHTML.includes('Quitado'), 'status Quitado na lista');
 // empréstimo futuro não entra no mês anterior
 t.state.emprestimos = [{ id: 2, de: 'Vanny', para: 'Tami', valor: 100, devolvido: 0, data: '2027-01-05', desc: '' }];
@@ -716,6 +720,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   const extraNovo = t.state.meses['2026-12'].extras.find(e => e.desc === 'Freelance fixo');
   t.toggleExtraRecebido(extraNovo.id);
   perto(t.receitasDoMes('2026-12').pendente, 0, 'marcar recebido zera o pendente do mês');
+  t.irParaAba('receitas', true);
   ok(el('extrasBody').innerHTML.includes('Freelance'), 'tabela de receitas mostra categoria');
   ok(el('recResumo').innerHTML.includes('Já entrou'), 'resumo de receitas mostra já entrou');
 
@@ -954,6 +959,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(resumoM.aporteMes, 300, 'resumo: aporte do mes = 500 - 200');
   t.arquivarMeta(metaViagem.id);
   eq(t.resumoMetas('2026-12').arquivadas, 1, 'arquivar tira da lista ativa sem apagar');
+  t.irParaAba('metas', true);
   ok(el('metasBody').innerHTML.includes('Arquivadas'), 'secao de arquivadas aparece');
 
   console.log('\n[32] Configuracoes: persiste e afeta o sistema');
@@ -968,6 +974,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   el('cfgNomeVanny').value = 'Vanny Vale'; el('cfgNomeTami').value = 'Tami Dias';
   t.salvarPerfil();
   eq(t.cfgAtual().nomes.vanny, 'Vanny Vale', 'nome exibido salvo');
+  t.irParaAba('dash', true);
   ok(el('dashHero').innerHTML.includes('Vanny Vale'), 'nome exibido aparece no Dashboard');
   // categoria personalizada entra nos selects
   el('cfgNovaCatGasto').value = 'Igreja';
@@ -982,6 +989,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   // alerta de vencimento configuravel
   t.setAlertaVencimentoDias(0);
   eq(t.cfgAtual().alertaVencimentoDias, 0, 'antecedencia de alerta salva');
+  t.irParaAba('fixas', true);
   t.setProvisaoAnual(false);
   eq(el('provisaoAnualBox').style.display, 'none', 'provisao desligada some da tela de Contas');
   t.setProvisaoAnual(true);
@@ -992,6 +1000,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   t.modalCampo('diaFechamento', '1', true);
   t.confirmarModalAtual();
   eq(fixa('fatura').limite, 2000, 'limite do cartao salvo');
+  t.irParaAba('cartoes', true);
   ok(el('cartoesLimites').innerHTML.includes('do limite'), 'barra de uso do limite na pagina Cartoes');
   // backup com campos novos de config/metas
   const backupCfg = JSON.parse(t.exportarBackup());
@@ -1513,7 +1522,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
 
   console.log('\n[40] Pagamento parcial visível: botões, modal, restante e histórico');
   t.state = estadoBase(); t.state.meses['2026-12'].fixasPago = {};
-  el('mes').value = '2026-12'; t.render();
+  el('mes').value = '2026-12'; t.render(); t.irParaAba('fixas', true);
   const contasHTML0 = el('fixasBody').innerHTML;
   ok(contasHTML0.includes("abrirModalPgto('energia','total')") && contasHTML0.includes('Pagar total'), 'parcial: Contas tem botao Pagar total explicito');
   ok(contasHTML0.includes("abrirModalPgto('energia','parcial')") && contasHTML0.includes('Pagar parcial'), 'parcial: Contas tem botao Pagar parcial explicito, sem cacar em menu');
@@ -2989,7 +2998,9 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(plano54.cartoesAindaNaoLancados === true, 'plano: separa conhecido de ainda nao lancado');
   ok(el('economiaConteudo').innerHTML.includes('não</strong> é copiada do mês anterior'),
      'plano: tela explica sem falsa projecao');
-  // Modal rápido com atalhos, sem prompt nativo
+  // Modal rápido com atalhos, sem prompt nativo (fechamento conhecido
+  // aqui: o teste é do modal, não do roteamento pós-fechamento)
+  fixa('digio').diaFechamento = 28;
   t.abrirModalCompraCartao('digio');
   ok(t.modalAtual && t.modalAtual.titulo.includes('Lançar compra no cartão'),
      'modal: lancar compra rapido abre');
@@ -3833,6 +3844,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
 
   // Previa PDF/print: Mercadinho Serve do print dela.
   t.state = estadoBase(); el('mes').value = '2026-12';
+  fixa('fatura').diaFechamento = 20;
   t.faturaPreview = { cartaoId: 'fatura', mes: '2026-12', total: 107.65,
     vencimento: '2026-12-20', origem: 'print', avisos: [], itens: [
       { desc: 'MERCADINHO SERVE', valor: 107.65, data: '2026-12-14',
@@ -3955,6 +3967,165 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(t.confirmarModalAtual(), true, 'divisao62: edicao sem divisao salva');
   eq(outro62.subitens, undefined, 'divisao62: divisao removida do lancamento');
   ok(!html.includes('transfere'), 'nenhuma tela menciona transferencia (62)');
+
+
+  console.log('\n[63] Digio fechamento/vencimento, print item a item, piscar e performance');
+  const estado63 = () => ({
+    cfg: { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} },
+    fixas: [
+      { id: 'digio', nome: 'Fatura Digio', tipo: 'Cartão', valor: 0, dia: 12,
+        startMonth: '2026-11', limite: 1211 },
+      { id: 'energia63', nome: 'Energia', tipo: 'Conta', valor: 472.14, dia: 20, startMonth: '2026-11' }
+    ],
+    dividas: [], metas: [], emprestimos: [], terceiros: [], comprasCartao: [],
+    meses: { '2026-12': { salarios: { eu: 2165.74, esp: 4021 }, extras: [], ifood: [], outros: [],
+      pessoais: [], fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {},
+      valoresFixos: {}, ocultas: {}, faturas: {} } }
+  });
+  const printDigio63 = [
+    'COMPRA ANTIGA LOJA R$ 443,98', '01/12/2026',
+    'BRITO E NEVES SER R$ 75,00', '15/12/2026 - Parcela 1 de 2',
+    'PET E AVES R$ 35,75', '16/12/2026 - Parcela 1 de 2',
+    'OUTRA COMPRA R$ 2,10', '17/12/2026'
+  ].join('\n');
+  // Parser: data/parcela embaixo da compra (print real) preservadas
+  const parse63 = t.parsePrintFaturaTexto(printDigio63, '2026-12');
+  eq(parse63.itens.length, 4, 'digio63: print le 4 itens');
+  const brito63 = parse63.itens.find(i => /BRITO/.test(i.desc));
+  const pet63 = parse63.itens.find(i => /PET E AVES/.test(i.desc));
+  ok(brito63 && brito63.data === '2026-12-15' && brito63.parcelaAtual === 1 && brito63.parcelaTotal === 2,
+     'digio63: Brito 75,00 preserva data e parcela 1/2');
+  ok(pet63 && pet63.data === '2026-12-16' && pet63.parcelaAtual === 1 && pet63.parcelaTotal === 2,
+     'digio63: Pet e Aves 35,75 preserva data e parcela 1/2');
+  eq(t.estimativaDiaFechamentoCartao({ dia: 12 }), 5, 'digio63: vencimento 12 sugere fechamento dia 5');
+  eq(t.estimativaDiaVencimentoCartao(5), 10, 'digio63: fechamento dia 5 sugere vencimento dia 10');
+  // Prévia: fechamento em branco pede ali mesmo, destino por item e totais por mês
+  t.state = estado63(); el('mes').value = '2026-12'; t.render(); t.irParaAba('cartoes', true);
+  t.processarTextosPrintFatura([printDigio63], 'digio', '2026-12');
+  ok(t.faturaPreview && t.faturaPreview.fechamentoPendente === true,
+     'digio63: fechamento em branco nao roteia calado, pede na previa');
+  eq(t.faturaPreview.diaFechamentoSugerido, 5, 'digio63: previa sugere fechamento dia 5');
+  eq(t.faturaPreview.diaVencimentoInformado, 10, 'digio63: previa sugere vencimento dia 10 (cadastro estava 12)');
+  const grupos63 = Object.fromEntries(t.faturaPreview.grupos.map(g => [g.mes, g]));
+  perto(grupos63['2026-12'].total, 443.98, 'digio63: item 01/12 fica na fatura de dezembro');
+  perto(grupos63['2027-01'].total, 112.85, 'digio63: compras 15-17/12 vao para janeiro');
+  eq(grupos63['2027-01'].vencimento, '2027-01-10', 'digio63: janeiro vence 10/01');
+  const previa63HTML = el('faturaPreview').innerHTML;
+  ok(previa63HTML.includes('faturaFechamentoInput') && previa63HTML.includes('faturaVencimentoDiaInput'),
+     'digio63: previa pede fechamento e vencimento ali mesmo');
+  ok(previa63HTML.includes('fatura de dezembro de 2026') && previa63HTML.includes('fatura de janeiro de 2027'),
+     'digio63: previa mostra destino por item');
+  ok(previa63HTML.includes(t.fmt(443.98)) && previa63HTML.includes(t.fmt(112.85)),
+     'digio63: previa mostra totais por mes');
+  // Confirmar salva fechamento 5 + vencimento 10 e grava cada mês
+  el('faturaTotalInput').value = '556,83';
+  el('faturaVencInput').value = '2027-01-10';
+  el('faturaFechamentoInput').value = '5';
+  el('faturaVencimentoDiaInput').value = '10';
+  el('faturaLimiteInput').value = '';
+  sb.__motivoDivergencia = '';
+  eq(await t.confirmarFatura(), true, 'digio63: confirmar print confirma');
+  eq(fixa('digio').diaFechamento, 5, 'digio63: fechamento dia 5 salvo no cartao');
+  eq(fixa('digio').dia, 10, 'digio63: vencimento divergente corrigido para dia 10');
+  perto(t.state.meses['2026-12'].valoresFixos.digio, 443.98, 'digio63: dezembro oficial 443,98');
+  perto(t.state.meses['2027-01'].valoresFixos.digio, 112.85, 'digio63: janeiro oficial 112,85');
+  eq(t.state.meses['2026-12'].faturas.digio.itens.length, 1, 'digio63: dezembro com 1 item');
+  eq(t.state.meses['2027-01'].faturas.digio.itens.length, 3, 'digio63: janeiro com 3 itens');
+  ok(t.state.meses['2027-01'].faturas.digio.itens.some(i => /BRITO/.test(i.desc) && i.parcelaTotal === 2),
+     'digio63: Brito 1/2 gravado em janeiro');
+  perto(t.parcelasConhecidasImportadas('digio', '2027-02').total, 110.75,
+     'digio63: Brito + Pet e Aves geram 2/2 em fevereiro (75 + 35,75)');
+  // Assaí 17/12 1/2 tempo real: janeiro, 2/2 fevereiro
+  const assai63 = t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Assaí Atacadista',
+    valorTotal: 246.26, data: '2026-12-17', parcelas: 2, quem: 'Casal' }).compra;
+  eq(t.mesInicialCompraCartao(assai63), '2027-01', 'digio63: Assai 17/12 1/2 cai em janeiro');
+  ok(t.comprasCartaoDoMes('2027-02').some(c => c.compraId === assai63.id && c.parcelaAtual === 2),
+     'digio63: Assai 2/2 cai em fevereiro');
+  // Reimportar mesmo print com tudo no mês errado: move sem duplicar
+  t.state = estado63(); el('mes').value = '2026-12'; t.render(); t.irParaAba('cartoes', true);
+  t.state.meses['2026-12'].valoresFixos.digio = 556.83;
+  t.state.meses['2026-12'].faturas.digio = { total: 556.83, itens: parse63.itens.map(i => ({ ...i })) };
+  t.processarTextosPrintFatura([printDigio63], 'digio', '2026-12');
+  ok((t.faturaPreview.movimentos || []).length >= 3,
+     'digio63: reimportar detecta itens no mes errado para mover');
+  el('faturaTotalInput').value = '556,83';
+  el('faturaVencInput').value = '2027-01-10';
+  el('faturaFechamentoInput').value = '5';
+  el('faturaVencimentoDiaInput').value = '10';
+  el('faturaLimiteInput').value = '';
+  eq(await t.confirmarFatura(), true, 'digio63: reimportar confirma');
+  perto(t.state.meses['2026-12'].valoresFixos.digio, 443.98, 'digio63: reimportar dezembro volta a 443,98');
+  perto(t.state.meses['2027-01'].valoresFixos.digio, 112.85, 'digio63: reimportar janeiro 112,85');
+  eq(t.state.meses['2026-12'].faturas.digio.itens.length +
+     t.state.meses['2027-01'].faturas.digio.itens.length, 4,
+     'digio63: reimportar move sem duplicar (4 itens no total)');
+  eq(fixa('digio').dia, 10, 'digio63: reimportar tambem corrige vencimento para dia 10');
+  // Modal de compra sem fechamento pede e salva
+  t.state = estado63(); el('mes').value = '2026-12'; t.render(); t.irParaAba('cartoes', true);
+  t.abrirModalCompraCartao('digio');
+  const campoFech63 = t.modalAtual.campos.find(c => c.id === 'diaFechamento');
+  const campoVenc63 = t.modalAtual.campos.find(c => c.id === 'diaVencimento');
+  ok(campoFech63 && campoFech63.valor === 5, 'digio63: modal compra pede fechamento sugerindo dia 5');
+  ok(campoVenc63 && campoVenc63.valor === 10, 'digio63: modal compra pede vencimento sugerindo dia 10');
+  t.modalCampo('desc', 'Assaí Atacadista', true);
+  t.modalCampo('valor', '246,26', true);
+  t.modalCampo('data', '2026-12-17');
+  t.modalCampo('parcelas', 2);
+  eq(t.confirmarModalAtual(), true, 'digio63: modal compra confirma');
+  eq(fixa('digio').diaFechamento, 5, 'digio63: modal compra salva fechamento');
+  eq(fixa('digio').dia, 10, 'digio63: modal compra salva vencimento');
+  eq(t.mesInicialCompraCartao(t.state.comprasCartao[0]), '2027-01',
+     'digio63: compra do modal 17/12 cai em janeiro');
+  // Lançamento normal no crédito sem fechamento pede e salva
+  t.state = estado63(); el('mes').value = '2026-12'; t.render(); t.irParaAba('lancamentos', true);
+  t.abrirModalLancamento();
+  t.modalCampo('forma', 'Cartão de crédito', true);
+  t.modalCampo('cartaoId', 'digio', true);
+  eq(t.modalAtual.valores.diaFechamento, 5, 'digio63: lancamento normal sugere fechamento dia 5');
+  eq(t.modalAtual.valores.diaVencimento, 10, 'digio63: lancamento normal sugere vencimento dia 10');
+  t.modalCampo('valor', '100,00', true);
+  t.modalCampo('desc', 'Loja exemplo', true);
+  t.modalCampo('data', '2026-12-17');
+  eq(t.confirmarModalAtual(), true, 'digio63: lancamento normal confirma');
+  eq(fixa('digio').diaFechamento, 5, 'digio63: lancamento normal salva fechamento');
+  eq(fixa('digio').dia, 10, 'digio63: lancamento normal salva vencimento');
+  eq(t.mesInicialCompraCartao(t.state.comprasCartao[0]), '2027-01',
+     'digio63: lancamento normal 17/12 cai em janeiro');
+  // Troca de mês aplica imediatamente (bug: campo janeiro, conteúdo dezembro)
+  t.state = estado63(); el('mes').value = '2026-12'; t.render(); t.irParaAba('fixas', true);
+  eq(t.trocarMes('2027-01'), true, 'mes63: trocarMes aceita janeiro');
+  eq(el('mes').value, '2027-01', 'mes63: campo mostra janeiro');
+  ok(el('fixasBody').innerHTML.length > 0, 'mes63: conteudo de janeiro renderizado na hora');
+  eq(t.trocarMes('2026-12'), true, 'mes63: voltar para dezembro aplica na hora');
+  eq(t.trocarMes('2027-13x'), false, 'mes63: mes invalido nao troca');
+  ok(html.includes("addEventListener('input'") && html.includes('trocarMes(e.target.value)'),
+     'mes63: campo de mes escuta input do teclado, nao so change');
+  // Piscar/performance: save só página ativa, sem blur, pdf preguiçoso, Firebase sem cascata
+  t.state = estado63(); el('mes').value = '2026-12'; t.render(); t.irParaAba('fixas', true);
+  el('economiaConteudo').innerHTML = 'SENTINELA-ECO-63';
+  el('cartoesItensBody').innerHTML = 'SENTINELA-CARTOES-63';
+  t.save();
+  eq(el('economiaConteudo').innerHTML, 'SENTINELA-ECO-63',
+     'perf63: save nao re-renderiza Economia escondida');
+  eq(el('cartoesItensBody').innerHTML, 'SENTINELA-CARTOES-63',
+     'perf63: save nao re-renderiza Cartoes escondida');
+  ok(!html.includes('backdrop-filter'), 'perf63: sem backdrop-filter/blur custoso');
+  ok(!/<script[^>]+pdf\.min\.js/.test(html) && html.includes('function carregarPdfJs'),
+     'perf63: pdf.js carrega so ao importar PDF');
+  ok(html.includes('<script defer src="https://unpkg.com/@phosphor-icons/web">'),
+     'perf63: icones com defer, sem bloquear abertura');
+  ok(html.includes('uidOuvindoFirebase') && html.includes('data._meta.aparelho === idAparelho'),
+     'perf63: Firebase ouve uma vez e ignora eco do proprio aparelho');
+  ok(html.includes('agendarSalvarFirebase()') && html.includes("window.addEventListener('pagehide'"),
+     'perf63: nuvem com debounce e despejo ao fechar/minimizar');
+  ok(html.includes('prefers-reduced-motion'), 'perf63: movimento reduzido respeitado');
+  // Dezembro dos prints continua exato depois de tudo
+  t.state = estado58(); el('mes').value = '2026-12';
+  const rel63 = t.relatorioCasal('2026-12');
+  perto(rel63.previsto, 10775.17, 'dezembro63: previsto continua 10.775,17');
+  perto(rel63.total, 6455.00, 'dezembro63: pago continua 6.455,00');
+  perto(rel63.falta, 4320.17, 'dezembro63: falta continua 4.320,17');
+  ok(!html.includes('transfere'), 'nenhuma tela menciona transferencia (63)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);

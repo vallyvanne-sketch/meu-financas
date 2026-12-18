@@ -17,8 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/@phosphor-icons/web"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script defer src="https://unpkg.com/@phosphor-icons/web"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -369,7 +368,7 @@ body{font-size:14px}
 .sidebar .logo-area i{background:linear-gradient(135deg,var(--primary),color-mix(in srgb,var(--primary) 55%,#8ea2ff));color:#fff;border:0;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .tab{border-radius:9px}
 .tab.active{background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
-header.topbar{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+header.topbar{background:color-mix(in srgb,var(--surface) 88%,transparent);}
 .topbar-title{font-size:15.5px;letter-spacing:-.01em}
 .header-controls input[type=month]{min-height:38px;border-radius:9px}
 .btn-icon{border-radius:9px;transition:background .15s,color .15s,border-color .15s}
@@ -431,7 +430,7 @@ input.invalido,select.invalido{border-color:var(--danger);box-shadow:0 0 0 3px c
 .radio-card span{font-size:12.5px;color:var(--text-muted);line-height:1.45}
 
 /* ===== Modal próprio ===== */
-.modal-overlay{position:fixed;inset:0;background:rgba(9,13,22,.56);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:3000;display:flex;align-items:center;justify-content:center;padding:18px;animation:modalFade .18s var(--ease)}
+.modal-overlay{position:fixed;inset:0;background:rgba(9,13,22,.56);z-index:3000;display:flex;align-items:center;justify-content:center;padding:18px;animation:modalFade .18s var(--ease)}
 @keyframes modalFade{from{opacity:0}to{opacity:1}}
 @keyframes modalSobe{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 .modal-card{background:var(--surface);color:var(--text-main);width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-lg);animation:modalSobe .22s var(--ease)}
@@ -478,7 +477,7 @@ input.invalido,select.invalido{border-color:var(--danger);box-shadow:0 0 0 3px c
 .hero-status{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:7px 12px;border-radius:99px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18)}
 .hero-status .ponto{width:8px;height:8px;border-radius:50%;background:#3ecf9a}
 .hero-status.alerta .ponto{background:#e5c15c}.hero-status.perigo .ponto{background:#f08a82}
-.hero-acerto{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px 18px;backdrop-filter:blur(4px)}
+.hero-acerto{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px 18px}
 .hero-acerto .ttl{font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.66);display:flex;align-items:center;gap:7px}
 .hero-acerto .hero-explicacao{font-size:16.5px;font-weight:750;line-height:1.4;margin:8px 0 12px}
 .hero-faltas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -1032,7 +1031,7 @@ html,body{overflow-x:hidden}
   main.wrap{padding:16px 12px calc(104px + env(safe-area-inset-bottom))}
   #toast-root{bottom:calc(92px + env(safe-area-inset-bottom))}
   body.logado .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:3000;display:flex;align-items:stretch;
-    background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(6px);
+    background:color-mix(in srgb,var(--surface) 94%,transparent);
     border-top:1px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
   .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
     min-height:54px;border:0;background:none;color:var(--text-muted);font-size:11px;font-weight:650;cursor:pointer;border-radius:12px}
@@ -1365,7 +1364,7 @@ html,body{overflow-x:hidden}
 .fatura-previa-valor label{display:block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px}
 .fatura-previa-valor input{min-height:42px;padding:7px 8px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 .fatura-previa-acoes{position:sticky;bottom:12px;z-index:30;display:flex;gap:9px;padding:12px 14px;
-  background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(6px);
+  background:color-mix(in srgb,var(--surface) 94%,transparent);
   border-top:1px solid var(--border);box-shadow:0 -10px 24px rgba(16,24,40,.10);border-radius:0 0 14px 14px}
 .fatura-previa-acoes button{flex:1;min-height:52px;font-size:14.5px}
 .fatura-previa-acoes button:disabled{opacity:.75;cursor:wait}
@@ -1854,6 +1853,9 @@ details.sem-classificacao.rel-confirmar>summary::-webkit-details-marker{display:
  .fatura-previa-valor{margin-left:auto}
  .btn-dividir-compra{flex:1 1 100%}
 }
+/* Performance: sem blur, sombra leve no celular, movimento reduzido */
+@media(max-width:860px){.card,.modal-card,.toast{box-shadow:0 1px 3px rgba(16,24,40,.10)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -3887,8 +3889,15 @@ function parseValorBR(txt){
   if(!m) return null;
   return parseFloat(m[0].replace(/\./g, '').replace(',', '.'));
 }
+const CACHE_NORMALIZAR_TEXTO = new Map();
 function normalizarTexto(txt){
-  return String(txt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const chave = String(txt || '');
+  const emCache = CACHE_NORMALIZAR_TEXTO.get(chave);
+  if(emCache !== undefined) return emCache;
+  const resultado = chave.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if(CACHE_NORMALIZAR_TEXTO.size >= 2000) CACHE_NORMALIZAR_TEXTO.clear();
+  CACHE_NORMALIZAR_TEXTO.set(chave, resultado);
+  return resultado;
 }
 // Parser genérico de fatura brasileira a partir do texto extraído do PDF.
 // Não grava nada: devolve {total, vencimento, itens, avisos} ou {erro}.
@@ -4233,7 +4242,21 @@ function parseFaturaTexto(texto, mesRef){
   const { limiteTotal, limiteDisponivel } = extrairLimiteFatura(linhas);
   return { total, vencimento, itens, somaItens, avisos, limiteTotal, limiteDisponivel, resumoConta };
 }
+let promessaPdfJs = null;
+function carregarPdfJs(){
+  if(typeof pdfjsLib !== 'undefined') return Promise.resolve();
+  if(promessaPdfJs) return promessaPdfJs;
+  promessaPdfJs = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    script.onload = () => resolve();
+    script.onerror = () => { promessaPdfJs = null; reject(new Error('Não consegui carregar o leitor de PDF (sem internet?). Nada foi alterado.')); };
+    document.head.appendChild(script);
+  });
+  return promessaPdfJs;
+}
 async function extrairTextoPdf(arquivo, senha){
+  await carregarPdfJs();
   if(typeof pdfjsLib === 'undefined') throw new Error('A biblioteca de leitura de PDF não carregou (sem internet?). Tente de novo ou lance manualmente.');
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const buffer = await arquivo.arrayBuffer();
@@ -4277,7 +4300,9 @@ function processarTextoFatura(texto, cartaoId, mes){
   const box = $('faturaPreview');
   const resultado = parseFaturaTexto(texto, mes);
   if(resultado.erro){ faturaPreview = null; box.innerHTML = `<div class="aviso-box">${escHtml(resultado.erro)}</div>`; return; }
-  faturaPreview = { cartaoId: idCartaoCanonico(cartaoId), mes, origem: 'pdf', ...resultado };
+  faturaPreview = prepararPreviaFatura({ cartaoId: idCartaoCanonico(cartaoId), mes,
+    mesBase: String(resultado.vencimento || '').slice(0, 7) || mes,
+    totalInformado: resultado.total, origem: 'pdf', ...resultado });
   renderFaturaPreview();
 }
 function renderSenhaFatura(mensagemErro){
@@ -4368,16 +4393,43 @@ function parsePrintFaturaTexto(texto, mesRef){
   const anoRef = mesRef ? Number(mesRef.slice(0, 4)) : new Date().getFullYear();
   const itens = [], conferir = [];
   let dataAtual = '', totalInformado = null;
+  // Formato do app (print real dela): compra numa linha e, embaixo,
+  // "15/12/2026 - Parcela 1 de 2". Se a primeira compra vem antes de
+  // qualquer data, a data é rodapé da compra anterior — não cabeçalho
+  // da próxima. Sem isso Brito/Pet e Aves perdiam a marca 1/2.
+  let formatoRodape = null;
   const reValor = /(?:R\$|RS|R5)?\s*(-?\d{1,3}(?:\.\d{3})*,\d{2}|-?\d+,\d{2}|-?\d+\.\d{2})\s*$/i;
   const ignorar = /^(fatura atual|fatura|extrato|compras|movimenta|limite|saldo|dispon[ií]vel|vencimento|fechamento|pagamento m[ií]nimo|melhor dia|cart[aã]o|total de|resumo)/i;
   linhas.forEach(linhaBruta => {
     let linha = linhaBruta.replace(/^[^\wÀ-ú]+/, '').trim();
     const norm = normalizarTexto(linha);
-    // Cabeçalho de data: 14/12/2026 ou 14/12
-    const mDataCab = linha.match(/^(\d{2})\/(\d{2})(?:\/(\d{4}))?\b\s*(.*)$/);
+    // Data sozinha ou "data - Parcela X de Y": rodapé da compra
+    // anterior (formato do app) ou cabeçalho das próximas (formato
+    // agrupado). Parcela junto da data é sempre da compra de cima.
+    const mDataCab = linha.match(/^(\d{2})\/(\d{2})(?:\/(\d{4}))?\b\s*[-–—]?\s*(.*)$/);
     if(mDataCab && !reValor.test(linha)){
-      dataAtual = `${mDataCab[3] || anoRef}-${mDataCab[2]}-${mDataCab[1]}`;
-      linha = (mDataCab[4] || '').trim();
+      const dataLinha = `${mDataCab[3] || anoRef}-${mDataCab[2]}-${mDataCab[1]}`;
+      const restoData = (mDataCab[4] || '').trim();
+      const mParcRodape = restoData.match(/^parcela\s*(\d{1,2})\s*(?:de|\/)\s*(\d{1,2})$/i);
+      const anterior = itens[itens.length - 1];
+      if(mParcRodape && anterior){
+        anterior.data = dataLinha;
+        delete anterior.conferir;
+        anterior.parcelaAtual = Number(mParcRodape[1]);
+        anterior.parcelaTotal = Number(mParcRodape[2]);
+        dataAtual = dataLinha;
+        formatoRodape = true;
+        return;
+      }
+      if(!restoData && formatoRodape && anterior){
+        anterior.data = dataLinha;
+        delete anterior.conferir;
+        dataAtual = dataLinha;
+        return;
+      }
+      if(formatoRodape === null && !itens.length) formatoRodape = false;
+      dataAtual = dataLinha;
+      linha = restoData;
       if(!linha) return;
     }
     // Parcela na linha seguinte gruda na compra anterior
@@ -4430,9 +4482,10 @@ function parsePrintFaturaTexto(texto, mesRef){
       return;
     }
     if(/\b(estorno|reversao|devolucao|reembolso)\b/.test(normalizarTexto(desc))) valor = -Math.abs(valor);
+    if(formatoRodape === null && !dataAtual) formatoRodape = true;
     const item = { data: dataItem || (mesRef ? mesRef + '-01' : ''), desc, valor,
       parcelaAtual, parcelaTotal, origemPrint: true };
-    if(!dataItem) item.conferir = 'data não lida no print — confira';
+    if(!dataItem && !formatoRodape) item.conferir = 'data não lida no print — confira';
     itens.push(item);
   });
   const somaItens = arredondarCentavos(itens.reduce((s, i) => s + i.valor, 0));
@@ -4467,30 +4520,25 @@ function processarTextosPrintFatura(textos, cartaoId, mesSelecionado){
     box.innerHTML = '<div class="aviso-box">Não consegui ler nenhuma compra nesses prints. Tente um print mais nítido, com nome e valor de cada compra visíveis. Nada foi alterado.</div>';
     return null;
   }
-  const ultimaData = mesclado.itens.map(i => i.data).filter(Boolean).sort().pop() || '';
-  const mesDestino = cartao && diaFechamentoCartao(cartao) && ultimaData
-    ? mesFaturaCompraCartao(cartao, ultimaData)
-    : mesSelecionado;
   const total = mesclado.totalInformado || mesclado.somaItens;
   const avisos = [
-    `Print(s) da fatura atual lido(s) no aparelho: ${mesclado.itens.length} compra(s), soma ${fmt(mesclado.somaItens)}.` +
-    (cartao && diaFechamentoCartao(cartao)
-      ? ` Pelo fechamento dia ${diaFechamentoCartao(cartao)}, essas compras caem na fatura de ${mesPorExtenso(mesDestino)} — parcela seguinte já fica conhecida no mês dela.`
-      : ` Sem dia de fechamento cadastrado, lancei na fatura de ${mesPorExtenso(mesDestino)} (mês selecionado). Cadastre o fechamento em Configurações → Cartões para cair sozinho no mês certo.`)
+    `Print(s) da fatura atual lido(s) no aparelho: ${mesclado.itens.length} compra(s), soma ${fmt(mesclado.somaItens)}.`
   ];
   if(mesclado.duplicadasRemovidas)
     avisos.push(`${mesclado.duplicadasRemovidas} linha(s) repetida(s) na emenda entre os prints foram deduplicadas.`);
   if(mesclado.conferir.length)
     avisos.push(`${mesclado.conferir.length} linha(s) o OCR não leu direito e ficaram marcadas para conferir abaixo — nenhum valor foi inventado.`);
-  const ultimoDiaMes = new Date(Number(mesDestino.slice(0, 4)), Number(mesDestino.slice(5, 7)), 0).getDate();
-  const vencimento = cartao && cartao.dia
-    ? `${mesDestino}-${String(Math.min(cartao.dia, ultimoDiaMes)).padStart(2, '0')}` : '';
-  faturaPreview = { cartaoId: cartao ? cartao.id : cartaoId, mes: mesDestino, origem: 'print',
-    total, vencimento, itens: mesclado.itens, somaItens: mesclado.somaItens,
+  faturaPreview = prepararPreviaFatura({ cartaoId: cartao ? cartao.id : cartaoId,
+    mes: mesSelecionado, mesBase: mesSelecionado, origem: 'print',
+    total, totalInformado: mesclado.totalInformado || null,
+    vencimento: '', itens: mesclado.itens, somaItens: mesclado.somaItens,
     avisos, itensConferir: mesclado.conferir, limiteTotal: null, limiteDisponivel: null,
     resumoConta: { totalCompras: mesclado.somaItens, totalEstornos: 0, estornos: [],
       saldoAnterior: null, pagamentosAnteriores: null,
-      fecha: Math.abs(mesclado.somaItens - total) <= 0.05 } };
+      fecha: Math.abs(mesclado.somaItens - total) <= 0.05 } });
+  // Vencimento do grupo principal pelo dia do cartão.
+  const principal = (faturaPreview.grupos || []).find(g => g.mes === faturaPreview.mes);
+  if(principal) faturaPreview.vencimento = principal.vencimento;
   renderFaturaPreview();
   return faturaPreview;
 }
@@ -4581,12 +4629,221 @@ function diaFechamentoCartao(f){
   const d = parseInt(f && f.diaFechamento) || 0;
   return d >= 1 && d <= 31 ? d : 0;
 }
-function mesFaturaCompraCartao(cartao, dataISO){
+function mesFaturaCompraCartao(cartao, dataISO, diaFechamentoOverride){
   const mes = String(dataISO || '').slice(0, 7);
   if(!/^\d{4}-\d{2}$/.test(mes)) return mes;
-  const fech = diaFechamentoCartao(cartao);
+  const fech = parseInt(diaFechamentoOverride) || diaFechamentoCartao(cartao);
   const dia = parseInt(String(dataISO).slice(8, 10)) || 1;
   return fech && dia > fech ? avancarMes(mes, 1) : mes;
+}
+// Fechamento em branco NUNCA roteia calado: a prévia/modal pede o dia
+// ali mesmo, sugerindo estimativa pelo vencimento (fecha ~7 dias
+// antes de vencer; Digio vence dia 12 -> fecha ~dia 5). Ela confere,
+// confirma e o dia salva no cartão.
+function estimativaDiaFechamentoCartao(cartao){
+  const venc = parseInt(cartao && cartao.dia) || 0;
+  if(!(venc >= 1 && venc <= 31)) return 5;
+  return ((venc - 8 + 31) % 31) + 1;
+}
+function estimativaDiaVencimentoCartao(diaFechamento){
+  const fech = parseInt(diaFechamento) || 0;
+  if(fech < 1 || fech > 31) return 10;
+  return ((fech + 4) % 31) + 1;
+}
+function salvarDiaFechamentoCartao(cartao, dia){
+  const d = parseInt(dia) || 0;
+  if(!cartao || d < 1 || d > 31) return false;
+  grupoCartao(cartao).forEach(f => { f.diaFechamento = d; });
+  return true;
+}
+function salvarDiaVencimentoCartao(cartao, dia){
+  const d = parseInt(dia) || 0;
+  if(!cartao || d < 1 || d > 31) return false;
+  grupoCartao(cartao).forEach(f => { f.dia = d; });
+  return true;
+}
+function cartaoComFechamento(cartao, dia){
+  if(!cartao) return cartao;
+  const d = parseInt(dia) || diaFechamentoCartao(cartao);
+  return d ? { ...cartao, diaFechamento: d } : cartao;
+}
+// Destino de cada item da fatura pelo fechamento: compra depois do
+// fechamento cai na fatura do mês seguinte, item a item pela data.
+// Crédito do resumo/ajuste fica no mês do vencimento da fatura.
+function mesDestinoItemFatura(cartao, item, diaFechamento, mesBase, origem){
+  // PDF de fatura fechada: vencimento/total oficial manda, todos os
+  // itens são daquela fatura. Print da fatura atual: roteia item a
+  // item pela data e pelo fechamento.
+  if(origem !== 'print') return mesBase;
+  if(item && (item.creditoResumo || item.ajusteDivergencia) && mesBase) return mesBase;
+  if(item && dataValidaISO(item.data))
+    return mesFaturaCompraCartao(cartao, item.data, diaFechamento);
+  return mesBase || String((item && item.data) || '').slice(0, 7);
+}
+function agruparItensFaturaPorMes(previa){
+  const cartao = cartaoPorId(previa.cartaoId);
+  const fech = parseInt(previa.diaFechamentoInformado) || diaFechamentoCartao(cartao)
+    || estimativaDiaFechamentoCartao(cartao);
+  const mesBase = previa.mesBase || previa.mes;
+  const porMes = new Map();
+  (previa.itens || []).forEach(item => {
+    item.mesDestino = mesDestinoItemFatura(cartao, item, fech, mesBase, previa.origem);
+    if(!porMes.has(item.mesDestino)) porMes.set(item.mesDestino, []);
+    porMes.get(item.mesDestino).push(item);
+  });
+  const grupos = [...porMes.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([mes, itens]) => {
+      const somaItens = arredondarCentavos(itens.reduce((acc, i) => acc + valorAnaliseItem(i), 0));
+      const ultimoDia = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
+      const diaVencGrupo = parseInt(previa.diaVencimentoInformado) || (cartao && cartao.dia) || 0;
+      const vencimento = diaVencGrupo
+        ? `${mes}-${String(Math.min(diaVencGrupo, ultimoDia)).padStart(2, '0')}` : '';
+      return { mes, itens, somaItens, total: somaItens, vencimento };
+    });
+  if(!grupos.length)
+    grupos.push({ mes: mesBase, itens: [], somaItens: 0, total: previa.total || 0,
+      vencimento: previa.vencimento || '' });
+  // Total oficial informado manda no conjunto: a diferença para a
+  // soma dos itens fica no grupo principal (mês do vencimento, ou o
+  // maior grupo), sem inventar mês novo.
+  const somaGrupos = arredondarCentavos(grupos.reduce((acc, g) => acc + g.somaItens, 0));
+  const totalConjunto = previa.totalInformado !== null && previa.totalInformado !== undefined
+    ? previa.totalInformado : (previa.total !== null && previa.total !== undefined ? previa.total : somaGrupos);
+  const mesVenc = String(previa.vencimento || '').slice(0, 7);
+  let principal = grupos.find(g => g.mes === mesVenc)
+    || grupos.slice().sort((a, b) => Math.abs(b.somaItens) - Math.abs(a.somaItens))[0];
+  principal.total = arredondarCentavos(principal.somaItens + (totalConjunto - somaGrupos));
+  if(previa.vencimento && principal.mes === mesVenc) principal.vencimento = previa.vencimento;
+  previa.grupos = grupos;
+  previa.mes = principal.mes;
+  previa.total = totalConjunto;
+  previa.somaItens = somaGrupos;
+  return grupos;
+}
+function prepararPreviaFatura(previa){
+  if(!previa) return previa;
+  previa.cartaoId = idCartaoCanonico(previa.cartaoId);
+  const cartao = cartaoPorId(previa.cartaoId);
+  previa.mesBase = previa.mesBase || previa.mes;
+  previa.fechamentoPendente = !diaFechamentoCartao(cartao);
+  previa.diaFechamentoSugerido = estimativaDiaFechamentoCartao(cartao);
+  if(previa.fechamentoPendente && !previa.diaFechamentoInformado)
+    previa.diaFechamentoInformado = previa.diaFechamentoSugerido;
+  if(previa.fechamentoPendente && !previa.diaVencimentoInformado)
+    previa.diaVencimentoInformado = estimativaDiaVencimentoCartao(previa.diaFechamentoInformado);
+  agruparItensFaturaPorMes(previa);
+  previa.movimentos = detectarMovimentosPreviaFatura(previa);
+  return previa;
+}
+function atualizarFechamentoPreviaFatura(valor){
+  if(!faturaPreview) return false;
+  const dia = parseInt(valor) || 0;
+  faturaPreview.diaFechamentoInformado = dia >= 1 && dia <= 31 ? dia : '';
+  if(faturaPreview.diaFechamentoInformado)
+    faturaPreview.diaVencimentoInformado =
+      estimativaDiaVencimentoCartao(faturaPreview.diaFechamentoInformado);
+  prepararPreviaFatura(faturaPreview);
+  renderFaturaPreview();
+  return true;
+}
+function atualizarVencimentoPreviaFatura(valor){
+  if(!faturaPreview) return false;
+  const dia = parseInt(valor) || 0;
+  faturaPreview.diaVencimentoInformado = dia >= 1 && dia <= 31 ? dia : '';
+  prepararPreviaFatura(faturaPreview);
+  renderFaturaPreview();
+  return true;
+}
+// Reimportar o mesmo print/PDF depois de cadastrar o fechamento:
+// item que estava importado no mês errado MOVE para o mês certo,
+// sem duplicar. Detecção é leitura; a mudança só no confirmar.
+function chaveMovimentoItemFatura(item){
+  return normalizarTexto(item && item.desc) + '|' +
+    Math.round(Math.abs(Number(item && item.valor) || 0) * 100) + '|' +
+    String((item && item.data) || '');
+}
+function detectarMovimentosPreviaFatura(previa){
+  const cartao = cartaoPorId(previa.cartaoId);
+  const ids = cartao ? idsGrupoCartao(cartao) : [String(previa.cartaoId)];
+  const movimentos = [];
+  const usados = new Set();
+  (previa.grupos || []).forEach(grupo => {
+    grupo.itens.forEach(itemNovo => {
+      const chave = chaveMovimentoItemFatura(itemNovo);
+      Object.entries(state.meses || {}).forEach(([mesOrigem, m]) => {
+        if(mesOrigem === grupo.mes) return;
+        ids.forEach(id => {
+          const fatura = m.faturas && m.faturas[id];
+          (fatura && fatura.itens || []).forEach((itemVelho, indice) => {
+            const idUso = mesOrigem + '|' + id + '|' + indice;
+            if(usados.has(idUso) || chaveMovimentoItemFatura(itemVelho) !== chave) return;
+            const parcNova = Number(itemNovo.parcelaTotal) || 0;
+            const parcVelha = Number(itemVelho.parcelaTotal) || 0;
+            if(parcNova && parcVelha && parcNova !== parcVelha) return;
+            usados.add(idUso);
+            movimentos.push({ tipo: 'importado', mesOrigem, mesDestino: grupo.mes,
+              cartaoId: id, indice, desc: itemNovo.desc, valor: itemNovo.valor });
+          });
+        });
+      });
+    });
+  });
+  return movimentos;
+}
+function aplicarMovimentosPreviaFatura(previa){
+  const movimentos = (previa.movimentos || [])
+    .slice().sort((a, b) => b.indice - a.indice);
+  let movidos = 0;
+  const mesesTocados = new Set();
+  movimentos.forEach(mov => {
+    const m = getMes(mov.mesOrigem);
+    const fatura = m.faturas && m.faturas[mov.cartaoId];
+    if(!fatura || !fatura.itens || !fatura.itens[mov.indice]) return;
+    fatura.itens.splice(mov.indice, 1);
+    movidos++;
+    mesesTocados.add(mov.mesOrigem + '|' + mov.cartaoId);
+  });
+  mesesTocados.forEach(chave => {
+    const [mesOrigem, cartaoId] = chave.split('|');
+    const m = getMes(mesOrigem);
+    const fatura = m.faturas && m.faturas[cartaoId];
+    if(!fatura) return;
+    if(!fatura.itens || !fatura.itens.length){
+      delete m.faturas[cartaoId];
+      const cartao = cartaoPorId(cartaoId);
+      const pago = cartao ? totalPagoGrupoCartao(cartao, m) : totalPagoFixa(m, cartaoId);
+      if(!(pago > 0.005) && m.valoresFixos) delete m.valoresFixos[cartaoId];
+    } else {
+      fatura.total = arredondarCentavos(fatura.itens
+        .reduce((acc, i) => acc + valorAnaliseItem(i), 0));
+      if(m.valoresFixos) m.valoresFixos[cartaoId] = Math.max(0, fatura.total);
+    }
+  });
+  return movidos;
+}
+// Lançamento em tempo real que casou com item da fatura mas estava
+// no mês errado (fechamento cadastrado depois): move a compra para
+// o mês destino antes de conciliar, sem duplicar.
+function moverComprasTempoRealParaPrevia(previa){
+  let movidas = 0;
+  (previa.grupos || []).forEach(grupo => {
+    grupo.itens.forEach(item => {
+      comprasCartaoTempoReal().forEach(compra => {
+        if(String(idCartaoCanonico(compra.cartaoId)) !== String(previa.cartaoId)) return;
+        ocorrenciasCompraCartao(compra).forEach(oc => {
+          if(oc.mes === grupo.mes || oc.status === 'removida') return;
+          if(pontuarConciliacaoCompra(oc, item) < 50) return;
+          const novoInicial = avancarMes(grupo.mes, -(oc.parcelaAtual - 1));
+          if(compra.mesFaturaInicial === novoInicial && compra.mesFaturaTravado) return;
+          compra.mesFaturaInicial = novoInicial;
+          compra.mesFaturaTravado = true;
+          if(compra.ocorrencias) delete compra.ocorrencias[oc.mes];
+          movidas++;
+        });
+      });
+    });
+  });
+  return movidas;
 }
 function diffMeses(mesA, mesB){
   const [a1, m1] = String(mesA).split('-').map(Number);
@@ -4648,8 +4905,25 @@ function chaveGrupoCartao(f){
   }
   return banco + '|' + titular + '|' + ult4;
 }
+const CACHE_GRUPO_CARTAO = new Map();
+function assinaturaFixasCartao(){
+  return (state.fixas || []).filter(x => x.tipo === 'Cartão')
+    .map(x => [x.id, x.nome, x.arquivada ? 1 : 0,
+      JSON.stringify(x.cartaoVisual || {})].join(':')).join(';');
+}
 function grupoCartao(f){
   if(!f || f.tipo !== 'Cartão') return f ? [f] : [];
+  let idEstadoGrupo = IDS_ESTADO.get(state);
+  if(!idEstadoGrupo){ idEstadoGrupo = ++contadorEstado; IDS_ESTADO.set(state, idEstadoGrupo); }
+  const chaveCacheGrupo = idEstadoGrupo + '|' + assinaturaFixasCartao() + '|' + f.id;
+  const emCacheGrupo = CACHE_GRUPO_CARTAO.get(chaveCacheGrupo);
+  if(emCacheGrupo) return emCacheGrupo;
+  const grupoCalculado = grupoCartaoSemCache(f);
+  if(CACHE_GRUPO_CARTAO.size >= 200) CACHE_GRUPO_CARTAO.clear();
+  CACHE_GRUPO_CARTAO.set(chaveCacheGrupo, grupoCalculado);
+  return grupoCalculado;
+}
+function grupoCartaoSemCache(f){
   // Arquivado entra no grupo: pagamento/fatura dele soma no canônico
   // em vez de virar órfão fora do previsto. Grupo por chave de
   // equivalência: todo registro do grupo enxerga o mesmo grupo e o
@@ -4921,11 +5195,15 @@ function parcelasConhecidasImportadas(cartaoId, mesAlvo){
       ids.forEach(id => {
         const fatura = m.faturas && m.faturas[id];
         (fatura && fatura.itens || []).forEach(item => {
-          if(naturezaItemFatura(item) !== 'gasto') return;
-          const exib = limparDescricaoFatura(item.desc, item);
-          const atual = Number(item.parcelaAtual || exib.parcelaAtual) || 0;
-          const totalP = Number(item.parcelaTotal || exib.parcelaTotal) || 0;
+          let atual = Number(item.parcelaAtual) || 0;
+          let totalP = Number(item.parcelaTotal) || 0;
+          if(!atual || !totalP){
+            const exib = limparDescricaoFatura(item.desc, item);
+            atual = atual || Number(exib.parcelaAtual) || 0;
+            totalP = totalP || Number(exib.parcelaTotal) || 0;
+          }
           if(!totalP || !atual || atual >= totalP) return;
+          if(naturezaItemFatura(item) !== 'gasto') return;
           const k = diffMeses(mesOrigem, mesAlvo);
           if(k < 1 || atual + k > totalP) return;
           const valor = Math.abs(valorAnaliseItem(item));
@@ -5012,6 +5290,8 @@ function adicionarCompraCartao(dados){
   const data = dataValidaISO(d.data) ? d.data : ymd(new Date());
   const parcelas = Math.min(48, Math.max(1, parseInt(d.parcelas) || 1));
   if(!cartao) return { erro: 'Escolha o cartão da compra.' };
+  if(d.diaFechamento) salvarDiaFechamentoCartao(cartao, d.diaFechamento);
+  if(d.diaVencimento) salvarDiaVencimentoCartao(cartao, d.diaVencimento);
   if(!desc) return { erro: 'Diga onde foi a compra (ex.: Assaí Atacadista).' };
   if(!(valorTotal > 0)) return { erro: 'Informe o valor da compra.' };
   let subitensCompra;
@@ -5053,6 +5333,14 @@ function editarCompraCartao(id, dados){
   } else if(subitensEditados && Math.abs(valorTotal - compra.valorTotal) > 0.005){
     const validacao = validarDivisaoCompra(valorTotal, subitensEditados, compra.categoria);
     if(!validacao.fecha) return { erro: 'O valor mudou e a divisão em itens não fecha mais. Edite a divisão para fechar o novo total.' };
+  }
+  if(d.diaFechamento){
+    const cartaoFech = cartaoPorId(d.cartaoId || compra.cartaoId);
+    if(cartaoFech){
+      salvarDiaFechamentoCartao(cartaoFech, d.diaFechamento);
+      if(d.diaVencimento) salvarDiaVencimentoCartao(cartaoFech, d.diaVencimento);
+    }
+    delete compra.mesFaturaTravado;
   }
   compra.desc = desc;
   compra.valorTotal = arredondarCentavos(valorTotal);
@@ -5187,21 +5475,49 @@ const ATALHOS_COMPRA_CARTAO = [
   { desc: 'Farmácia', label: 'Farmácia', icone: 'ph-heartbeat' },
   { desc: 'Mercado Livre', label: 'Mercado Livre', icone: 'ph-storefront' }
 ];
-function textoDestinoFatura(cartao, dataISO, parcelas){
-  const mesFatura = mesFaturaCompraCartao(cartao, dataISO);
-  const fech = diaFechamentoCartao(cartao);
+function textoDestinoFatura(cartao, dataISO, parcelas, diaFechamentoOverride){
+  const mesFatura = mesFaturaCompraCartao(cartao, dataISO, diaFechamentoOverride);
+  const fech = parseInt(diaFechamentoOverride) || diaFechamentoCartao(cartao);
   const dia = parseInt(String(dataISO || '').slice(8, 10)) || 0;
   let txt = `cai na <strong>fatura de ${mesPorExtenso(mesFatura)}</strong>`;
   if(fech) txt += dia > fech
     ? ` (o cartão fecha dia ${fech} e a compra é depois do fechamento)`
     : ` (o cartão fecha dia ${fech} e a compra é antes do fechamento)`;
-  else txt += ' (sem dia de fechamento cadastrado — cadastre em Configurações → Cartões para a compra depois do fechamento cair no mês seguinte sozinha)';
+  else txt += ' (sem dia de fechamento cadastrado — informe abaixo para a compra depois do fechamento cair no mês seguinte)';
   const qtd = Math.max(1, parseInt(parcelas) || 1);
   if(qtd > 1){
     const meses = Array.from({ length: qtd }, (_, i) => mesPorExtenso(avancarMes(mesFatura, i)));
     txt += ` · parcelas em ${meses.join(', ')}`;
   }
   return { mesFatura, html: txt };
+}
+function campoVencimentoModal(cartoes, cartaoIdInicial, condicionalExtra){
+  const inicial = cartoes.find(c => String(c.id) === String(cartaoIdInicial)) || cartoes[0];
+  return { id: 'diaVencimento', label: 'Dia de vencimento do cartão', tipo: 'numero',
+    valor: inicial && !diaFechamentoCartao(inicial)
+      ? estimativaDiaVencimentoCartao(estimativaDiaFechamentoCartao(inicial)) : '',
+    min: 1, max: 31, obrigatorio: true,
+    erroObrigatorio: 'Informe o dia de vencimento do cartão.',
+    ajuda: 'Confira se o vencimento do cadastro está certo. Ao confirmar, salvo fechamento e vencimento no cartão.',
+    condicional: v => {
+      if(condicionalExtra && !condicionalExtra(v)) return false;
+      const c = cartoes.find(x => String(x.id) === String(v.cartaoId));
+      return !!c && !diaFechamentoCartao(c);
+    } };
+}
+function campoFechamentoModal(cartoes, cartaoIdInicial, condicionalExtra){
+  const inicial = cartoes.find(c => String(c.id) === String(cartaoIdInicial)) || cartoes[0];
+  return { id: 'diaFechamento', label: 'Dia de fechamento do cartão', tipo: 'numero',
+    valor: inicial && !diaFechamentoCartao(inicial)
+      ? estimativaDiaFechamentoCartao(inicial) : '',
+    min: 1, max: 31, obrigatorio: true,
+    erroObrigatorio: 'Informe o dia de fechamento para cair na fatura certa.',
+    ajuda: 'Este cartão está sem fechamento cadastrado. Sugeri pelo vencimento (fecha ~7 dias antes) — confira no app do cartão. Ao confirmar, salvo no cartão e a compra depois do fechamento cai na fatura do mês seguinte.',
+    condicional: v => {
+      if(condicionalExtra && !condicionalExtra(v)) return false;
+      const c = cartoes.find(x => String(x.id) === String(v.cartaoId));
+      return !!c && !diaFechamentoCartao(c);
+    } };
 }
 function abrirModalCompraCartao(cartaoId, compraId){
   const cartoes = cartoesConsolidados();
@@ -5217,6 +5533,8 @@ function abrirModalCompraCartao(cartaoId, compraId){
       { id: 'cartaoId', label: 'Cartão', tipo: 'select',
         valor: existente ? existente.cartaoId : (cartaoId || cartoes[0].id),
         opcoes: cartoes.map(c => ({ valor: c.id, label: rotuloCartaoSelect(c) })) },
+      campoFechamentoModal(cartoes, existente ? existente.cartaoId : (cartaoId || cartoes[0].id)),
+      campoVencimentoModal(cartoes, existente ? existente.cartaoId : (cartaoId || cartoes[0].id)),
       { id: 'atalho', label: 'Onde foi? Atalhos', tipo: 'chips', valor: '',
         opcoes: ATALHOS_COMPRA_CARTAO.map(a => ({ valor: a.desc, label: a.label, icone: a.icone })) },
       { id: 'desc', label: 'Onde foi', tipo: 'texto',
@@ -5241,7 +5559,13 @@ function abrirModalCompraCartao(cartaoId, compraId){
         ] }
     ],
     onChange: (valores, campoId) => {
-      if(campoId === 'atalho' && valores.atalho){
+      if(campoId === 'cartaoId'){
+        const c = cartoes.find(x => String(x.id) === String(valores.cartaoId));
+        valores.diaFechamento = c && !diaFechamentoCartao(c)
+          ? estimativaDiaFechamentoCartao(c) : '';
+        valores.diaVencimento = c && !diaFechamentoCartao(c)
+          ? estimativaDiaVencimentoCartao(valores.diaFechamento) : '';
+      } else if(campoId === 'atalho' && valores.atalho){
         valores.desc = valores.atalho;
         if(!categoriaTocada) valores.categoria = categoriaSugeridaCompraCartao(valores.desc);
         renderModal();
@@ -5256,7 +5580,7 @@ function abrirModalCompraCartao(cartaoId, compraId){
       const cartao = cartoes.find(c => String(c.id) === String(v.cartaoId));
       if(!(valor > 0) || !cartao) return 'Informe valor e cartão para ver a fatura em formação.';
       const parcelas = Math.max(1, parseInt(v.parcelas) || 1);
-      const destino = textoDestinoFatura(cartao, v.data || ymd(new Date()), parcelas);
+      const destino = textoDestinoFatura(cartao, v.data || ymd(new Date()), parcelas, v.diaFechamento);
       const atual = resumoFaturaEmFormacao(cartao.id, destino.mesFatura).total;
       const parcelaMes = valorParcelaCompraCartao({ valorTotal: valor, parcelas }, 1);
       const novoTotal = atual + (existente ? 0 : parcelaMes);
@@ -5266,7 +5590,8 @@ function abrirModalCompraCartao(cartaoId, compraId){
     },
     textoConfirmar: existente ? 'Salvar compra' : 'Lançar na fatura em formação',
     onConfirm: v => {
-      const dados = { cartaoId: v.cartaoId, desc: v.desc, valorTotal: parseValorInput(v.valor),
+      const dados = { cartaoId: v.cartaoId, diaFechamento: v.diaFechamento, diaVencimento: v.diaVencimento,
+        desc: v.desc, valorTotal: parseValorInput(v.valor),
         data: v.data, parcelas: v.parcelas, quem: v.quem,
         categoria: v.categoria, categoriaManual: categoriaTocada,
         subitens: v.subitens && v.subitens.length ? v.subitens : null };
@@ -5472,20 +5797,29 @@ function chaveItemFatura(i){
 }
 function detectarFaturaDuplicada(previa){
   if(!previa) return null;
-  const m = getMes(previa.mes);
   const fDup = cartaoPorId(previa.cartaoId);
   const idsDup = fDup && fDup.tipo === 'Cartão' ? idsGrupoCartao(fDup) : [String(previa.cartaoId)];
-  const existente = idsDup.map(id => m.faturas && m.faturas[id]).find(Boolean);
+  const gruposDup = previa.grupos && previa.grupos.length ? previa.grupos
+    : [{ mes: previa.mes, itens: previa.itens || [], total: previa.total }];
+  let existente = null, grupoExistente = null;
+  gruposDup.forEach(g => {
+    if(existente) return;
+    const m = getMes(g.mes);
+    const achada = idsDup.map(id => m.faturas && m.faturas[id]).find(Boolean);
+    if(achada){ existente = achada; grupoExistente = g; }
+  });
   // Repetidos dentro da própria prévia (ex.: mesmo gasto 3x)
   const contagem = {};
   (previa.itens || []).forEach(i => { const k = chaveItemFatura(i); contagem[k] = (contagem[k] || 0) + 1; });
   const repetidosInternos = Object.entries(contagem).filter(([, q]) => q > 1)
     .map(([k, q]) => ({ chave: k, qtd: q }));
   let igualAnterior = false, pctRepetidos = 0;
-  if(existente && Math.abs((existente.total || 0) - (previa.total || 0)) <= 0.05){
+  if(existente && grupoExistente &&
+     Math.abs((existente.total || 0) - (grupoExistente.total || 0)) <= 0.05){
     const chavesExistentes = new Set((existente.itens || []).map(chaveItemFatura));
-    const repetidos = (previa.itens || []).filter(i => chavesExistentes.has(chaveItemFatura(i))).length;
-    pctRepetidos = previa.itens && previa.itens.length ? repetidos / previa.itens.length : 0;
+    const repetidos = (grupoExistente.itens || []).filter(i => chavesExistentes.has(chaveItemFatura(i))).length;
+    pctRepetidos = grupoExistente.itens && grupoExistente.itens.length
+      ? repetidos / grupoExistente.itens.length : 0;
     igualAnterior = pctRepetidos >= 0.8;
   }
   if(!igualAnterior && !repetidosInternos.length) return null;
@@ -5687,6 +6021,7 @@ function renderFaturaPreview(){
   const box = $('faturaPreview');
   if(!box) return;
   if(!faturaPreview){ box.innerHTML = ''; return; }
+  if(!faturaPreview.grupos) prepararPreviaFatura(faturaPreview);
   const cartao = state.fixas.find(f => String(f.id) === String(faturaPreview.cartaoId));
   const itens = faturaPreview.itens || [];
   const soma = itens.reduce((somaItens, i) => somaItens + valorAnaliseItem(i), 0);
@@ -5708,7 +6043,7 @@ function renderFaturaPreview(){
       ${iconeCategoriaHTML(categoria)}
       <div class="gasto-main">
         <div class="gasto-nome">${escHtml(item.exibicao.nome)}</div>
-        <div class="gasto-meta">${selosGastoHTML(item)}${naturezaItemFatura(i) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}${i.conferir ? `<span class="selo-fatura parcela">conferir: ${escHtml(i.conferir)}</span>` : ''}</div>
+        <div class="gasto-meta">${selosGastoHTML(item)}<span class="selo-fatura destino-fatura">fatura de ${escHtml(mesPorExtenso(i.mesDestino || faturaPreview.mes))}</span>${naturezaItemFatura(i) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}${i.conferir ? `<span class="selo-fatura parcela">conferir: ${escHtml(i.conferir)}</span>` : ''}</div>
         ${naturezaItemFatura(i) === 'gasto' ? `<div class="fatura-previa-categoria">
           <label for="faturaItemCategoria${idx}">${categoria === 'Outros' ? 'Sem pista — corrija e eu aprendo' : item.confiancaCategoria === 'provavel' ? 'Provável — confirma? (nome na fatura ao lado)' : 'Categoria'}</label>
           <select id="faturaItemCategoria${idx}" onchange="atualizarCategoriaPreviaFatura(${idx}, this.value)">
@@ -5734,7 +6069,7 @@ function renderFaturaPreview(){
       ${cartao ? `<div class="cartao-identidade-linha" style="margin-bottom:12px">${miniCartaoHTML(cartao, 'md')}
         <div class="txt"><b>${escHtml(nomeCartaoExibicao(cartao.nome))}</b><br>
         <span style="color:var(--text-muted);font-size:12.5px">${escHtml(resumoIdentidadeCartao(cartao))}</span></div></div>` : ''}
-      <h3>Prévia da fatura — ${escHtml(mesPorExtenso(faturaPreview.mes))}${faturaPreview.origem === 'print' ? ' (print da fatura atual)' : ''}</h3>
+      <h3>Prévia da fatura — ${escHtml((faturaPreview.grupos || []).map(g => mesPorExtenso(g.mes)).join(' + ') || mesPorExtenso(faturaPreview.mes))}${faturaPreview.origem === 'print' ? ' (print da fatura atual)' : ''}</h3>
       <p>Confira total, vencimento e gastos. Só entra no sistema quando você confirmar; cancelar não altera nada.</p>
       <div class="fatura-previa-campos">
         <div><label for="faturaTotalInput">Valor da fatura a pagar (líquido)</label>
@@ -5746,6 +6081,23 @@ function renderFaturaPreview(){
             value="${limitePrevia}" placeholder="Sem limite"></div>
         <div style="display:flex;align-items:flex-end;padding-bottom:8px">
           <span style="font-size:12px;color:var(--text-muted);line-height:1.5">${escHtml(fonteLimite)}${faturaPreview.limiteDisponivel ? `<br>Disponível na fatura: <b>${fmt(faturaPreview.limiteDisponivel)}</b>` : ''}<br>Confira/edite: ao confirmar, grava no cartão.</span></div>
+      </div>
+      ${faturaPreview.fechamentoPendente ? `<div class="aviso-box" style="margin:12px 0 0">
+        <strong>Qual é o dia de fechamento deste cartão?</strong> Sem ele, compra depois do fechamento cai no mês errado.
+        Sugeri <b>fechamento dia ${faturaPreview.diaFechamentoSugerido}</b> e <b>vencimento dia ${faturaPreview.diaVencimentoInformado || estimativaDiaVencimentoCartao(faturaPreview.diaFechamentoSugerido)}</b> — o cadastro estava vencendo dia ${(cartao && cartao.dia) || '-'}, confira no app do cartão e ajuste se precisar. Ao confirmar, salvo fechamento e vencimento no cartão e roteio cada compra pela data.
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+        <div style="max-width:220px"><label for="faturaFechamentoInput">Dia de fechamento</label>
+        <input type="number" id="faturaFechamentoInput" min="1" max="31" step="1"
+          value="${faturaPreview.diaFechamentoInformado || ''}"
+          onchange="atualizarFechamentoPreviaFatura(this.value)"></div>
+        <div style="max-width:220px"><label for="faturaVencimentoDiaInput">Dia de vencimento</label>
+        <input type="number" id="faturaVencimentoDiaInput" min="1" max="31" step="1"
+          value="${faturaPreview.diaVencimentoInformado || ''}"
+          onchange="atualizarVencimentoPreviaFatura(this.value)"></div></div></div>`
+        : `<p style="margin:10px 0 0;font-size:12.5px;color:var(--text-muted)">Fechamento dia ${diaFechamentoCartao(cartao)}: compra depois dele cai na fatura do mês seguinte, item a item pela data.</p>`}
+      <div class="fatura-previa-resumo" aria-label="Totais por mês da fatura">
+        ${(faturaPreview.grupos || []).map(g => `<span class="selo-fatura destino-fatura-total">fatura de ${escHtml(mesPorExtenso(g.mes))}: <b>${fmt(g.total)}</b> · ${g.itens.length} item(ns)</span>`).join('')}
+        ${(faturaPreview.movimentos || []).length ? `<span class="selo-fatura parcela">${faturaPreview.movimentos.length} item(ns) já importado(s) no mês errado serão <b>movidos</b> ao confirmar, sem duplicar</span>` : ''}
       </div>
       <div class="fatura-previa-resumo">
         <span class="selo-fatura"><i class="ph ph-list-bullets"></i>${itens.length} gasto(s) lido(s)</span>
@@ -5764,7 +6116,17 @@ function renderFaturaPreview(){
       Se importou errado, cancele e use “Apagar detalhe” nas faturas importadas abaixo para zerar.
     </div>` : ''}
     ${(() => {
-      const conc = conciliarComprasCartaoComFatura(faturaPreview.cartaoId, faturaPreview.mes, itens, { simular: true });
+      const concs = (faturaPreview.grupos || [{ mes: faturaPreview.mes, itens }])
+        .map(g => conciliarComprasCartaoComFatura(faturaPreview.cartaoId, g.mes, g.itens, { simular: true }));
+      const conc = {
+        confirmadas: concs.flatMap(c => c.confirmadas),
+        semCorrespondente: concs.flatMap(c => c.semCorrespondente),
+        itensNovos: concs.reduce((a, c) => a + c.itensNovos, 0),
+        creditosNovos: concs.reduce((a, c) => a + c.creditosNovos, 0),
+        itensNovosTotal: concs.reduce((a, c) => a + c.itensNovosTotal, 0),
+        totalConfirmado: concs.reduce((a, c) => a + c.totalConfirmado, 0),
+        totalSemCorrespondente: concs.reduce((a, c) => a + c.totalSemCorrespondente, 0)
+      };
       if(!conc.confirmadas.length && !conc.semCorrespondente.length && !conc.itensNovosTotal) return '';
       return `<div class="aviso-box" style="margin:12px 16px 0"><strong>Conciliação automática com a fatura:</strong>
         ${conc.confirmadas.length ? `${conc.confirmadas.length} compra(s) lançada(s) casam com a fatura (${fmt(conc.totalConfirmado)}) e serão confirmadas sem duplicar${conc.confirmadas.some(c => ehMercadoPagoSemVendedor(c.descFatura)) ? ', inclusive compra sem vendedor ganhando o nome que vocês deram' : ''}.` : ''}
@@ -5797,6 +6159,23 @@ async function confirmarFatura(){
     return false;
   }
   previa.cartaoId = idCartaoCanonico(previa.cartaoId);
+  if(!previa.grupos) prepararPreviaFatura(previa);
+  if(previa.fechamentoPendente){
+    const campoFech = $('faturaFechamentoInput');
+    const diaFech = parseInt((campoFech && campoFech.value) || previa.diaFechamentoInformado) || 0;
+    const campoVencDia = $('faturaVencimentoDiaInput');
+    const diaVenc = parseInt((campoVencDia && campoVencDia.value) || previa.diaVencimentoInformado) || 0;
+    if(diaFech < 1 || diaFech > 31 || diaVenc < 1 || diaVenc > 31){
+      const erroFech = $('faturaErroConfirmar');
+      if(erroFech) erroFech.innerHTML = '<div class="modal-erro-geral" style="margin:12px 16px 0">Informe o dia de fechamento e o dia de vencimento do cartão para eu rotear cada compra para a fatura certa. Nada foi alterado.</div>';
+      toast('Informe fechamento e vencimento do cartão antes de confirmar.', 'erro');
+      return false;
+    }
+    previa.diaFechamentoInformado = diaFech;
+    previa.diaVencimentoInformado = diaVenc;
+  }
+  previa.totalInformado = total;
+  prepararPreviaFatura(previa);
   // Divergência exige resposta: sem motivo escolhido, não confirma
   // no chute e a prévia continua na tela.
   const divergencia = divergenciaFatura(previa, total);
@@ -5839,16 +6218,15 @@ async function confirmarFatura(){
     else setTimeout(resolve, 0);
   });
   try {
-    const m = getMes(previa.mes);
-    m.valoresFixos[previa.cartaoId] = total;
-    if(vencimento) m.vencimentos[previa.cartaoId] = vencimento;
-    m.faturas = m.faturas || {};
+    const cartaoConfirmar = cartaoPorId(previa.cartaoId);
+    if(previa.fechamentoPendente){
+      salvarDiaFechamentoCartao(cartaoConfirmar, previa.diaFechamentoInformado);
+      salvarDiaVencimentoCartao(cartaoConfirmar, previa.diaVencimentoInformado);
+    }
     const itensFinais = (previa.itens || []).slice();
     itensFinais.forEach(i => {
       if(i.categoriaManual && i.categoria) aprenderCategoriaEstabelecimento(i.desc, i.categoria, i);
     });
-    // Crédito/estorno, fatura anterior, juros ou outro: item de
-    // ajuste fecha a soma dos gastos com o total da fatura.
     if(motivo && motivo !== 'ja-pago' && motivo !== 'conferir-depois' &&
        Math.abs(divergencia.diferencaItens) > 0.05){
       const rotulos = {
@@ -5858,34 +6236,53 @@ async function confirmarFatura(){
         'outro': ['Ajuste informado na importação', 'Ajuste da fatura']
       };
       const [descAjuste, catAjuste] = rotulos[motivo] || rotulos.outro;
-      itensFinais.push({ data: vencimento || ymd(new Date()),
+      const ajuste = { data: vencimento || ymd(new Date()),
         desc: observacao ? descAjuste + ' — ' + observacao : descAjuste,
-        valor: divergencia.diferencaItens, categoria: catAjuste, ajusteDivergencia: motivo });
+        valor: divergencia.diferencaItens, categoria: catAjuste,
+        ajusteDivergencia: motivo, mesDestino: previa.mes };
+      itensFinais.push(ajuste);
+      previa.itens = itensFinais;
+      agruparItensFaturaPorMes(previa);
     }
-    const conciliacao = conciliarComprasCartaoComFatura(previa.cartaoId, previa.mes, itensFinais);
-    m.faturas[previa.cartaoId] = { total, vencimento, importadoEm: ymd(new Date()), origem: previa.origem || 'pdf', itens: itensFinais,
-      conciliacaoTempoReal: { confirmadas: conciliacao.confirmadas.length,
-        totalConfirmado: conciliacao.totalConfirmado,
-        semCorrespondente: conciliacao.semCorrespondente.length,
-        totalSemCorrespondente: conciliacao.totalSemCorrespondente,
-        itensNovos: conciliacao.itensNovos, creditosNovos: conciliacao.creditosNovos,
-        itensNovosTotal: conciliacao.itensNovosTotal, em: ymd(new Date()) },
-      limiteTotal: limiteConfirmado > 0 ? limiteConfirmado : (previa.limiteTotal || null),
-      limiteDisponivel: previa.limiteDisponivel || null,
-      divergencia: divergencia.tem ? { motivo, observacao,
-        diferencaItens: divergencia.diferencaItens,
-        valorLancadoAntes: divergencia.valorLancado, pagoAntes: divergencia.pago,
-        registradoEm: ymd(new Date()) } : null };
-    // Limite confirmado na prévia grava no cartão (vazio mantém o manual).
-    if(limiteConfirmado > 0){
-      const cartaoLimite = state.fixas.find(f => String(f.id) === String(previa.cartaoId));
-      if(cartaoLimite) cartaoLimite.limite = limiteConfirmado;
-    }
-    // Pagamento anterior: registra sem duplicar idêntico já existente
-    // e sem apagar pagamento que já estava lá.
+    // Reimportação com fechamento certo: move o que estava no mês
+    // errado (importado e tempo real) antes de gravar, sem duplicar.
+    previa.movimentos = detectarMovimentosPreviaFatura(previa);
+    const movidosImportados = aplicarMovimentosPreviaFatura(previa);
+    const movidasTempoReal = moverComprasTempoRealParaPrevia(previa);
+    const conciliacoes = [];
+    (previa.grupos || []).forEach(grupo => {
+      const m = getMes(grupo.mes);
+      m.valoresFixos[previa.cartaoId] = Math.max(0, grupo.total);
+      const vencGrupo = grupo.mes === previa.mes && vencimento ? vencimento : grupo.vencimento;
+      if(vencGrupo) m.vencimentos[previa.cartaoId] = vencGrupo;
+      m.faturas = m.faturas || {};
+      const conciliacao = conciliarComprasCartaoComFatura(previa.cartaoId, grupo.mes, grupo.itens);
+      conciliacoes.push(conciliacao);
+      m.faturas[previa.cartaoId] = { total: grupo.total, vencimento: vencGrupo,
+        importadoEm: ymd(new Date()), origem: previa.origem || 'pdf', itens: grupo.itens,
+        conciliacaoTempoReal: { confirmadas: conciliacao.confirmadas.length,
+          totalConfirmado: conciliacao.totalConfirmado,
+          semCorrespondente: conciliacao.semCorrespondente.length,
+          totalSemCorrespondente: conciliacao.totalSemCorrespondente,
+          itensNovos: conciliacao.itensNovos, creditosNovos: conciliacao.creditosNovos,
+          itensNovosTotal: conciliacao.itensNovosTotal, em: ymd(new Date()) },
+        limiteTotal: limiteConfirmado > 0 ? limiteConfirmado : (previa.limiteTotal || null),
+        limiteDisponivel: previa.limiteDisponivel || null,
+        divergencia: divergencia.tem ? { motivo, observacao,
+          diferencaItens: divergencia.diferencaItens,
+          valorLancadoAntes: divergencia.valorLancado, pagoAntes: divergencia.pago,
+          registradoEm: ymd(new Date()) } : null };
+    });
+    const conciliacao = {
+      confirmadas: conciliacoes.flatMap(c => c.confirmadas),
+      semCorrespondente: conciliacoes.flatMap(c => c.semCorrespondente),
+      itensNovosTotal: conciliacoes.reduce((a, c) => a + c.itensNovosTotal, 0)
+    };
+    if(limiteConfirmado > 0 && cartaoConfirmar) cartaoConfirmar.limite = limiteConfirmado;
     let pagamentoDuplicado = false;
     if(pagamentoAnterior){
-      const cartao = state.fixas.find(f => String(f.id) === String(previa.cartaoId));
+      const m = getMes(previa.mes);
+      const cartao = cartaoConfirmar;
       const contados = cartao ? pagamentosGrupoCartao(cartao, m) : getPagamentos(m, previa.cartaoId);
       pagamentoDuplicado = contados.some(pg =>
         Math.abs((pg.valor || 0) - pagamentoAnterior.valor) < 0.005);
@@ -5897,16 +6294,15 @@ async function confirmarFatura(){
         gravarPagamentos(m, dono, previa.mes, listaDono);
       }
     }
-    // Grava local + agenda nuvem, sem renderizar as 11 páginas:
-    // só a página Cartões (visível) é atualizada. As outras
-    // renderizam ao trocar de aba, como já acontece.
     save({ renderizar: false, debounceFirebase: true });
     faturaPreview = null;
     renderFaturaPreview();
-    renderCartoes(previa.mes);
-    renderFaturasImportadasAcoes(previa.mes);
+    renderCartoes($('mes') ? $('mes').value : previa.mes);
+    renderFaturasImportadasAcoes($('mes') ? $('mes').value : previa.mes);
     if(typeof atualizarSino === 'function') atualizarSino();
-    toast(duplicadaConfirmar && duplicadaConfirmar.igualAnterior
+    toast(movidosImportados || movidasTempoReal
+      ? `Fatura registrada no mês certo: ${(previa.grupos || []).map(g => mesPorExtenso(g.mes) + ' ' + fmt(g.total)).join(' + ')}. ${movidosImportados + movidasTempoReal} item(ns) que estavam no mês errado foram movidos, sem duplicar.`
+      : duplicadaConfirmar && duplicadaConfirmar.igualAnterior
       ? 'Fatura substituída: o detalhe anterior foi trocado por este, sem somar de novo.'
       : pagamentoAnterior && pagamentoDuplicado
       ? 'Fatura registrada. Esse pagamento anterior já estava registrado, então não dupliquei.'
@@ -6993,9 +7389,13 @@ const CORES_CARTAO = [
 function bancoCartaoPorValor(valor){
   return BANCOS_CARTAO.find(b => b.valor === valor) || BANCOS_CARTAO[BANCOS_CARTAO.length - 1];
 }
+let apelidosBancoNormalizados = null;
 function detectarBancoCartao(nome){
+  if(!apelidosBancoNormalizados)
+    apelidosBancoNormalizados = BANCOS_CARTAO.map(b => ({
+      valor: b.valor, apelidos: b.apelidos.map(a => normalizarTexto(a)) }));
   const n = ' ' + normalizarTexto(nome) + ' ';
-  const achado = BANCOS_CARTAO.find(b => b.apelidos.some(a => n.includes(normalizarTexto(a))));
+  const achado = apelidosBancoNormalizados.find(b => b.apelidos.some(a => n.includes(a)));
   return achado ? achado.valor : 'outro';
 }
 function detectarTitularCartao(nome){
@@ -7004,7 +7404,18 @@ function detectarTitularCartao(nome){
   if(n.includes('tami') || n.includes('tamires')) return 'Tami';
   return 'Casal';
 }
+const CACHE_IDENTIDADE_CARTAO = new Map();
 function identidadeCartao(f){
+  const salvoCache = (f && f.cartaoVisual && typeof f.cartaoVisual === 'object') ? f.cartaoVisual : {};
+  const chaveCacheId = String((f && f.nome) || '') + '|' + JSON.stringify(salvoCache);
+  const emCacheId = CACHE_IDENTIDADE_CARTAO.get(chaveCacheId);
+  if(emCacheId) return emCacheId;
+  const resultadoId = identidadeCartaoSemCache(f);
+  if(CACHE_IDENTIDADE_CARTAO.size >= 200) CACHE_IDENTIDADE_CARTAO.clear();
+  CACHE_IDENTIDADE_CARTAO.set(chaveCacheId, resultadoId);
+  return resultadoId;
+}
+function identidadeCartaoSemCache(f){
   const salvo = (f && f.cartaoVisual && typeof f.cartaoVisual === 'object') ? f.cartaoVisual : {};
   const nome = (f && f.nome) || 'Cartão';
   const bancoValor = BANCOS_CARTAO.some(b => b.valor === salvo.banco) ? salvo.banco : detectarBancoCartao(nome);
@@ -7444,14 +7855,20 @@ function analiseCartoesSemCache(mes){
   // Confirmada na fatura não entra (já está no item oficial);
   // lançada com fatura importada só entra se não casar com nenhum
   // item oficial (simulação, sem alterar nada na análise).
+  // Conciliação simulada UMA vez por cartão (antes rodava por compra,
+  // varrendo todas as compras e itens de novo: custo quadrático).
+  const confirmadasSimuladas = new Set();
+  cartoesComFatura.forEach(idComFatura => {
+    const fatura = m.faturas[idComFatura];
+    if(!fatura) return;
+    conciliarComprasCartaoComFatura(idComFatura, mes, fatura.itens || [], { simular: true })
+      .confirmadas.forEach(c => confirmadasSimuladas.add(String(c.compraId)));
+  });
   comprasCartaoDoMes(mes).forEach(o => {
     if(['confirmada', 'removida'].includes(o.status)) return;
     const idsOcorrencia = idsGrupoCartao(cartaoPorId(o.cartaoId) || { id: o.cartaoId, tipo: 'Cartão' });
-    if(o.status === 'lancada' && idsOcorrencia.some(id => cartoesComFatura.has(id))){
-      const fatura = idsOcorrencia.map(id => m.faturas[id]).find(Boolean);
-      const simulacao = conciliarComprasCartaoComFatura(o.cartaoId, mes, fatura.itens || [], { simular: true });
-      if(simulacao.confirmadas.some(c => String(c.compraId) === String(o.compraId))) return;
-    }
+    if(o.status === 'lancada' && idsOcorrencia.some(id => cartoesComFatura.has(id))
+      && confirmadasSimuladas.has(String(o.compraId))) return;
     itens.push({ data: o.data, desc: o.desc, valor: o.valor, cartaoId: o.cartaoId,
       cartao: nomeCartao(o.cartaoId), origem: 'tempo-real', compraId: o.compraId,
       quem: o.quem, categoria: o.categoria, categoriaManual: o.categoriaManual,
@@ -7572,24 +7989,33 @@ function updateCartaoSelects() {
   });
 }
 
+let assinaturaFabCartao = '';
 function toggleFabCartao() {
   $('fab-cartao-div').style.display = 'block';
   const el = $('faturaCartao');
   if(el){
     const cartoes = cartoesConsolidados();
-    const val = el.value;
-    el.innerHTML = cartoes.length
+    const opts = cartoes.length
       ? cartoes.map(c => `<option value="${c.id}">${escHtml(rotuloCartaoSelect(c))}</option>`).join('')
       : '<option value="">Nenhum cartão cadastrado</option>';
-    if(val) el.value = val;
+    if(opts !== assinaturaFabCartao){
+      assinaturaFabCartao = opts;
+      const val = el.value;
+      el.innerHTML = opts;
+      if(val) el.value = val;
+    }
   }
   atualizarVisualFaturaCartao();
 }
+let assinaturaVisualFaturaCartao = '';
 function atualizarVisualFaturaCartao(){
   const box = $('faturaCartaoVisual');
   const sel = $('faturaCartao');
   if(!box || !sel) return;
   const f = state.fixas.find(x => String(x.id) === String(sel.value));
+  const assinatura = f ? [f.id, f.nome, resumoIdentidadeCartao(f)].join('|') : '';
+  if(assinatura === assinaturaVisualFaturaCartao) return;
+  assinaturaVisualFaturaCartao = assinatura;
   box.innerHTML = f
     ? `<div class="cartao-identidade-linha">${miniCartaoHTML(f, 'md')}<div class="txt"><b>${escHtml(f.nome)}</b><br><span style="color:var(--text-muted);font-size:12.5px">${escHtml(resumoIdentidadeCartao(f))}</span></div></div>`
     : '';
@@ -7747,7 +8173,18 @@ function memoAnalise(nome, mes, calcular){
   return resultado;
 }
 let timerSalvarFirebase = null;
+let idAparelho = '';
+try {
+  idAparelho = localStorage.getItem('financas_aparelho') || '';
+  if(!idAparelho){
+    idAparelho = 'ap-' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('financas_aparelho', idAparelho);
+  }
+} catch(e) { idAparelho = 'ap-local'; }
+let ultimaRevPropria = 0;
 function persistirEstadoLocal(){
+  state._meta = { rev: ((state._meta && state._meta.rev) || 0) + 1, aparelho: idAparelho };
+  ultimaRevPropria = state._meta.rev;
   ultimoEstadoPersistido = JSON.stringify(state);
   localStorage.setItem('financas_local', ultimoEstadoPersistido);
 }
@@ -7764,29 +8201,53 @@ function agendarSalvarFirebase(){
     enviarEstadoFirebase().catch(() => {});
   }, 600);
 }
-// save() padrão continua igual (renderiza tudo e envia já). O caminho
-// otimizado {renderizar:false, debounceFirebase:true} é para ações
-// pesadas como confirmar fatura: grava local, agenda a nuvem e quem
-// chamou renderiza só a página visível — sem travar a interface
-// renderizando as 11 páginas de uma vez.
+// save() renderiza SÓ a página ativa (as outras renderizam ao abrir,
+// em irParaAba) e agenda a nuvem com debounce: clique percebido na
+// hora, sem re-render completo nem envio do estado inteiro a cada
+// toque. {renderizar:false} é para quem já renderiza a página visível.
 function save(opcoes) {
   const o = opcoes || {};
   invalidarCachesAnalise();
   persistirEstadoLocal();
-  if(o.renderizar !== false) render();
+  if(o.renderizar !== false) renderPagina(abaAtivaAtual);
   if(currentUser){
-    if(o.debounceFirebase) agendarSalvarFirebase();
-    else enviarEstadoFirebase().catch(() => {});
+    if(o.enviarJa) enviarEstadoFirebase().catch(() => {});
+    else agendarSalvarFirebase();
   }
 }
+// Fecha/minimiza: manda o que estiver agendado, sem perder a última ação.
+if(typeof window !== 'undefined' && window.addEventListener){
+  const despejarFirebase = () => {
+    if(timerSalvarFirebase){ clearTimeout(timerSalvarFirebase); timerSalvarFirebase = null; }
+    if(currentUser) enviarEstadoFirebase().catch(() => {});
+  };
+  window.addEventListener('pagehide', despejarFirebase);
+  if(typeof document !== 'undefined' && document.addEventListener)
+    document.addEventListener('visibilitychange', () => {
+      if(document.hidden) despejarFirebase();
+    });
+}
 
+let uidOuvindoFirebase = '';
+let timerRenderFirebase = null;
+function renderizarAposFirebase(){
+  if(timerRenderFirebase) return;
+  timerRenderFirebase = setTimeout(() => {
+    timerRenderFirebase = null;
+    renderPagina(abaAtivaAtual);
+  }, 60);
+}
 function loadStateFromFirebase() {
   if (!currentUser) return;
+  if(uidOuvindoFirebase === currentUser.uid) return;
+  uidOuvindoFirebase = currentUser.uid;
   db.ref('users/' + currentUser.uid + '/state').on('value', (snapshot) => {
     const data = snapshot.val();
     if (data && data.fixas && data.fixas.length > 0) {
-      // Eco do próprio salvamento: nada mudou, não renderiza tudo de novo.
-      if(ultimoEstadoPersistido && JSON.stringify(data) === ultimoEstadoPersistido) return;
+      // Eco do próprio salvamento (mesmo aparelho/revisão): ignora,
+      // sem stringify do estado inteiro nem render em cascata.
+      if(data._meta && data._meta.aparelho === idAparelho
+        && data._meta.rev <= ultimaRevPropria) return;
       state = data;
       invalidarCachesAnalise();
       if(!state.dividas) state.dividas = [];
@@ -7796,15 +8257,15 @@ function loadStateFromFirebase() {
       if(!Array.isArray(state.comprasCartao)) state.comprasCartao = [];
       if(!state.cfg) state.cfg = { limiteIfood: 600, comprasCartaoNaFatura: false };
       normalizarDados();
-      localStorage.setItem('financas_local', JSON.stringify(state));
+      ultimoEstadoPersistido = JSON.stringify(state);
+      localStorage.setItem('financas_local', ultimoEstadoPersistido);
       $('status-offline').style.display = 'none';
+      renderizarAposFirebase();
     } else {
-      save();
+      save({ renderizar: false });
     }
-    render();
   }, (error) => {
     $('status-offline').style.display = 'block';
-    render();
   });
 }
 
@@ -8099,6 +8560,10 @@ function abrirModalLancamento(){
       { id: 'cartaoId', label: 'Passou em qual cartão?', tipo: 'select', valor: cartoes.length ? cartoes[0].id : '',
         opcoes: cartoes.length ? cartoes.map(c => ({ valor: c.id, label: rotuloCartaoSelect(c) })) : [{ valor: '', label: 'Nenhum cartão cadastrado' }],
         condicional: v => v.tipo === 'gasto' && v.forma === 'Cartão de crédito' },
+      campoFechamentoModal(cartoes, cartoes.length ? cartoes[0].id : '',
+        v => v.tipo === 'gasto' && v.forma === 'Cartão de crédito'),
+      campoVencimentoModal(cartoes, cartoes.length ? cartoes[0].id : '',
+        v => v.tipo === 'gasto' && v.forma === 'Cartão de crédito'),
       { id: 'data', label: 'Data', tipo: 'dataAtalhos', valor: ymd(new Date()), obrigatorio: true },
       { id: 'parcelas', label: 'Parcelado?', tipo: 'parcelas', valor: 1, valorBaseId: 'valor',
         condicional: v => v.tipo === 'gasto' || (v.tipo === 'conta' && v.frequencia === 'parcelada') },
@@ -8117,6 +8582,15 @@ function abrirModalLancamento(){
         opcoes: [{ valor: 'pago', label: 'Pago / recebido' }, { valor: 'pendente', label: 'Pendente' }],
         condicional: v => v.tipo !== 'conta' }
     ],
+    onChange: (valores, campoId) => {
+      if(campoId === 'cartaoId' || campoId === 'forma'){
+        const c = cartoes.find(x => String(x.id) === String(valores.cartaoId));
+        valores.diaFechamento = c && !diaFechamentoCartao(c)
+          ? estimativaDiaFechamentoCartao(c) : '';
+        valores.diaVencimento = c && !diaFechamentoCartao(c)
+          ? estimativaDiaVencimentoCartao(valores.diaFechamento) : '';
+      }
+    },
     previaHTML: v => {
       const valor = parseValorInput(v.valor);
       if(valor <= 0) return 'Informe o valor para ver o impacto no mês.';
@@ -8139,7 +8613,7 @@ function abrirModalLancamento(){
       if(v.forma === 'Cartão de crédito'){
         const cartaoSel = cartoes.find(c => String(c.id) === String(v.cartaoId));
         txt += cartaoSel
-          ? ` Entra na fatura em formação do <strong>${escHtml(nomeCartaoExibicao(cartaoSel.nome))}</strong>: ${textoDestinoFatura(cartaoSel, v.data, parcelas).html}. Concilia com o PDF/print depois, sem duplicar.`
+          ? ` Entra na fatura em formação do <strong>${escHtml(nomeCartaoExibicao(cartaoSel.nome))}</strong>: ${textoDestinoFatura(cartaoSel, v.data, parcelas, v.diaFechamento).html}. Concilia com o PDF/print depois, sem duplicar.`
           : ' Entra na <strong>fatura em formação</strong> do cartão em tempo real e concilia com o PDF/print depois, sem duplicar.';
       }
       if(v.repetir && parcelas === 1) txt += ' Repete nos próximos 12 meses.';
@@ -8174,7 +8648,8 @@ function abrirModalLancamento(){
       if(cartaoId){
         // Compra no cartão entra na fatura em formação em tempo
         // real (não vira gasto solto duplicando a fatura).
-        const resultado = adicionarCompraCartao({ cartaoId, desc: desc || v.categoria,
+        const resultado = adicionarCompraCartao({ cartaoId, diaFechamento: v.diaFechamento, diaVencimento: v.diaVencimento,
+          desc: desc || v.categoria,
           valorTotal: valor, data: v.data, parcelas, quem: v.responsavel,
           categoria: normalizarCategoriaExibicao(v.categoria), categoriaManual: true,
           subitens: v.subitens && v.subitens.length ? v.subitens : null });
@@ -9235,9 +9710,17 @@ function temaEfetivo(){
   }
   return 'light';
 }
+let assinaturaConfigAplicada = '';
 function aplicarConfiguracoes(){
   const c = cfgAtual();
   const tema = temaEfetivo();
+  const av = avataresAtual();
+  const assinatura = [tema, c.corPrincipal || '', c.nomes.vanny, c.nomes.tami,
+    (av.vanny || '').length, (av.tami || '').length,
+    (av.vanny || '').slice(-24), (av.tami || '').slice(-24)].join('|');
+  if(assinatura === assinaturaConfigAplicada)
+    return { temaEfetivo: tema, corPrincipal: c.corPrincipal, tema: c.tema };
+  assinaturaConfigAplicada = assinatura;
   const raiz = document.documentElement;
   if(raiz && raiz.setAttribute){
     raiz.setAttribute('data-theme', tema);
@@ -9452,13 +9935,21 @@ function marcarAlertaVisto(id){
     if(!vistos.includes(id)) vistos.push(id);
     localStorage.setItem('financas_alertas_vistos', JSON.stringify(vistos.slice(-300)));
   } catch(e) {}
+  cacheSino = { chave: '', novos: 0 };
   atualizarSino();
 }
+let cacheSino = { chave: '', novos: 0 };
 function atualizarSino(){
   const badge = $('alertasBadge');
   if(!badge) return;
-  const vistos = alertasVistos();
-  const novos = coletarAlertas().filter(a => !vistos.includes(a.id)).length;
+  const chave = versaoDados + '|' + (($('mes') && $('mes').value) || '') + '|' + ymd(new Date());
+  let novos;
+  if(cacheSino.chave === chave) novos = cacheSino.novos;
+  else {
+    const vistos = alertasVistos();
+    novos = coletarAlertas().filter(a => !vistos.includes(a.id)).length;
+    cacheSino = { chave, novos };
+  }
   badge.textContent = novos > 9 ? '9+' : String(novos);
   badge.style.display = novos > 0 ? 'flex' : 'none';
 }
@@ -12053,33 +12544,67 @@ function gerarRelatorio() {
 
 // ===== Renderização: Relatório, Cartões e Terceiros =====
 const ABAS_SISTEMA = ['dash','lancamentos','fixas','relatorio','checklist','cartoes','economia','terceiros','receitas','metas','config'];
+let tokenTrocaPagina = 0;
 function irParaAba(aba, semHash){
   if(!ABAS_SISTEMA.includes(aba)) aba = 'dash';
-  abaAtivaAtual = aba;
-  document.querySelectorAll('.tab').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.dataset.tab === aba); });
-  document.querySelectorAll('.panel').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.id === 'panel-' + aba); });
+  const token = ++tokenTrocaPagina;
   if(!semHash && typeof history !== 'undefined' && history.replaceState){
     try { history.replaceState(null, '', '#' + aba); } catch(e) {}
   }
-  const renderDestino = () => {
+  const aplicar = () => {
+    if(token !== tokenTrocaPagina) return;
+    // Renderiza o destino AINDA com a página atual visível: nada de
+    // esconder tudo e mostrar tela vazia/piscando entre os cliques.
     renderPagina(aba);
     if(aba === 'config') renderConfig(true);
+    abaAtivaAtual = aba;
+    document.querySelectorAll('.tab').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.dataset.tab === aba); });
+    document.querySelectorAll('.panel').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.id === 'panel-' + aba); });
+    atualizarNavInferior();
+    // Topo ao trocar de página, de uma vez, sem salto no meio.
+    if(typeof window !== 'undefined' && window.scrollTo){
+      try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
+      catch(e) { window.scrollTo(0, 0); }
+    }
   };
-  // Indicador discreto só se a troca passar de ~200ms: o timer
-  // arma, a renderização roda no próximo frame e desarma.
+  // Indicador discreto (overlay) só se passar de ~200ms; a página
+  // atual continua na tela até a nova estar pronta.
   if(typeof requestAnimationFrame === 'function' && typeof setTimeout === 'function'){
     const indicador = $('carregando-pagina');
     const timer = setTimeout(() => { if(indicador) indicador.style.display = 'flex'; }, 200);
     requestAnimationFrame(() => {
-      try { renderDestino(); }
+      try { aplicar(); }
       finally {
-        clearTimeout(timer);
+        if(typeof clearTimeout === 'function') clearTimeout(timer);
         if(indicador) indicador.style.display = 'none';
       }
     });
   } else {
-    renderDestino();
+    aplicar();
   }
+}
+// Troca de mês aplica na hora (input do teclado, não só change ao
+// sair do campo): antes o campo mostrava janeiro com o conteúdo de
+// dezembro até clicar fora. Renderiza só a página ativa, sem apagar
+// a tela, preservando a rolagem.
+let mesRenderizadoAtual = '';
+function trocarMes(novoMes){
+  if(!/^\d{4}-\d{2}$/.test(String(novoMes || ''))) return false;
+  const campo = $('mes');
+  if(campo && campo.value !== novoMes) campo.value = novoMes;
+  if(novoMes === mesRenderizadoAtual) return true;
+  mesRenderizadoAtual = novoMes;
+  const indicador = $('carregando-pagina');
+  const timer = typeof setTimeout === 'function'
+    ? setTimeout(() => { if(indicador) indicador.style.display = 'flex'; }, 200) : null;
+  try {
+    renderPagina(abaAtivaAtual);
+    if(abaAtivaAtual === 'config') renderConfig(true);
+  } finally {
+    if(timer && typeof clearTimeout === 'function') clearTimeout(timer);
+    if(indicador) indicador.style.display = 'none';
+  }
+  return true;
 }
 // Link direto (ex.: #checklist fixado no grupo): abre na página certa
 // depois do login; o checklist sempre abre no mês atual.
@@ -13332,6 +13857,7 @@ function render(abaDestino){
   if(!state) return;
   const quer = a => !abaDestino || abaDestino === a;
   const mes = $('mes').value;
+  mesRenderizadoAtual = mes;
   verificarRecorrencia(mes);
   const m = getMes(mes);
   cfgAtual();
@@ -13339,10 +13865,13 @@ function render(abaDestino){
   updateCartaoSelects();
   atualizarSelectsCategorias();
 
-  const fixasAtivas = fixasDoMes(mes, m);
-  const relPagos = relatorioPagos(mes);
-  const relCasal = relatorioCasal(mes);
-  const recTotal = receitasDoMes(mes).recebido;
+  // Totais do preâmbulo só servem ao Dashboard e a Contas: nas outras
+  // páginas não calcula relatório/acerto à toa a cada troca.
+  const precisaTotais = quer('dash') || quer('fixas');
+  const fixasAtivas = precisaTotais ? fixasDoMes(mes, m) : [];
+  const relPagos = precisaTotais ? relatorioPagos(mes) : null;
+  const relCasal = precisaTotais ? relatorioCasal(mes) : null;
+  const recTotal = precisaTotais ? receitasDoMes(mes).recebido : 0;
 
   let totalPrevistoFixas = 0, totalPagoFixas = 0, totalFaltaFixas = 0;
   fixasAtivas.forEach(f => {
@@ -13351,8 +13880,8 @@ function render(abaDestino){
     totalFaltaFixas += restanteFixa(f, mes, m);
   });
   const gastoCasaTotal = totalPrevistoFixas + somaComputavel(m.outros);
-  const gastoVannyTotal = somaComputavel(m.pessoais.filter(p => p.pessoa === 'Vanny'));
-  const gastoTamiTotal = somaComputavel(m.pessoais.filter(p => p.pessoa === 'Tami'));
+  const gastoVannyTotal = precisaTotais ? somaComputavel(m.pessoais.filter(p => p.pessoa === 'Vanny')) : 0;
+  const gastoTamiTotal = precisaTotais ? somaComputavel(m.pessoais.filter(p => p.pessoa === 'Tami')) : 0;
   const saldoGeral = recTotal - (gastoCasaTotal + gastoVannyTotal + gastoTamiTotal);
 
   if(quer('dash')){
@@ -13503,7 +14032,8 @@ try {
   }
 } catch(e) {}
 toggleLancamentoCampos();
-$('mes').addEventListener('change', render);
+$('mes').addEventListener('input', e => trocarMes(e.target.value));
+$('mes').addEventListener('change', e => trocarMes(e.target.value));
 normalizarDados();
 aplicarConfiguracoes();
 // Atalhos: N = novo lançamento, 1-9 = páginas (fora de campos de texto).
