@@ -3355,7 +3355,7 @@ function historicoPagamentosHTML(pagamentos, id, nome, ignorados){
   const itens = (pagamentos || []).map((pg, idx) =>
     `<li>${avatarHTML(pg.quem, 20)} <span><b>${escHtml(pg.quem === 'Casal (Dividir)' ? 'Casal' : nomeExibido(pg.quem))}</b> pagou <b>${fmt(pg.valor)}</b>${pg.data ? ' em ' + dataBR(pg.data) : ''}${idx === pagamentos.length - 1 && pagamentos.length > 1 ? ' (último)' : ''}</span></li>`).join('');
   const itensIgnorados = listaIgnorados.map(pg =>
-    `<li style="opacity:.75"><span>Duplicado ignorado na reconciliação: <b>${fmt(pg.valor)}</b>${pg.data ? ' em ' + dataBR(pg.data) : ''} no cadastro irmão${pg.registroNome ? ' "' + escHtml(pg.registroNome) + '"' : ''} — ${escHtml(pg.motivo || 'mesmo pagamento copiado entre cadastros do mesmo cartão')}; não entra no total.</span></li>`).join('');
+    `<li style="opacity:.75"><span>Duplicado ignorado na reconciliação: <b>${fmt(pg.valor)}</b>${pg.data ? ' em ' + dataBR(pg.data) : ''}${pg.registroNome ? ' no cadastro \"' + escHtml(pg.registroNome) + '\"' : ''} — ${escHtml(pg.motivo || 'mesmo pagamento copiado do mesmo cartão')}; não entra no total.</span>${pg.chaveForcar ? ` <button type="button" class="ghost sm" onclick="contarPagamentoMesmoAssim('${pg.cartaoCanonicoId || id}','${pg.chaveForcar}')">Contar mesmo assim</button>` : ''}</li>`).join('');
   return `<details class="historico-pgtos"><summary>Histórico de pagamentos (${(pagamentos || []).length}${listaIgnorados.length ? ' · ' + listaIgnorados.length + ' duplicado(s) ignorado(s)' : ''})</summary>
     <ul>${itens}${itensIgnorados}</ul>
     <button type="button" class="ghost sm desfazer-ultimo" onclick="desfazerPgto('${id}')"
@@ -4670,6 +4670,129 @@ function idCartaoCanonico(id){
 // - irmão sem valor copiado e fatura ainda não quitada é pagamento
 //   parcial legítimo dividido entre cadastros: conta normalmente
 //   (ex.: Digio 295 + 699,99).
+
+// Reconciliação também DENTRO do mesmo registro (quarta correção):
+// nos dados reais os duplicados estavam todos no cadastro canônico
+// (MP Tami 719,56+38+38+719,56; Neon 160+1.085,61), então a regra
+// entre irmãos nunca disparava. Evidências seguras de cópia:
+// - conjunto pareado: 2+ valores distintos repetidos pelo mesmo
+//   pagador no mesmo cartão/mês (719,56 e 38, ambos 2x da Tami) é
+//   histórico copiado: fica a maior parcela uma vez, o resto do
+//   conjunto aparece ignorado. Repetição única (100+100) conta.
+// - excedente sobre fatura quitada: se um subconjunto soma exato o
+//   total conhecido e sobra pagamento, a sobra é duplicado ignorado
+//   (Neon: 1.085,61 quita, 160 é excedente).
+// Nada é apagado: ignorado aparece no histórico com botão
+// "Contar mesmo assim", que grava a escolha no mês e persiste.
+function chavePagamentoReconciliacao(pg, registroId, ocorrencia){
+  return [registroId, Math.round((pg.valor || 0) * 100), pg.data || '',
+    pg.quem || '', ocorrencia || 0].map(x => encodeURIComponent(String(x))).join('|');
+}
+function anotarPagamentosReconciliacao(lista, registro, canonicoId){
+  const vistos = {};
+  return (lista || []).map(pg => {
+    const base = [Math.round((pg.valor || 0) * 100), pg.data || '', pg.quem || ''].join('|');
+    const ocorrencia = vistos[base] || 0;
+    vistos[base] = ocorrencia + 1;
+    return { ...pg, registroId: registro.id, registroNome: registro.nome,
+      cartaoCanonicoId: canonicoId,
+      chaveForcar: chavePagamentoReconciliacao(pg, registro.id, ocorrencia) };
+  });
+}
+function pagamentosForcadosReconciliacao(m, canonicoId){
+  const lista = m && m.pagamentosForcadosReconciliacao &&
+    m.pagamentosForcadosReconciliacao[canonicoId];
+  return new Set(Array.isArray(lista) ? lista : []);
+}
+function contarPagamentoMesmoAssim(id, chave){
+  const mes = $('mes').value;
+  const m = getMes(mes);
+  m.pagamentosForcadosReconciliacao = m.pagamentosForcadosReconciliacao || {};
+  const lista = m.pagamentosForcadosReconciliacao[id] =
+    m.pagamentosForcadosReconciliacao[id] || [];
+  if(!lista.includes(chave)) lista.push(chave);
+  save();
+  toast('Pagamento contado mesmo assim na reconciliação deste mês.', 'sucesso');
+}
+function reconciliarPagamentosDoCartao(pagamentos, ignorados, baseConhecida, forcados){
+  let candidatos = pagamentos.slice();
+  const ignoradosFinais = [];
+  (ignorados || []).forEach(pg => {
+    if(forcados.has(pg.chaveForcar)) candidatos.push(pg);
+    else ignoradosFinais.push(pg);
+  });
+  const ehForcado = pg => forcados.has(pg.chaveForcar);
+  const centavos = pg => Math.round((pg.valor || 0) * 100);
+  const totalCent = candidatos.reduce((soma, pg) => soma + centavos(pg), 0);
+  const baseCent = Math.round((baseConhecida || 0) * 100);
+  if(baseCent > 0 && totalCent > baseCent){
+    const forcadosCent = candidatos.filter(ehForcado)
+      .reduce((soma, pg) => soma + centavos(pg), 0);
+    const livres = candidatos.filter(pg => !ehForcado(pg));
+    const alvo = baseCent - forcadosCent;
+    let melhor = null;
+    if(alvo >= 0 && livres.length <= 22){
+      const buscar = (i, soma, escolhidos) => {
+        if(soma === alvo){
+          if(!melhor || escolhidos.length < melhor.length ||
+             (escolhidos.length === melhor.length &&
+              Math.max(...escolhidos.map(centavos), 0) >
+              Math.max(...melhor.map(centavos), 0)))
+            melhor = escolhidos.slice();
+          return;
+        }
+        if(i >= livres.length || soma > alvo) return;
+        escolhidos.push(livres[i]);
+        buscar(i + 1, soma + centavos(livres[i]), escolhidos);
+        escolhidos.pop();
+        buscar(i + 1, soma, escolhidos);
+      };
+      buscar(0, 0, []);
+    }
+    if(melhor && melhor.length < livres.length){
+      const manter = new Set(melhor);
+      candidatos = candidatos.filter(pg => {
+        if(ehForcado(pg) || manter.has(pg)) return true;
+        ignoradosFinais.push({ ...pg,
+          motivo: 'excedente sobre o total conhecido da fatura já quitada' });
+        return false;
+      });
+    }
+  }
+  const porPagador = {};
+  candidatos.forEach(pg => {
+    const quem = pg.quem || 'Casal (Dividir)';
+    porPagador[quem] = porPagador[quem] || {};
+    porPagador[quem][centavos(pg)] = (porPagador[quem][centavos(pg)] || 0) + 1;
+  });
+  const conjuntos = {};
+  Object.entries(porPagador).forEach(([quem, valores]) => {
+    const repetidos = Object.entries(valores)
+      .filter(([, qtd]) => qtd >= 2).map(([v]) => Number(v));
+    if(repetidos.length >= 2) conjuntos[quem] = new Set(repetidos);
+  });
+  if(Object.keys(conjuntos).length){
+    const ancoraMantida = {};
+    const ordenados = candidatos.slice().sort((a, b) =>
+      String(b.data || '').localeCompare(String(a.data || '')));
+    candidatos = candidatos.filter(pg => {
+      const quem = pg.quem || 'Casal (Dividir)';
+      const conjunto = conjuntos[quem];
+      if(!conjunto || !conjunto.has(centavos(pg)) || ehForcado(pg)) return true;
+      const ancora = Math.max(...conjunto);
+      if(centavos(pg) === ancora && !ancoraMantida[quem] &&
+         ordenados.find(x => (x.quem || 'Casal (Dividir)') === quem &&
+           centavos(x) === ancora && !ehForcado(x)) === pg){
+        ancoraMantida[quem] = true;
+        return true;
+      }
+      ignoradosFinais.push({ ...pg,
+        motivo: 'conjunto de pagamentos copiado no mesmo cartão (valores repetidos do mesmo pagador)' });
+      return false;
+    });
+  }
+  return { pagamentos: candidatos, ignorados: ignoradosFinais };
+}
 function pagamentosGrupoCartaoDetalhado(f, m){
   if(!f || f.tipo !== 'Cartão')
     return { pagamentos: getPagamentos(m, f && f.id), ignorados: [] };
@@ -4680,13 +4803,13 @@ function pagamentosGrupoCartaoDetalhado(f, m){
     getValorFixaBase(x, m, mes),
     (m.faturas && m.faturas[x.id] && m.faturas[x.id].total) || 0)));
   const registros = grupo
-    .map(x => ({ x, lista: getPagamentos(m, x.id),
+    .map(x => ({ x, lista: anotarPagamentosReconciliacao(getPagamentos(m, x.id), x, canonico.id),
       total: getPagamentos(m, x.id).reduce((soma, pg) => soma + (pg.valor || 0), 0) }))
     .filter(r => r.lista.length);
+  const forcados = pagamentosForcadosReconciliacao(m, canonico.id);
   if(registros.length <= 1)
-    return { pagamentos: registros.length
-      ? registros[0].lista.map(pg => ({ ...pg, registroId: registros[0].x.id })) : [],
-      ignorados: [] };
+    return reconciliarPagamentosDoCartao(
+      registros.length ? registros[0].lista : [], [], baseConhecida, forcados);
   const valoresPorRegistro = registros.map(r =>
     new Set(r.lista.map(pg => Math.round((pg.valor || 0) * 100))));
   const temSobreposicao = valoresPorRegistro.some((valores, i) =>
@@ -4718,13 +4841,13 @@ function pagamentosGrupoCartaoDetalhado(f, m){
       return;
     }
     lista.forEach(pg => {
-      pagamentos.push({ ...pg, registroId: x.id });
+      pagamentos.push({ ...pg });
       valoresContados.add(Math.round((pg.valor || 0) * 100));
       totalContado += pg.valor || 0;
     });
     algumRegistroContado = true;
   });
-  return { pagamentos, ignorados };
+  return reconciliarPagamentosDoCartao(pagamentos, ignorados, baseConhecida, forcados);
 }
 function pagamentosGrupoCartao(f, m){
   return pagamentosGrupoCartaoDetalhado(f, m).pagamentos;
