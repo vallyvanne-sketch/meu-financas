@@ -729,7 +729,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(dash.saldoPrevisto, 7968.07 - 9629.93, 'saldo previsto = receitas - contas');
   perto(dash.acertoLiquido, 1138.05, 'acerto final com empréstimo de 545 = 1.138,05');
   ok(Math.abs(dash.pctPago - 47.67) < 0.1, 'progresso de pagamento ~48%', 'pct=' + dash.pctPago);
-  ok(el('dashHero').innerHTML.includes('Saldo previsto do mês') && el('dashKpis').innerHTML.includes('Falta pagar'), 'hero + KPIs renderizados no dashboard');
+  ok(el('dashHero').innerHTML.includes('Saldo do mês (com o que já entrou)') && el('dashKpis').innerHTML.includes('Falta pagar'), 'hero + KPIs renderizados no dashboard');
   const rc545 = t.relatorioCasal('2026-12');
   perto(rc545.faltaLiquidaVanny, 1381.82, 'Vanny emprestou 545: falta líquida dela = 1.926,82 - 545 = 1.381,82');
   perto(rc545.faltaLiquidaTami, 3657.91, 'Vanny emprestou 545: falta líquida da Tami = 3.112,91 + 545 = 3.657,91');
@@ -893,7 +893,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   t.state = estadoPrint();
   t.state.emprestimos = [{ id: 51, de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0, data: '2026-12-10', desc: '' }];
   el('mes').value = '2026-12'; t.render();
-  ok(el('dashHero').innerHTML.includes('Saldo previsto do mês'), 'hero com saldo previsto');
+  ok(el('dashHero').innerHTML.includes('Saldo do mês (com o que já entrou)'), 'hero com saldo previsto');
   ok(el('dashHero').innerHTML.includes(t.fmt(1381.82)) && el('dashHero').innerHTML.includes(t.fmt(3657.91)),
      'hero mostra falta liquida de cada uma (1.381,82 / 3.657,91)');
   ok(el('historyChart').innerHTML.includes('<svg'), 'fluxo de 6 meses em SVG');
@@ -3470,6 +3470,123 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(t.relatorioCasal('2026-12').liquidoEmprestimo, 545,
      'emprestimo legado: nomes/data antigos nao somem do relatorio');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (58)');
+
+  // ============================================================
+  console.log('\n[59] Regressao real pos-PR23: importada + legado + formacao + oculta');
+  // Evidencia da tela Cartões real: MP Tami oficial 1.089,50 / prevista
+  // 2.898,56 / pago na importada 795,56; Neon oficial 909,67 / prevista
+  // 1.995,28; Digio oficial 994,99 / prevista 1.658,69. Canonico oculto
+  // em dezembro, pagamento/fatura no irmao, formacao por cima.
+  const estado59 = () => {
+    const e = estado58();
+    e.fixas.push(
+      { id: 'mptami2', nome: 'Fatura mercado pago Tami', tipo: 'Cartão', valor: 0, dia: 7,
+        startMonth: '2026-11', cartaoVisual: { banco: 'mercado-pago', bandeira: 'visa', titular: 'Tami' } },
+      { id: 'neon2-59', nome: 'Fatura NEON', tipo: 'Cartão', valor: 0, dia: 5,
+        startMonth: '2026-11', cartaoVisual: { banco: 'neon', bandeira: 'visa', titular: 'Tami' } },
+      { id: 'mpcasal59', nome: 'Fatura MP', tipo: 'Cartão', valor: 0, dia: 7, startMonth: '2026-11' }
+    );
+    fixa59(e, 'digio58').diaFechamento = 10;
+    const m = e.meses['2026-12'];
+    m.salarios = { eu: 2165.74, esp: 4021 };
+    m.extras = [
+      { id: 41, desc: '2ª parcela do décimo', pessoa: 'Vanny', valor: 941.33, status: 'recebido' },
+      { id: 42, desc: 'Campanha', pessoa: 'Casal', valor: 350, status: 'recebido' },
+      { id: 43, desc: 'Campanhas', pessoa: 'Tami', valor: 340, status: 'recebido' },
+      { id: 44, desc: 'HUB', pessoa: 'Tami', valor: 150, status: 'recebido' },
+      { id: 45, desc: 'Outra receita recebida', pessoa: 'Casal', valor: 824.29, status: 'recebido' },
+      { id: 46, desc: 'Salário Tami', pessoa: 'Tami', valor: 1721, status: 'pendente', data: '2026-12-20' }
+    ];
+    m.valoresFixos = { afinz58: 855.10, mpv58: 863.86, sant58: 252.98,
+      mptami: 1809.06, mptami2: 1089.50, neon58: 1085.61, 'neon2-59': 909.67,
+      digio58: 994.99 };
+    m.faturas.mptami2 = { total: 1089.50, itens: [
+      { data: '2026-12-02', desc: 'MERCADINHO SERVE', valor: 1089.50 }] };
+    m.faturas['neon2-59'] = { total: 909.67, itens: [
+      { data: '2026-12-03', desc: 'ASSAI ATACADISTA', valor: 909.67 }] };
+    m.faturas.digio58 = { total: 994.99, itens: [
+      { data: '2026-12-04', desc: 'PET E AVES', valor: 994.99 }] };
+    // Pagamento MP: 643,56 + 76 no registro antigo e o mesmo 76 copiado
+    // no irmao da importada (pago na importada lia 795,56).
+    m.fixasPago.mptami = { pagamentos: [
+      { valor: 643.56, data: '2026-12-07', quem: 'Tami' },
+      { valor: 76, data: '2026-12-07', quem: 'Tami' }], valor: 719.56 };
+    m.fixasPago.mptami2 = { pagamentos: [
+      { valor: 76, data: '2026-12-07', quem: 'Tami' }], valor: 76 };
+    m.ocultas = { mptami: true, neon58: true, digio58: true };
+    e.comprasCartao = [{ id: 'cc59', cartaoId: 'digio58', desc: 'Compra formacao',
+      valorTotal: 663.70, data: '2026-12-05', parcelas: 1, quem: 'Casal',
+      categoria: 'Compras e lojas', mesFaturaInicial: '2026-12', ocorrencias: {} }];
+    e.emprestimos = { emp545: { id: 'emp545', quemEmprestou: 'vanessa sousa do vale',
+      quemPegou: 'tamires dias', quantia: '545,00', data: '10-12-2026',
+      desc: 'Santander 250 + Digio 295' } };
+    return e;
+  };
+  function fixa59(estado, id){ return estado.fixas.find(f => f.id === id); }
+  t.state = estado59(); el('mes').value = '2026-12';
+  const m59 = t.getMes('2026-12');
+  perto(t.getValorFixa(fixa('mptami'), m59, '2026-12'), 1809.06,
+    'real59: MP Tami total 1.809,06, importada 1.089,50 nao soma por cima');
+  perto(t.totalPagoGrupoCartao(fixa('mptami'), m59), 719.56,
+    'real59: MP Tami pago 719,56, pagamento copiado no irmao uma vez so');
+  perto(t.restanteFixa(fixa('mptami'), '2026-12'), 1089.50,
+    'real59: MP Tami falta 1.089,50');
+  perto(t.getValorFixa(fixa('neon58'), m59, '2026-12'), 1085.61,
+    'real59: Neon total 1.085,61, oficial 909,67 nao soma por cima');
+  perto(t.getValorFixa(fixa('digio58'), m59, '2026-12'), 994.99,
+    'real59: Digio total 994,99, formacao 663,70 nao soma na oficial');
+  const lista59 = t.fixasDoMes('2026-12');
+  eq(lista59.length, 15, 'real59: 15 contas, canonico oculto com pagamento nao some');
+  eq(lista59.filter(f => /mercado pago tami|mp tami/i.test(f.nome)).length, 1,
+    'real59: MP Tami uma linha so');
+  eq(lista59.filter(f => /neon/i.test(f.nome)).length, 1, 'real59: Neon uma linha so');
+  eq(lista59.filter(f => /digio/i.test(f.nome)).length, 1, 'real59: Digio uma linha so');
+  ok(t.ehCartaoCanonico(fixa('mpv58')) && lista59.some(f => f.id === 'mpv58'),
+    'real59: MP Vanessa separada da MP Tami, sem ciclo do cadastro casal');
+  const rel59 = t.relatorioCasal('2026-12');
+  perto(rel59.previsto, 10775.17, 'real59: previsto 10.775,17');
+  perto(rel59.total, 6455.00, 'real59: pago 6.455,00');
+  perto(rel59.falta, 4320.17, 'real59: falta 4.320,17');
+  perto(rel59.vanny, 3318.84, 'real59: pago Vanny 3.318,84');
+  perto(rel59.tami, 2436.17, 'real59: pago Tami 2.436,17');
+  perto(rel59.casal, 699.99, 'real59: pago casal 699,99');
+  perto(rel59.faltaVanny, 1718.75, 'real59: falta nas contas Vanny 1.718,75');
+  perto(rel59.faltaTami, 2601.42, 'real59: falta nas contas Tami 2.601,42');
+  perto(rel59.liquidoEmprestimo, 545,
+    'real59: emprestimo 545 em objeto/campos legados volta ao relatorio');
+  perto(rel59.faltaLiquidaVanny, 1173.75, 'real59: falta liquida Vanny com emprestimo');
+  perto(rel59.faltaLiquidaTami, 3146.42, 'real59: falta liquida Tami com emprestimo');
+  const chk59 = t.dadosChecklist('2026-12');
+  eq(chk59.total, 15, 'real59: checklist 15 itens');
+  eq(chk59.pagas, 12, 'real59: checklist 12 de 15 pagas');
+  perto(chk59.previsto, 10775.17, 'real59: checklist previsto exato');
+  perto(chk59.pago, 6455.00, 'real59: checklist pago exato');
+  perto(chk59.falta, 4320.17, 'real59: checklist falta exata');
+  const dash59 = t.dashboardResumo('2026-12', '2026-12-18');
+  perto(dash59.receitas.recebido, 8792.36, 'real59: ja entrou 8.792,36');
+  perto(dash59.receitas.pendente, 1721, 'real59: receita futura pendente separada');
+  perto(dash59.despesasPrevistas, 10775.17, 'real59: despesas previstas 10.775,17');
+  perto(dash59.saldoPrevisto, -1982.81,
+    'real59: saldo ja entrou - despesas = -1.982,81');
+  perto(dash59.saldoComReceitasPrevistas, -261.81,
+    'real59: saldo com receitas previstas rotulado separado');
+  const eco59 = t.analiseEconomia('2026-12');
+  perto(eco59.projecao.receitas, 8792.36, 'real59: economia receitas que ja entraram');
+  perto(eco59.projecao.saldo, -1982.81, 'real59: economia saldo -1.982,81');
+  const imp59 = t.faturasImportadasDoMes('2026-12');
+  const impMp = imp59.find(x => /tami/i.test(x.nome));
+  perto(impMp.total, 1089.50, 'real59: importada MP total registrado 1.089,50');
+  perto(impMp.pago, 719.56, 'real59: importada MP pago reconciliado 719,56');
+  t.renderFaturaFormacao('2026-12');
+  ok(el('faturaFormacao').innerHTML.includes('total do mês reconciliado') &&
+     el('faturaFormacao').innerHTML.includes(t.fmt(1809.06)),
+    'real59: tela Cartoes explica reconciliacao MP Tami');
+  // Emprestimo so na descricao / valor texto tambem nao some
+  t.state.emprestimos = [{ id: 'e59', valor: '545,00', data: '2026-12',
+    desc: 'Vanny emprestou para a Tami' }];
+  perto(t.relatorioCasal('2026-12').liquidoEmprestimo, 545,
+    'real59: emprestimo so na descricao entra no relatorio');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (59)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
