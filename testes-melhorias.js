@@ -126,6 +126,8 @@ function criarAmbiente() {
       adicionarCompraCartao, editarCompraCartao, excluirCompraCartao, comprasCartaoDoMes,
       resumoFaturaEmFormacao, conciliarComprasCartaoComFatura, decidirCompraSemCorrespondente,
       abrirModalCompraCartao, renderFaturaFormacao, categoriaSugeridaCompraCartao, getValorFixaBase,
+      renderPagina, mostrarMaisComprasCartao, mostrarSeletorCategoria, mostrarMaisLancamentos,
+      get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
       set faturaPreview(v){ faturaPreview = v; }
     };`;
@@ -2460,8 +2462,8 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(cartoesHTMLExato.includes('Relatório exato de todos os cartões') &&
      cartoesHTMLExato.includes('Crédito/estorno abatendo'),
      'cartoes tela: mesmo relatorio exato');
-  ok(el('cartoesItensBody').innerHTML.includes('corrigirCategoriaEstabelecimento'),
-     'cartoes lista: categoria corrigivel por estabelecimento');
+  ok(el('cartoesItensBody').innerHTML.includes('mostrarSeletorCategoria'),
+     'cartoes lista: categoria corrigivel por estabelecimento (seletor lazy ao clicar)');
   const textoExato = t.textoEconomia('2026-12');
   ok(textoExato.includes('*RELATÓRIO EXATO — TODOS OS CARTÕES*') &&
      textoExato.includes('Assaí Atacadista') && textoExato.includes('Conferência:') &&
@@ -3117,6 +3119,70 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      el('faturaPreview').innerHTML.includes('Conta aberta'),
      'nao fecha: divergencia perguntada com conta aberta');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (55)');
+
+
+  console.log('\n[56] Performance: lista paginada, seletor lazy, cache e troca de página');
+  const estado56 = estadoBase();
+  estado56.fixas.push({ id: 'digio56', nome: 'Fatura Digio', tipo: 'Cartão', valor: 0, dia: 11, limite: 3000, startMonth: '2026-11' });
+  const lojas56 = ['ASSAI ATACADISTA PETROLINA','IFD*RESTAURANTE SABOR','SHOPEE','NETFLIX.COM','POSTO SHELL','PAGUE MENOS','MERCADO LIVRE','MP'];
+  const itens56 = [];
+  for(let i = 0; i < 90; i++) itens56.push({ data: '2026-12-' + String(1 + i % 27).padStart(2, '0'),
+    desc: lojas56[i % lojas56.length] + ' ' + i, valor: 20 + i, categoria: 'Outros' });
+  estado56.meses['2026-12'].faturas = { digio56: { total: itens56.reduce((a, i) => a + i.valor, 0), itens: itens56 } };
+  estado56.meses['2026-12'].pessoais = Array.from({ length: 80 }, (_, i) =>
+    ({ id: 'p56-' + i, data: '2026-12-10', desc: 'Gasto ' + i, valor: 10 + i, pessoa: 'Vanny', tipo: 'Outros' }));
+  t.state = estado56; el('mes').value = '2026-12';
+  t.setFiltroComprasCartao('cartaoId', '');
+  t.renderCartoes('2026-12');
+  const lista56 = el('cartoesItensBody').innerHTML;
+  eq((lista56.match(/gasto-linha/g) || []).length, 30, 'perf: lista de compras renderiza só 30 de 90');
+  eq((lista56.match(/<select/g) || []).length, 0, 'perf: nenhum select de categoria montado na lista');
+  ok(lista56.includes('Mostrar mais compras (30 de 90)'), 'perf: botão mostrar mais com contagem');
+  t.mostrarMaisComprasCartao();
+  eq((el('cartoesItensBody').innerHTML.match(/gasto-linha/g) || []).length, 60,
+     'perf: mostrar mais amplia para 60');
+  const idSel56 = (el('cartoesItensBody').innerHTML.match(/mostrarSeletorCategoria\('(selcat-\d+)'\)/) || [])[1];
+  ok(!!idSel56 && t.mostrarSeletorCategoria(idSel56) &&
+     el(idSel56).innerHTML.includes('<select') &&
+     el(idSel56).innerHTML.includes('corrigirCategoriaEstabelecimento'),
+     'perf: seletor de categoria só monta ao clicar em editar');
+  // Cache de análise: mesma referência sem mudança, invalida no save/mutação
+  const an56a = t.analiseCartoes('2026-12');
+  ok(t.analiseCartoes('2026-12') === an56a, 'perf: analiseCartoes memoizada sem mudança de dado');
+  const eco56a = t.analiseEconomia('2026-12');
+  ok(t.analiseEconomia('2026-12') === eco56a, 'perf: analiseEconomia memoizada sem mudança de dado');
+  t.state.meses['2026-12'].faturas.digio56.itens.push(
+    { data: '2026-12-20', desc: 'ASSAI ATACADISTA', valor: 100, categoria: 'Outros' });
+  const an56b = t.analiseCartoes('2026-12');
+  ok(an56b !== an56a && Math.abs(an56b.totalGastos - an56a.totalGastos - 100) < 0.01,
+     'perf: cache invalida quando o dado muda');
+  // Troca de página renderiza só o destino
+  el('economiaConteudo').innerHTML = 'SENTINELA-ECO';
+  el('cartoesItensBody').innerHTML = 'SENTINELA-CARTOES';
+  t.renderPagina('cartoes');
+  eq(el('economiaConteudo').innerHTML, 'SENTINELA-ECO', 'perf: renderPagina(cartoes) não toca Economia');
+  ok(el('cartoesItensBody').innerHTML !== 'SENTINELA-CARTOES', 'perf: renderPagina(cartoes) renderiza Cartões');
+  el('cartoesItensBody').innerHTML = 'SENTINELA-CARTOES';
+  t.renderPagina('economia');
+  eq(el('cartoesItensBody').innerHTML, 'SENTINELA-CARTOES', 'perf: renderPagina(economia) não toca Cartões');
+  ok(el('economiaConteudo').innerHTML !== 'SENTINELA-ECO', 'perf: renderPagina(economia) renderiza Economia');
+  t.irParaAba('cartoes', true);
+  ok(el('cartoesItensBody').innerHTML.includes('gasto-linha'), 'perf: irParaAba renderiza a página destino');
+  // Lançamentos paginado
+  t.renderLancamentos('2026-12');
+  const lanc56 = el('lancBody').innerHTML;
+  ok((lanc56.match(/<tr>/g) || []).length <= 51 && lanc56.includes('Mostrar mais lançamentos'),
+     'perf: lançamentos renderiza no máximo 50 + mostrar mais');
+  t.mostrarMaisLancamentos();
+  ok((el('lancBody').innerHTML.match(/<tr>/g) || []).length > 51,
+     'perf: mostrar mais lançamentos amplia a lista');
+  // Abertura sem flash de login + indicador discreto
+  ok(html.includes('id="tela-carregando"') && html.includes('Carregando suas finanças'),
+     'abertura: tela de carregando enquanto restaura a sessão');
+  ok(/#login-screen\{[^}]*display:none/.test(html),
+     'abertura: login escondido por padrão, sem flash para quem está logado');
+  ok(html.includes('id="carregando-pagina"'), 'troca de página: indicador discreto existe');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (56)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);

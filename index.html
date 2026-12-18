@@ -204,7 +204,12 @@ td .sub{display:block;font-size:11.5px;color:var(--text-muted);font-weight:400}
 .progress-box{border:1px solid var(--border);background:var(--surface-2);padding:14px 16px;border-radius:var(--radius-sm);margin-bottom:12px}
 
 /* ===== Login, modais, FAB ===== */
-#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+#login-screen{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+#tela-carregando{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:1100;color:var(--text-muted);font-size:14px;font-weight:600}
+#tela-carregando .spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--primary);animation:girarCarregando .8s linear infinite}
+#carregando-pagina{position:fixed;top:14px;right:16px;z-index:4000;display:none;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:7px 13px;font-size:12.5px;font-weight:650;color:var(--text-muted);box-shadow:var(--shadow-sm)}
+#carregando-pagina .spinner{width:15px;height:15px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--primary);animation:girarCarregando .8s linear infinite}
+@keyframes girarCarregando{to{transform:rotate(360deg)}}
 .login-card{background:var(--surface);border-radius:var(--radius);padding:30px;box-shadow:var(--shadow-md);max-width:400px;width:100%;border:1px solid var(--border)}
 #app-screen{display:none}
 #status-offline{display:none;background:var(--danger);color:#fff;text-align:center;padding:8px;font-size:12.5px;font-weight:600;position:fixed;bottom:0;left:0;width:100%;z-index:999}
@@ -364,7 +369,7 @@ body{font-size:14px}
 .sidebar .logo-area i{background:linear-gradient(135deg,var(--primary),color-mix(in srgb,var(--primary) 55%,#8ea2ff));color:#fff;border:0;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .tab{border-radius:9px}
 .tab.active{background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
-header.topbar{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+header.topbar{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .topbar-title{font-size:15.5px;letter-spacing:-.01em}
 .header-controls input[type=month]{min-height:38px;border-radius:9px}
 .btn-icon{border-radius:9px;transition:background .15s,color .15s,border-color .15s}
@@ -1027,7 +1032,7 @@ html,body{overflow-x:hidden}
   main.wrap{padding:16px 12px calc(104px + env(safe-area-inset-bottom))}
   #toast-root{bottom:calc(92px + env(safe-area-inset-bottom))}
   body.logado .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:3000;display:flex;align-items:stretch;
-    background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);
+    background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(6px);
     border-top:1px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
   .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
     min-height:54px;border:0;background:none;color:var(--text-muted);font-size:11px;font-weight:650;cursor:pointer;border-radius:12px}
@@ -1360,7 +1365,7 @@ html,body{overflow-x:hidden}
 .fatura-previa-valor label{display:block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px}
 .fatura-previa-valor input{min-height:42px;padding:7px 8px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 .fatura-previa-acoes{position:sticky;bottom:12px;z-index:30;display:flex;gap:9px;padding:12px 14px;
-  background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(10px);
+  background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(6px);
   border-top:1px solid var(--border);box-shadow:0 -10px 24px rgba(16,24,40,.10);border-radius:0 0 14px 14px}
 .fatura-previa-acoes button{flex:1;min-height:52px;font-size:14.5px}
 .fatura-previa-acoes button:disabled{opacity:.75;cursor:wait}
@@ -1825,6 +1830,8 @@ details.sem-classificacao.rel-confirmar>summary::-webkit-details-marker{display:
 <!-- ÁREA OCULTA PARA GERAR PDF -->
 <div id="print-section"></div>
 
+<div id="tela-carregando" role="status" aria-label="Carregando"><div class="spinner"></div>Carregando suas finanças…</div>
+<div id="carregando-pagina" role="status"><span class="spinner"></span>Carregando…</div>
 <div id="login-screen">
   <div class="login-card">
     <h2 style="justify-content:center;"><i class="ph-fill ph-wallet"></i> Vanny & Tami</h2>
@@ -4990,6 +4997,21 @@ const CIDADES_FATURA = ['lagoa grande','sao paulo','rio de janeiro','belo horizo
   'osasco','recife','salvador','fortaleza','curitiba','brasilia','goiania','manaus','belem','florianopolis',
   'vitoria','natal','maceio','aracaju','teresina','cuiaba','palmas','macapa','campinas','guarulhos'];
 const UFS_FATURA = ['ac','al','am','ap','ba','ce','df','es','go','ma','mg','ms','mt','pa','pb','pe','pi','pr','rj','rn','ro','rr','rs','sc','se','sp','to'];
+// Performance: regex de cidade/UF compiladas uma vez só (antes eram
+// recriadas a cada descrição classificada) e caches limitados de
+// texto/categoria por descrição — fatura repete muito estabelecimento.
+const CIDADES_FATURA_RE = CIDADES_FATURA.map(c => new RegExp('\\b' + c.replace(/ /g, '\\s+') + '\\b', 'g'));
+const CIDADES_FATURA_ROMANO_RE = CIDADES_FATURA.map(c => new RegExp('\\b' + c.replace(/ /g, '\\s+') + '\\b(\\s+(ii|iii|iv))?', 'g'));
+const UFS_FATURA_RE = UFS_FATURA.map(uf => new RegExp('\\s' + uf + '\\s*$'));
+function cacheLimitado(mapa, chave, valor, limite){
+  if(mapa.size >= (limite || 3000)) mapa.clear();
+  mapa.set(chave, valor);
+  return valor;
+}
+const CACHE_TEXTO_CLASSIFICACAO = new Map();
+const CACHE_CATEGORIA_GASTO = new Map();
+const CACHE_LIMPAR_DESCRICAO = new Map();
+const CACHE_TERMO_CLASSIFICACAO = new Map();
 const NOMES_CONHECIDOS_FATURA = [
   [/mercado\s*\*?\s*mercadolivre|mercadolivre|mercado livre/, 'Mercado Livre'],
   [/assai.*atacadista|atacadista.*assai/, 'Assaí Atacadista'],
@@ -5046,6 +5068,9 @@ function removerPrefixoAdquirente(txt){
 // Texto comparável para classificar: sem acento/caixa, sem prefixo de
 // adquirente, sem parcela/data/final/cidade/UF — só o estabelecimento.
 function textoClassificacao(desc){
+  const chaveCache = String(desc || '');
+  const emCache = CACHE_TEXTO_CLASSIFICACAO.get(chaveCache);
+  if(emCache !== undefined) return emCache;
   let s = normalizarTexto(removerPrefixoAdquirente(desc));
   s = s.replace(/\(\s*\)/g, ' ')
     .replace(/\bparcela\s*\d{1,2}\s*(?:\/|de)\s*\d{1,2}\b/g, ' ')
@@ -5055,14 +5080,12 @@ function textoClassificacao(desc){
     .replace(/\bfinal\s*\d{4}\b/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .replace(/\s+/g, ' ').trim();
-  CIDADES_FATURA.forEach(cidade => {
-    s = s.replace(new RegExp('\\b' + cidade.replace(/ /g, '\\s+') + '\\b', 'g'), ' ');
-  });
+  CIDADES_FATURA_RE.forEach(re => { re.lastIndex = 0; s = s.replace(re, ' '); });
   s = s.replace(/\b(virtual|fisico|presencial|online|br)\b/g, ' ')
     .replace(/\s+/g, ' ').trim();
   const tokens = s.split(' ').filter(Boolean);
   while(tokens.length > 1 && UFS_FATURA.includes(tokens[tokens.length - 1])) tokens.pop();
-  return tokens.join(' ');
+  return cacheLimitado(CACHE_TEXTO_CLASSIFICACAO, chaveCache, tokens.join(' '));
 }
 function tituloEstabelecimento(txt){
   const acentos = { assai:'Assaí', calcadao:'Calçadão', farmacia:'Farmácia', sao:'São', joao:'João',
@@ -5085,6 +5108,13 @@ function tituloEstabelecimento(txt){
   }).filter(Boolean).join(' ');
 }
 function limparDescricaoFatura(desc, item){
+  const chaveCache = String(desc || '') + '|' + ((item && item.parcelaAtual) || '') + '/' + ((item && item.parcelaTotal) || '');
+  const emCache = CACHE_LIMPAR_DESCRICAO.get(chaveCache);
+  if(emCache) return emCache;
+  const resultado = limparDescricaoFaturaSemCache(desc, item);
+  return cacheLimitado(CACHE_LIMPAR_DESCRICAO, chaveCache, resultado);
+}
+function limparDescricaoFaturaSemCache(desc, item){
   const original = String(desc || '').trim().replace(/\s+/g, ' ');
   let s = ' ' + removerPrefixoAdquirente(original) + ' ';
   let parcelaAtual = item && item.parcelaAtual ? Number(item.parcelaAtual) : null;
@@ -5109,13 +5139,13 @@ function limparDescricaoFatura(desc, item){
   s = s.replace(/\b\d{2}\/\d{2}(?:\/\d{2,4})?\b/g, ' ');
   s = s.replace(/\(\s*\)/g, ' ').replace(/\s@\s*\d+\b/g, ' ');
   let norm = normalizarTexto(s);
-  CIDADES_FATURA.forEach(cidade => {
-    const re = new RegExp('\\b' + cidade.replace(/ /g, '\\s+') + '\\b(\\s+(ii|iii|iv))?', 'g');
+  CIDADES_FATURA_ROMANO_RE.forEach(re => {
+    re.lastIndex = 0;
     norm = norm.replace(re, (m0, roman) => roman ? ' ' + roman + ' ' : ' ');
   });
   s = norm;
   s = s.replace(/\bbr\b/g, ' ');
-  UFS_FATURA.forEach(uf => { s = s.replace(new RegExp('\\s' + uf + '\\s*$'), ' '); });
+  UFS_FATURA_RE.forEach(re => { s = s.replace(re, ' '); });
   let partes = s.split(/\s+-\s+/).map(x => x.trim()).filter(Boolean)
     .filter(x => !/^\d{4,}$/.test(x) && !/^(br|virtual|fisico|online)$/.test(x));
   s = partes.join(' ');
@@ -5145,7 +5175,11 @@ const ASSINATURAS_CONHECIDAS = ['netflix','spotify','disney plus','disney+','hbo
   'audible','crunchyroll','star plus','star+','uol','folha de s paulo','xbox game pass','playstation plus',
   'nintendo switch online','duolingo plus','notion','dropbox','github','linkedin premium'];
 function contemTermoClassificacao(norm, termo){
-  const t = normalizarTexto(termo).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  let t = CACHE_TERMO_CLASSIFICACAO.get(termo);
+  if(t === undefined){
+    t = normalizarTexto(termo).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+    CACHE_TERMO_CLASSIFICACAO.set(termo, t);
+  }
   // "pasta" só exata/colada conhecida: pastagem não é restaurante.
   if(t === 'pasta') return /(^| )(pasta|apasta|pastapnz|dlapastapnz)( |$)/.test(norm);
   if(!t || !norm) return false;
@@ -5220,6 +5254,13 @@ const REGRAS_CATEGORIA = [
   ['Compras e lojas', ['shopping','departamento','variedades','presentes','brinquedo','papelaria loja']]
 ];
 function categorizarGasto(desc){
+  const chaveCache = String(desc || '');
+  const emCache = CACHE_CATEGORIA_GASTO.get(chaveCache);
+  if(emCache !== undefined) return emCache;
+  const categoria = categorizarGastoSemCache(desc);
+  return cacheLimitado(CACHE_CATEGORIA_GASTO, chaveCache, categoria);
+}
+function categorizarGastoSemCache(desc){
   const norm = textoClassificacao(desc);
   if(!norm) return 'Outros';
   // Processador sozinho não diz o que foi comprado: fica para ela corrigir.
@@ -5290,6 +5331,7 @@ function normalizarCategoriaExibicao(categoria){
 // mesmo se o valor tiver sido gravado positivo em importação antiga.
 function naturezaItemFatura(item){
   const i = item || {};
+  if(i.natureza && i._enriquecido) return i.natureza;
   const cat = normalizarCategoriaExibicao(i.categoria || '');
   const norm = textoClassificacao(i.desc || '');
   if(i.ajusteDivergencia === 'juros-encargos') return 'gasto';
@@ -5298,14 +5340,16 @@ function naturezaItemFatura(item){
   if(cat === 'Crédito e estorno') return 'credito';
   if(cat === 'Ajuste da fatura') return 'ajuste';
   if(cat === 'Parcelamento de dívida') return 'parcelamento';
-  if(categorizarGasto(i.desc || '') === 'Crédito e estorno') return 'credito';
-  if(categorizarGasto(i.desc || '') === 'Parcelamento de dívida' &&
+  const categoriaDicionario = categorizarGasto(i.desc || '');
+  if(categoriaDicionario === 'Crédito e estorno') return 'credito';
+  if(categoriaDicionario === 'Parcelamento de dívida' &&
      !(i.categoriaManual && cat && cat !== 'Outros' && cat !== 'Outro')) return 'parcelamento';
   if(/\bajuste\b/.test(norm) && /\bfatura|divergencia|importacao\b/.test(norm)) return 'ajuste';
   if(Number(i.valor) < 0) return 'credito';
   return 'gasto';
 }
 function valorAnaliseItem(item){
+  if(item && item._enriquecido && item.valorAnalise !== undefined) return item.valorAnalise;
   const valor = Number(item && item.valor) || 0;
   const natureza = naturezaItemFatura(item);
   if(natureza === 'credito') return -Math.abs(valor);
@@ -5347,7 +5391,7 @@ function nomeOriginalDaRegra(regra, chave){
 }
 function categoriaAprendida(desc, item){
   const regras = regrasCategoriaAprendidas();
-  const chave = chaveEstabelecimento(desc, item);
+  const chave = (item && item.chaveEstabelecimento !== undefined) ? item.chaveEstabelecimento : chaveEstabelecimento(desc, item);
   if(chave && regras[chave]) return categoriaDaRegra(regras[chave]);
   const norm = textoClassificacao(desc);
   const candidatas = Object.keys(regras)
@@ -5489,23 +5533,23 @@ function categoriaProvavelGasto(desc){
 function classificacaoItem(item){
   const i = item || {};
   const natureza = naturezaItemFatura(i);
-  if(natureza === 'credito') return { categoria: 'Crédito e estorno', confianca: 'exata', motivo: 'crédito/estorno' };
-  if(natureza === 'ajuste') return { categoria: 'Ajuste da fatura', confianca: 'exata', motivo: 'ajuste de divergência' };
+  if(natureza === 'credito') return { categoria: 'Crédito e estorno', confianca: 'exata', motivo: 'crédito/estorno', natureza };
+  if(natureza === 'ajuste') return { categoria: 'Ajuste da fatura', confianca: 'exata', motivo: 'ajuste de divergência', natureza };
   const aprendida = categoriaAprendida(i.desc, i);
-  if(aprendida) return { categoria: aprendida, confianca: 'exata', motivo: 'confirmado por você' };
+  if(aprendida) return { categoria: aprendida, confianca: 'exata', motivo: 'confirmado por você', natureza };
   const gravada = normalizarCategoriaExibicao(String(i.categoria || '').trim());
   if(i.categoriaManual && gravada && gravada !== 'Outros' && gravada !== 'Outro')
-    return { categoria: gravada, confianca: 'exata', motivo: 'confirmado por você' };
+    return { categoria: gravada, confianca: 'exata', motivo: 'confirmado por você', natureza };
   if(natureza === 'parcelamento')
-    return { categoria: 'Parcelamento de dívida', confianca: 'exata', motivo: 'reorganização/parcelamento de dívida' };
+    return { categoria: 'Parcelamento de dívida', confianca: 'exata', motivo: 'reorganização/parcelamento de dívida', natureza };
   const doDicionario = categorizarGasto(i.desc || '');
   if(doDicionario !== 'Outros')
-    return { categoria: doDicionario, confianca: 'exata', motivo: 'reconhecido pelo nome na fatura' };
+    return { categoria: doDicionario, confianca: 'exata', motivo: 'reconhecido pelo nome na fatura', natureza };
   if(gravada && !['Outros','Outro','Individual','Dívida',''].includes(gravada))
-    return { categoria: gravada, confianca: 'provavel', motivo: 'categoria antiga sem confirmação' };
+    return { categoria: gravada, confianca: 'provavel', motivo: 'categoria antiga sem confirmação', natureza };
   const provavel = categoriaProvavelGasto(i.desc || '');
-  if(provavel) return { categoria: provavel.categoria, confianca: 'provavel', motivo: provavel.motivo };
-  return { categoria: 'Outros', confianca: 'sem-pista', motivo: 'nenhuma pista no nome' };
+  if(provavel) return { categoria: provavel.categoria, confianca: 'provavel', motivo: provavel.motivo, natureza };
+  return { categoria: 'Outros', confianca: 'sem-pista', motivo: 'nenhuma pista no nome', natureza };
 }
 function confiancaCategoriaItem(item){ return classificacaoItem(item).confianca; }
 // Categoria que vale na análise, retroativa para todos os cartões:
@@ -5965,6 +6009,32 @@ function relatorioCartoesExato(itens){
     }
   };
 }
+// Seletor de categoria preguiçoso: a lista renderiza só um botão
+// por compra; o <select> com 19 opções só nasce ao clicar em
+// editar (antes eram ~100 selects = ~1.900 <option> na página).
+const REGISTRO_SELETOR_CATEGORIA = new Map();
+let contadorSeletorCategoria = 0;
+function botaoEditarCategoriaHTML(item, rotulo){
+  if(!item || naturezaItemFatura(item) !== 'gasto') return '';
+  if(REGISTRO_SELETOR_CATEGORIA.size > 5000) REGISTRO_SELETOR_CATEGORIA.clear();
+  const id = 'selcat-' + (++contadorSeletorCategoria);
+  REGISTRO_SELETOR_CATEGORIA.set(id, { item, rotulo });
+  const provavel = (item.confiancaCategoria || confiancaCategoriaItem(item)) === 'provavel';
+  const texto = provavel ? 'Provável — confirma? Confirmar/editar categoria'
+    : item.categoria === 'Outros' ? 'Sem classificação — corrigir categoria'
+    : 'Editar categoria: ' + (item.categoria || '');
+  return `<div class="categoria-corrigir" id="${id}"><button type="button" class="ghost sm"
+    onclick="mostrarSeletorCategoria('${id}')"><i class="ph ph-pencil-simple"></i> ${escHtml(texto)}</button></div>`;
+}
+function mostrarSeletorCategoria(id){
+  const registro = REGISTRO_SELETOR_CATEGORIA.get(id);
+  const el = $(id);
+  if(!registro || !el) return false;
+  el.innerHTML = seletorCategoriaGastoHTML(registro.item, registro.rotulo);
+  const select = el.querySelector ? el.querySelector('select') : null;
+  if(select && select.focus) select.focus();
+  return true;
+}
 function linhaGastoCartaoHTML(item, opcoes){
   const o = opcoes || {};
   const meta = metaCategoriaGasto(item.categoria);
@@ -5978,7 +6048,7 @@ function linhaGastoCartaoHTML(item, opcoes){
       <div class="gasto-nome">${escHtml(ex.nome)}</div>
       <div class="gasto-meta">${selosGastoHTML(item, { cartao: !!o.mostrarCartao })}${naturezaItemFatura(item) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}</div>
       ${o.barra ? `<div class="gasto-barra" aria-hidden="true"><div style="width:${forca}%"></div></div>` : ''}
-      ${o.corrigirCategoria ? seletorCategoriaGastoHTML(item, item.categoria === 'Outros' ? 'Sem classificação — corrija e eu aprendo:' : (item.confiancaCategoria === 'provavel' ? 'Provável — confirma?' : 'Editar categoria:')) : ''}
+      ${o.corrigirCategoria ? botaoEditarCategoriaHTML(item, item.categoria === 'Outros' ? 'Sem classificação — corrija e eu aprendo:' : (item.confiancaCategoria === 'provavel' ? 'Provável — confirma?' : 'Editar categoria:')) : ''}
       ${originalGastoHTML(item)}
     </div>
     <div class="gasto-valor"><b class="${valor < 0 ? 'pos' : ''}">${fmt(valor)}</b>
@@ -6012,7 +6082,26 @@ function categoriasGastoHTML(ordenadas, total){
     </div>
   </div>`;
 }
+// Enriquece o item uma vez só: natureza, valor, categoria,
+// confiança, motivo e chave saem da mesma classificação (antes
+// classificacaoItem rodava 3x por compra).
+function enriquecerItemAnalise(i){
+  i.exibicao = limparDescricaoFatura(i.desc, i);
+  i.nomeLimpo = i.exibicao.nome;
+  i.chaveEstabelecimento = chaveEstabelecimento(i.desc, i);
+  const cls = classificacaoItem(i);
+  i.natureza = cls.natureza || naturezaItemFatura(i);
+  i.categoria = cls.categoria;
+  i.confiancaCategoria = cls.confianca;
+  i.motivoClassificacao = cls.motivo;
+  i.valorAnalise = i.natureza === 'credito' ? -Math.abs(Number(i.valor) || 0) : (Number(i.valor) || 0);
+  i._enriquecido = true;
+  return i;
+}
 function analiseCartoes(mes){
+  return memoAnalise('cartoes', mes, () => analiseCartoesSemCache(mes));
+}
+function analiseCartoesSemCache(mes){
   const m = getMes(mes);
   const nomeCartao = id => { const f = state.fixas.find(x => String(x.id) === String(id)); return f ? nomeCartaoExibicao(f.nome) : 'Cartão removido'; };
   const itens = [];
@@ -6050,26 +6139,8 @@ function analiseCartoes(mes){
   });
   // Reclassificação retroativa na exibição/análise de todos os
   // cartões: o dado bruto guardado não é reescrito.
-  itens.forEach(i => {
-    i.exibicao = limparDescricaoFatura(i.desc, i);
-    i.nomeLimpo = i.exibicao.nome;
-    i.natureza = naturezaItemFatura(i);
-    i.valorAnalise = valorAnaliseItem(i);
-    i.categoria = categoriaEfetivaItem(i);
-    i.confiancaCategoria = confiancaCategoriaItem(i);
-    i.motivoClassificacao = classificacaoItem(i).motivo;
-    i.chaveEstabelecimento = chaveEstabelecimento(i.desc, i);
-  });
-  manuaisIgnorados.forEach(i => {
-    i.exibicao = limparDescricaoFatura(i.desc, i);
-    i.nomeLimpo = i.exibicao.nome;
-    i.natureza = naturezaItemFatura(i);
-    i.valorAnalise = valorAnaliseItem(i);
-    i.categoria = categoriaEfetivaItem(i);
-    i.confiancaCategoria = confiancaCategoriaItem(i);
-    i.motivoClassificacao = classificacaoItem(i).motivo;
-    i.chaveEstabelecimento = chaveEstabelecimento(i.desc, i);
-  });
+  itens.forEach(enriquecerItemAnalise);
+  manuaisIgnorados.forEach(enriquecerItemAnalise);
   itens.sort((a,b) => (b.data||'').localeCompare(a.data||'') || b.valorAnalise - a.valorAnalise);
   const relatorio = relatorioCartoesExato(itens);
   const despesas = itens.filter(i => i.natureza === 'gasto' && i.valorAnalise > 0);
@@ -6156,9 +6227,12 @@ function valorComputavel(item){
 function somaComputavel(arr){ return (arr||[]).reduce((s,e)=>s+valorComputavel(e),0); }
 
 // Atualiza e preenche os selects de cartão
+let assinaturaSelectsCartao = '';
 function updateCartaoSelects() {
   const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
   const opts = '<option value="">Nenhum (Débito/Pix)</option>' + cartoes.map(c => `<option value="${c.id}">${escHtml(rotuloCartaoSelect(c))}</option>`).join('');
+  if(opts === assinaturaSelectsCartao) return;
+  assinaturaSelectsCartao = opts;
   
   ['lcCartao', 'fab-cartao'].forEach(id => {
     const el = $(id);
@@ -6266,6 +6340,42 @@ function normalizarDados() {
 }
 
 let ultimoEstadoPersistido = '';
+// Performance: versão dos dados para memoizar análises pesadas
+// (Cartões/Economia). Sobe a cada save e a cada troca de estado
+// vinda da nuvem; a assinatura abaixo também cobre mutação direta.
+let versaoDados = 0;
+const CACHE_ANALISES = new Map();
+const IDS_ESTADO = new WeakMap();
+let contadorEstado = 0;
+function invalidarCachesAnalise(){ versaoDados++; CACHE_ANALISES.clear(); }
+function assinaturaDados(mes){
+  let idEstado = IDS_ESTADO.get(state);
+  if(!idEstado){ idEstado = ++contadorEstado; IDS_ESTADO.set(state, idEstado); }
+  const m = (state.meses && state.meses[mes]) || {};
+  let itens = 0, soma = 0;
+  Object.values(m.faturas || {}).forEach(f => (f.itens || []).forEach(i => { itens++; soma += Number(i.valor) || 0; }));
+  const manuais = [...(m.pessoais || []), ...(m.outros || []), ...(m.ifood || [])];
+  const compras = state.comprasCartao || [];
+  const regras = (state.cfg && state.cfg.regrasCategoriaEstabelecimento) || {};
+  return [idEstado, versaoDados, mes, itens, Math.round(soma * 100),
+    manuais.length, Math.round(manuais.reduce((a, i) => a + (Number(i.valor) || 0), 0) * 100),
+    compras.length, Math.round(compras.reduce((a, i) => a + (Number(i.valor) || 0), 0) * 100),
+    compras.map(c => (c.desc || '') + ':' + (c.categoria || '') + ':' +
+      Object.entries(c.ocorrencias || {}).map(([mm, o]) => mm + '=' + (o && o.status)).join(',')).join(';'),
+    (state.fixas || []).length,
+    Math.round((state.fixas || []).reduce((a, f) => a + (Number(f.valor) || 0) + (Number(f.limite) || 0), 0) * 100),
+    (state.terceiros || []).length, (state.metas || []).length, (state.emprestimos || []).length,
+    JSON.stringify(regras)].join('|');
+}
+function memoAnalise(nome, mes, calcular){
+  const chave = nome + '|' + assinaturaDados(mes);
+  const emCache = CACHE_ANALISES.get(chave);
+  if(emCache !== undefined) return emCache;
+  const resultado = calcular();
+  if(CACHE_ANALISES.size >= 12) CACHE_ANALISES.clear();
+  CACHE_ANALISES.set(chave, resultado);
+  return resultado;
+}
 let timerSalvarFirebase = null;
 function persistirEstadoLocal(){
   ultimoEstadoPersistido = JSON.stringify(state);
@@ -6291,6 +6401,7 @@ function agendarSalvarFirebase(){
 // renderizando as 11 páginas de uma vez.
 function save(opcoes) {
   const o = opcoes || {};
+  invalidarCachesAnalise();
   persistirEstadoLocal();
   if(o.renderizar !== false) render();
   if(currentUser){
@@ -6307,6 +6418,7 @@ function loadStateFromFirebase() {
       // Eco do próprio salvamento: nada mudou, não renderiza tudo de novo.
       if(ultimoEstadoPersistido && JSON.stringify(data) === ultimoEstadoPersistido) return;
       state = data;
+      invalidarCachesAnalise();
       if(!state.dividas) state.dividas = [];
       if(!state.metas) state.metas = [];
       if(!state.emprestimos) state.emprestimos = [];
@@ -6337,16 +6449,20 @@ $('btn-signup').addEventListener('click', () => {
 $('btn-logout').addEventListener('click', () => auth.signOut());
 
 auth.onAuthStateChanged(user => {
+  if($('tela-carregando')) $('tela-carregando').style.display = 'none';
   if (user) {
     currentUser = user;
     $('login-screen').style.display = 'none';
     $('app-screen').style.display = 'block';
     if(document.body && document.body.classList) document.body.classList.add('logado');
-    aplicarRotaHash();
+    // Dados locais primeiro: a tela abre na hora com o que já está
+    // no aparelho; a nuvem atualiza depois, sem flash de login.
+    if(!aplicarRotaHash()) renderPagina(abaAtivaAtual);
     loadStateFromFirebase();
   } else {
     currentUser = null;
     state = JSON.parse(localStorage.getItem('financas_local')) || JSON.parse(JSON.stringify(defaultState));
+    invalidarCachesAnalise();
     normalizarDados();
     $('login-screen').style.display = 'flex';
     $('app-screen').style.display = 'none';
@@ -8563,6 +8679,9 @@ async function compartilharChecklistImagem(){
 // ou lançar com cartão — categoria nunca é inventada.
 // ============================================================
 function categoriasDetalhadas(mes){
+  return memoAnalise('catsdet', mes, () => categoriasDetalhadasSemCache(mes));
+}
+function categoriasDetalhadasSemCache(mes){
   const m = getMes(mes);
   const cartoes = analiseCartoes(mes);
   const porCategoria = { ...cartoes.porCategoria };
@@ -8576,15 +8695,7 @@ function categoriasDetalhadas(mes){
   manuaisSemCartao.forEach(i => {
     const valorBruto = valorComputavel(i);
     if(!valorBruto) return;
-    const item = { ...i, valor: valorBruto, origem: 'manual', cartao: 'Sem cartão' };
-    item.exibicao = limparDescricaoFatura(item.desc, item);
-    item.nomeLimpo = item.exibicao.nome;
-    item.natureza = naturezaItemFatura(item);
-    item.valorAnalise = valorAnaliseItem(item);
-    item.categoria = categoriaEfetivaItem(item);
-    item.confiancaCategoria = confiancaCategoriaItem(item);
-    item.motivoClassificacao = classificacaoItem(item).motivo;
-    item.chaveEstabelecimento = chaveEstabelecimento(item.desc, item);
+    const item = enriquecerItemAnalise({ ...i, valor: valorBruto, origem: 'manual', cartao: 'Sem cartão' });
     itensManuais.push(item);
     if(item.natureza === 'credito'){ totalCreditosManual += Math.abs(item.valorAnalise); return; }
     if(item.natureza === 'parcelamento'){ totalParcelamentosManual += item.valorAnalise; return; }
@@ -8655,6 +8766,9 @@ function categoriasDetalhadas(mes){
     totalSemDetalhe: faturasSemDetalhe.reduce((s, f) => s + f.valor, 0) };
 }
 function analiseEconomia(mes){
+  return memoAnalise('economia', mes, () => analiseEconomiaSemCache(mes));
+}
+function analiseEconomiaSemCache(mes){
   const m = getMes(mes);
   const dash = dashboardResumo(mes);
   const cats = categoriasDetalhadas(mes);
@@ -10455,13 +10569,31 @@ function gerarRelatorio() {
 const ABAS_SISTEMA = ['dash','lancamentos','fixas','relatorio','checklist','cartoes','economia','terceiros','receitas','metas','config'];
 function irParaAba(aba, semHash){
   if(!ABAS_SISTEMA.includes(aba)) aba = 'dash';
+  abaAtivaAtual = aba;
   document.querySelectorAll('.tab').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.dataset.tab === aba); });
   document.querySelectorAll('.panel').forEach(x => { if(x.classList && x.classList.toggle) x.classList.toggle('active', x.id === 'panel-' + aba); });
   if(!semHash && typeof history !== 'undefined' && history.replaceState){
     try { history.replaceState(null, '', '#' + aba); } catch(e) {}
   }
-  render();
-  if(aba === 'config') renderConfig(true);
+  const renderDestino = () => {
+    renderPagina(aba);
+    if(aba === 'config') renderConfig(true);
+  };
+  // Indicador discreto só se a troca passar de ~200ms: o timer
+  // arma, a renderização roda no próximo frame e desarma.
+  if(typeof requestAnimationFrame === 'function' && typeof setTimeout === 'function'){
+    const indicador = $('carregando-pagina');
+    const timer = setTimeout(() => { if(indicador) indicador.style.display = 'flex'; }, 200);
+    requestAnimationFrame(() => {
+      try { renderDestino(); }
+      finally {
+        clearTimeout(timer);
+        if(indicador) indicador.style.display = 'none';
+      }
+    });
+  } else {
+    renderDestino();
+  }
 }
 // Link direto (ex.: #checklist fixado no grupo): abre na página certa
 // depois do login; o checklist sempre abre no mês atual.
@@ -10601,15 +10733,24 @@ function renderRelatorio(mes){
      <td>${d.data ? d.data.split('-').reverse().join('/') : '-'}</td><td>${fmt(d.valor)}</td></tr>`
   ).join('') || `<tr><td colspan="4" class="empty">Nenhum pagamento ${relatorioFiltroPagador === 'Todas' ? 'registrado neste mês' : 'da ' + relatorioFiltroPagador + ' neste mês'}.</td></tr>`;
 }
-let filtroComprasCartao = { busca: '', categoria: '', ordem: 'valor', cartaoId: '' };
+const LIMITE_LISTA_CARTOES = 30;
+let filtroComprasCartao = { busca: '', categoria: '', ordem: 'valor', cartaoId: '', limite: LIMITE_LISTA_CARTOES };
+let ultimoMesListaCartao = '';
 function setFiltroComprasCartao(campo, valor){
   filtroComprasCartao[campo] = valor;
+  if(campo !== 'limite') filtroComprasCartao.limite = LIMITE_LISTA_CARTOES;
+  const mesEl = $('mes');
+  renderCartoes(mesEl ? mesEl.value : undefined);
+}
+function mostrarMaisComprasCartao(){
+  filtroComprasCartao.limite = (filtroComprasCartao.limite || LIMITE_LISTA_CARTOES) + LIMITE_LISTA_CARTOES;
   const mesEl = $('mes');
   renderCartoes(mesEl ? mesEl.value : undefined);
 }
 function renderCartoes(mes){
   if(!$('cartoesResumo')) return;
   mes = mes || ($('mes') ? $('mes').value : '');
+  if(mes !== ultimoMesListaCartao){ ultimoMesListaCartao = mes; filtroComprasCartao.limite = LIMITE_LISTA_CARTOES; }
   const an = analiseCartoes(mes);
   const mCartoes = getMes(mes);
   const cartoesCadastrados = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
@@ -10768,23 +10909,38 @@ function renderCartoes(mes){
   const linhaLista = i => linhaGastoCartaoHTML(i, {
     maiorValor: maiorLista, mostrarCartao: !selecionado && cartoesDetalhados.length > 1,
     corrigirCategoria: true });
+  // Lista paginada: renderiza só as primeiras N compras (a página
+  // tinha ~100 linhas com select cada uma). "Mostrar mais" amplia.
+  const limiteLista = filtroComprasCartao.limite || LIMITE_LISTA_CARTOES;
+  const rodapeLista = lista.length > limiteLista
+    ? `<div style="text-align:center;margin-top:14px"><button type="button" class="ghost"
+        onclick="mostrarMaisComprasCartao()">Mostrar mais compras (${Math.min(limiteLista, lista.length)} de ${lista.length})</button></div>`
+    : (lista.length > LIMITE_LISTA_CARTOES
+        ? `<p class="card-sub" style="text-align:center;margin-top:12px">Mostrando todas as ${lista.length} compras.</p>` : '');
   if(!lista.length){
     $('cartoesItensBody').innerHTML = '<p class="empty">Nenhuma compra bate com a busca/filtro. Limpe a busca ou escolha outra categoria.</p>';
   } else if(filtroComprasCartao.ordem === 'categoria'){
     const grupos = {};
     lista.forEach(i => { (grupos[i.categoria] = grupos[i.categoria] || []).push(i); });
+    let restantes = limiteLista;
     $('cartoesItensBody').innerHTML = Object.entries(grupos)
       .map(([cat, itensGrupo]) => ({ cat, itensGrupo, total: itensGrupo.reduce((soma, i) => soma + i.valorAnalise, 0) }))
       .sort((a,b) => b.total - a.total)
-      .map(g => `<div class="compras-grupo">
+      .map(g => {
+        const ordenados = g.itensGrupo.slice().sort((a,b) => b.valorAnalise - a.valorAnalise);
+        const visiveis = ordenados.slice(0, Math.max(0, restantes));
+        restantes -= visiveis.length;
+        if(!visiveis.length) return '';
+        return `<div class="compras-grupo">
           <p class="compras-grupo-titulo">${escHtml(g.cat)} <b>${fmt(g.total)}</b></p>
-          <div class="gasto-ranking">${g.itensGrupo.slice().sort((a,b) => b.valorAnalise - a.valorAnalise).map(linhaLista).join('')}</div>
-        </div>`).join('');
+          <div class="gasto-ranking">${visiveis.map(linhaLista).join('')}</div>
+        </div>`;
+      }).join('') + rodapeLista;
   } else {
     lista = lista.slice().sort(filtroComprasCartao.ordem === 'data'
       ? (a,b) => (b.data || '').localeCompare(a.data || '') || b.valorAnalise - a.valorAnalise
       : (a,b) => b.valorAnalise - a.valorAnalise);
-    $('cartoesItensBody').innerHTML = `<div class="gasto-ranking">${lista.map(linhaLista).join('')}</div>`;
+    $('cartoesItensBody').innerHTML = `<div class="gasto-ranking">${lista.slice(0, limiteLista).map(linhaLista).join('')}</div>` + rodapeLista;
   }
   $('cartoesManuaisAviso').textContent = an.manuaisIgnorados.length
     ? `${an.manuaisIgnorados.length} lançamento(s) manual(is) de cartão com fatura já importada não entraram na soma acima, para não contar o mesmo gasto duas vezes.`
@@ -11279,6 +11435,13 @@ function badgeStatusLanc(status){
     vencido:'<span class="badge vencido">Vencido</span>', parcial:'<span class="badge parcial">Parcial</span>' }[status]
     || `<span class="badge cat">${escHtml(status)}</span>`;
 }
+const LIMITE_LISTA_LANCAMENTOS = 50;
+let limiteLancamentos = LIMITE_LISTA_LANCAMENTOS;
+let assinaturaFiltroLancamentos = '';
+function mostrarMaisLancamentos(){
+  limiteLancamentos += LIMITE_LISTA_LANCAMENTOS;
+  renderLancamentos($('mes') ? $('mes').value : undefined);
+}
 function renderLancamentos(mesParam){
   if(!$('lancBody')) return;
   const mes = mesParam || $('mes').value;
@@ -11291,6 +11454,12 @@ function renderLancamentos(mesParam){
       sessionStorage.setItem('financas_filtros_lancamentos', JSON.stringify(filtros));
   } catch(e) {}
   const lista = filtrarLancamentos(itens, filtros);
+  const assinaturaFiltro = mes + '|' + JSON.stringify(filtros);
+  if(assinaturaFiltro !== assinaturaFiltroLancamentos){
+    assinaturaFiltroLancamentos = assinaturaFiltro;
+    limiteLancamentos = LIMITE_LISTA_LANCAMENTOS;
+  }
+  const listaVisivel = lista.slice(0, limiteLancamentos);
   if($('lancFiltroTotal')){
     const totalFiltro = lista.reduce((somaF, i) => somaF + (i.tipo === 'receita' ? i.valor : -i.valor), 0);
     const entradas = lista.filter(i => i.tipo === 'receita').reduce((somaF, i) => somaF + i.valor, 0);
@@ -11307,7 +11476,7 @@ function renderLancamentos(mesParam){
     <div class="pago-card casa"><span class="lbl">Gastos da casa</span><span class="val">${fmt(soma('casa'))}</span></div>
     <div class="pago-card"><span class="lbl">Contas e cartões (previsto)</span><span class="val">${fmt(soma('conta') + soma('cartao'))}</span></div>
     <div class="pago-card"><span class="lbl">Dívidas em aberto</span><span class="val ${dividasAbertas > 0 ? 'neg' : ''}">${fmt(dividasAbertas)}</span></div>`;
-  $('lancBody').innerHTML = lista.map(i => {
+  $('lancBody').innerHTML = listaVisivel.map(i => {
     const acaoPrincipal = i.origem === 'fixa'
       ? (i.restante > 0.005 ? `<button class="ok sm" onclick="abrirModalPgto('${i.id}','total')"><i class="ph ph-check"></i> ${i.pago > 0 ? 'Pagar restante' : 'Pagar total'}</button>
           <button class="ghost sm" onclick="abrirModalPgto('${i.id}','parcial')"><i class="ph ph-hand-coins"></i> Pagar parcial</button>` : '')
@@ -11330,7 +11499,9 @@ function renderLancamentos(mesParam){
         <button class="icon-btn" title="Editar" aria-label="Editar ${escHtml(i.desc)}" onclick="editLancamento('${i.origem}','${i.id}')"><i class="ph ph-pencil-simple"></i></button>
         <button class="icon-btn perigo" title="Excluir" aria-label="Excluir ${escHtml(i.desc)}" onclick="excluirLancamento('${i.origem}','${i.id}')"><i class="ph ph-trash"></i></button>
       </div></td></tr>`;
-  }).join('') || '<tr><td colspan="9" class="empty">Nenhum lançamento com esses filtros neste mês.</td></tr>';
+  }).join('') + (lista.length > listaVisivel.length
+    ? `<tr><td colspan="9" style="text-align:center"><button type="button" class="ghost" onclick="mostrarMaisLancamentos()">Mostrar mais lançamentos (${listaVisivel.length} de ${lista.length})</button></td></tr>`
+    : '') || '<tr><td colspan="9" class="empty">Nenhum lançamento com esses filtros neste mês.</td></tr>';
   const sim = $('simDivida');
   if(sim){
     const val = sim.value;
@@ -11634,7 +11805,11 @@ function renderFixas(mes){
   }
 }
 
+let assinaturaSelectsCategorias = '';
 function atualizarSelectsCategorias(){
+  const assinatura = categoriasGasto().join('|') + '#' + categoriasReceita().join('|');
+  if(assinatura === assinaturaSelectsCategorias) return;
+  assinaturaSelectsCategorias = assinatura;
   const preencher = (id, opcoes, comTodas) => {
     const el = $(id);
     if(!el) return;
@@ -11648,8 +11823,16 @@ function atualizarSelectsCategorias(){
   preencher('flCat', [...categoriasGasto(), 'Alimentação (antigo)', 'Dívida',
     ...categoriasReceita(), 'Mensal', 'Única', 'Anual', 'Parcelada'], true);
 }
-function render(){
+let abaAtivaAtual = 'dash';
+// render() sem argumento continua completo (save, troca de mês,
+// testes). renderPagina(aba) renderiza SÓ a página destino — é o
+// caminho da troca de aba, para não re-renderizar o app inteiro.
+function renderPagina(aba){
+  render(ABAS_SISTEMA.includes(aba) ? aba : 'dash');
+}
+function render(abaDestino){
   if(!state) return;
+  const quer = a => !abaDestino || abaDestino === a;
   const mes = $('mes').value;
   verificarRecorrencia(mes);
   const m = getMes(mes);
@@ -11674,6 +11857,7 @@ function render(){
   const gastoTamiTotal = somaComputavel(m.pessoais.filter(p => p.pessoa === 'Tami'));
   const saldoGeral = recTotal - (gastoCasaTotal + gastoVannyTotal + gastoTamiTotal);
 
+  if(quer('dash')){
   // Alerta de despesas acima das receitas aparece uma vez só: na faixa do hero.
   if($('acertoContasBox')) $('acertoContasBox').innerHTML = `<div class="acerto-box"><i class="ph-fill ph-handshake"></i><div>
     Sem transferência entre vocês: falta <strong>${fmt(relCasal.falta)}</strong> nas contas que restam${Math.abs(relCasal.liquidoEmprestimo) > 0.01 ? `, já contando o empréstimo de ${fmt(Math.abs(relCasal.liquidoEmprestimo))}` : ''}.
@@ -11710,7 +11894,9 @@ function render(){
         }).join(', ') + ')'
       : 'var(--border)';
   }
+  }
 
+  if(quer('fixas')){
   // Contas e Cartões: resumo + lista moderna
   const vencidas = fixasAtivas.filter(f => statusFixa(f, mes, m) === 'vencida');
   const pctPagoMes = totalPrevistoFixas > 0 ? Math.round(totalPagoFixas / totalPrevistoFixas * 100) : 0;
@@ -11739,7 +11925,9 @@ function render(){
       $('provisaoAnualBox').style.display = 'none';
     }
   }
+  }
 
+  if(quer('dash')){
   // Avisos respeitam a antecedência configurada.
   const diasAlerta = cfgAtual().alertaVencimentoDias ?? 3;
   const alertas = [];
@@ -11775,17 +11963,18 @@ function render(){
     ? alertasOrdenados.slice(0, 3).map(a => `<div class="insight ${a.tipo}"><i class="ph-fill ph-warning-circle"></i><div class="txt"><div class="ttl">${a.ttl}</div>${a.txt}</div></div>`).join('')
       + (alertasOrdenados.length > 3 ? `<div class="dash-avisos-mais">+${alertasOrdenados.length - 3} aviso(s) no sino de alertas, no topo.</div>` : '')
     : '<p class="empty">Nenhuma conta atrasada nem vencendo no período de alerta.</p>';
+  }
 
-  renderFixas(mes);
-  renderLancamentos(mes);
-  renderReceitas(mes);
-  renderRelatorio(mes);
-  renderChecklist(mes);
-  renderCartoes(mes);
-  renderEconomia(mes);
-  renderTerceiros(mes);
-  renderMetas(mes);
-  renderConfig();
+  if(quer('fixas')) renderFixas(mes);
+  if(quer('lancamentos')) renderLancamentos(mes);
+  if(quer('receitas')) renderReceitas(mes);
+  if(quer('relatorio')) renderRelatorio(mes);
+  if(quer('checklist')) renderChecklist(mes);
+  if(quer('cartoes')) renderCartoes(mes);
+  if(quer('economia')) renderEconomia(mes);
+  if(quer('terceiros')) renderTerceiros(mes);
+  if(quer('metas')) renderMetas(mes);
+  if(quer('config')) renderConfig();
   toggleFabCartao();
   atualizarSino();
   atualizarNavInferior();
@@ -11796,12 +11985,7 @@ function render(){
 
 
 document.querySelectorAll('.tab').forEach(b=>{
-  b.addEventListener('click',()=>{
-    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
-    b.classList.add('active'); $('panel-'+b.dataset.tab).classList.add('active');
-    render();
-  });
+  b.addEventListener('click',()=> irParaAba(b.dataset.tab));
 });
 
 $('mes').value = ym(new Date());
@@ -11836,7 +12020,8 @@ if(document.addEventListener){
   });
 }
 
-render();
+// Abertura: quem renderiza é o onAuthStateChanged (só a página
+// ativa, com dados locais). Nada de render completo atrás do splash.
 </script>
 </body>
 </html>
