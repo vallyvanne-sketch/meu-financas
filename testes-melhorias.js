@@ -120,7 +120,7 @@ function criarAmbiente() {
       classificacaoItem, confiancaCategoriaItem, categoriaProvavelGasto, ehMercadoPagoSemVendedor, relatorioCartoesExato,
       relatorioCartoesExatoHTML, atualizarCategoriaPreviaFatura, gerarRelatorioEconomiaPDF,
       setFiltroComprasCartao, confirmarFatura, renderFaturaPreview, atualizarItemPreviaFatura, save,
-      divergenciaFatura, normalizarCategoriaExibicao, criarMetaDoPlano,
+      divergenciaFatura, contaFaturaPreviaHTML, normalizarCategoriaExibicao, criarMetaDoPlano,
       extrairLimiteFatura, apagarFaturaImportada, apagarTodasFaturasImportadas,
       faturasImportadasDoMes, detectarFaturaDuplicada, usoLimiteCartao, coletarAlertas,
       adicionarCompraCartao, editarCompraCartao, excluirCompraCartao, comprasCartaoDoMes,
@@ -469,7 +469,7 @@ const parc1 = fatCol.itens.find(i => i.desc.includes('LOJA'));
 const parc2 = fatCol.itens.find(i => i.desc.includes('SERVICO'));
 ok(parc1 && parc1.parcelaAtual === 1 && parc1.parcelaTotal === 2, '"Parcela 1 de 2" detectada');
 ok(parc2 && parc2.parcelaAtual === 2 && parc2.parcelaTotal === 2, '"Parcela 2 de 2" detectada');
-ok(fatCol.avisos.some(a => a.includes('não bate')), 'diferença de R$ 6,00 gera aviso na prévia');
+ok(fatCol.avisos.some(a => a.includes('A conta não fecha')), 'diferença de R$ 6,00 gera aviso na prévia');
 
 console.log('\n[15] Análise de gastos nos cartões');
 eq(t.categorizarGasto('IFOOD *RESTAURANTE'), 'Delivery', 'categoria delivery separado da feira');
@@ -551,12 +551,12 @@ ok(pdfNovo.includes('empréstimo em aberto de') && pdfNovo.includes('Contas + em
 ok(!pdfNovo.includes('transfere') && pdfNovo.includes('Sem transferência entre vocês'), 'PDF sem transferencia, so falta liquida');
 ok(pdfNovo.includes('Falta líquida') && pdfNovo.includes('incluindo devolver o empréstimo') && pdfNovo.includes(t.fmt(2426.82)), 'PDF mostra falta líquida da Vanny com devolução');
 ok(pdfNovo.includes('já abatendo o empréstimo') && pdfNovo.includes(t.fmt(2612.91)), 'PDF mostra falta líquida da Tami abatida');
-ok(!pdfNovo.toLowerCase().includes('bolso'), 'PDF sem a linha antiga do bolso');
+ok(!/\bbolso\b/.test(pdfNovo.toLowerCase()), 'PDF sem a linha antiga do bolso');
 const whatsNovo = t.copiarResumo();
 ok(whatsNovo.includes('Falta pagar') && whatsNovo.includes('SEM TRANSFERÊNCIA ENTRE VOCÊS'), 'WhatsApp mostra falta sem transferencia');
 ok(!whatsNovo.includes('transfere'), 'WhatsApp sem faixa de transferencia');
 ok(whatsNovo.includes('Falta líquida já contando o empréstimo') && whatsNovo.includes(t.fmt(2426.82)) && whatsNovo.includes(t.fmt(2612.91)), 'WhatsApp mostra faltas líquidas dos dois lados');
-ok(!whatsNovo.toLowerCase().includes('bolso'), 'WhatsApp sem a linha antiga do bolso');
+ok(!/\bbolso\b/.test(whatsNovo.toLowerCase()), 'WhatsApp sem a linha antiga do bolso');
 
 console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
 (async () => {
@@ -733,7 +733,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(el('relCardTami').innerHTML.includes('Falta líquida (incluindo devolver o empréstimo)'), 'card da Tami: devolução soma na falta dela');
   ok(el('relCardTami').innerHTML.includes(t.fmt(3657.91)), 'card da Tami mostra 3.657,91');
   ok(el('relCardTami').innerHTML.includes('(+) Empréstimo a devolver'), 'linha intermediária de empréstimo a devolver');
-  ok(!html.toLowerCase().includes('bolso'), 'nenhuma superfície mantém a linha antiga do bolso');
+  ok(!/\bbolso\b/.test(html.toLowerCase()), 'nenhuma superfície mantém a linha antiga do bolso');
 
   console.log('\n[24] Relatório: botões Só contas / Contas + empréstimo e filtro da lista');
   t.state = estadoPrint();
@@ -2991,6 +2991,132 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(!/prompt\(|confirm\(|alert\(/.test(html.replace(/evento\.prompt\(\)/g, '')),
      'tempo real: zero caixa nativa');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (54)');
+
+
+  console.log('\n[55] Fatura com estorno: líquido lançado e item do PDF automático');
+  // Estilo Digio: compras mil e pouco, estorno nomeado no extrato sem
+  // sinal, resumo com bruto/estornos e líquido novecentos e pouco.
+  const faturaDigioEstorno = [
+    'digio - Fatura do cartão',
+    'Vencimento 11/01/2027',
+    'Resumo da fatura',
+    'Saldo anterior R$ 500,00',
+    'Pagamentos efetuados -R$ 500,00',
+    'Total das compras R$ 1.150,00',
+    'Estornos e créditos -R$ 200,00',
+    'Valor total da fatura R$ 950,00',
+    'Total a pagar R$ 950,00',
+    'Limite total R$ 2.000,00',
+    'Extrato',
+    '02/12/2026 ASSAI ATACADISTA PETROLINA R$ 600,00',
+    '03/12/2026 LOJA EXEMPLO R$ 350,00',
+    '04/12/2026 NETFLIX.COM R$ 200,00',
+    '05/12/2026 ESTORNO LOJA EXEMPLO R$ 200,00'
+  ].join('\n');
+  const fatDigioEst = t.parseFaturaTexto(faturaDigioEstorno, '2026-12');
+  perto(fatDigioEst.total, 950, 'digio estorno: lanca o liquido 950, nao o bruto 1150');
+  perto(fatDigioEst.somaItens, 950, 'digio estorno: soma liquida fecha');
+  perto(fatDigioEst.resumoConta.totalCompras, 1150, 'digio estorno: bruto identificado');
+  perto(fatDigioEst.resumoConta.totalEstornos, 200, 'digio estorno: estorno total sem duplicar agregado');
+  eq(fatDigioEst.resumoConta.estornos.length, 1, 'digio estorno: um estorno nomeado');
+  ok(fatDigioEst.resumoConta.estornos[0].desc.includes('LOJA EXEMPLO'),
+     'digio estorno: origem do estorno identificada');
+  eq(fatDigioEst.resumoConta.fecha, true, 'digio estorno: conta fecha');
+  perto(fatDigioEst.resumoConta.pagamentosAnteriores, 500,
+     'digio estorno: pagamento anterior separado, nao e estorno');
+  eq(fatDigioEst.avisos.length, 0, 'digio estorno: sem aviso de divergencia');
+  ok(fatDigioEst.itens.some(i => i.valor === -200 && /ESTORNO LOJA/.test(i.desc)),
+     'digio estorno: item de estorno negativo mesmo sem sinal no PDF');
+  // Só o bruto rotulado + estorno no resumo sem data: líquido derivado
+  const fatSoBruto = t.parseFaturaTexto([
+    'Fatura Digio', 'Vencimento 11/01/2027',
+    'Valor total das compras R$ 1.150,00',
+    'Estorno - LOJA EXEMPLO R$ 200,00',
+    '02/12/2026 ASSAI ATACADISTA R$ 600,00',
+    '03/12/2026 LOJA EXEMPLO R$ 350,00',
+    '04/12/2026 NETFLIX.COM R$ 200,00'
+  ].join('\n'), '2026-12');
+  perto(fatSoBruto.total, 950, 'so bruto: liquido derivado compras - estorno nomeado');
+  ok(fatSoBruto.itens.some(i => i.valor === -200 && i.desc.includes('LOJA EXEMPLO')),
+     'so bruto: estorno sem data entra automatico nomeado');
+  // Formatos de crédito: parênteses, sufixo C, devolução e reembolso
+  const fatFormatosCredito = t.parseFaturaTexto([
+    'Total a pagar R$ 800,00', 'Vencimento 11/01/2027',
+    '02/12/2026 LOJA A R$ 500,00',
+    '03/12/2026 LOJA B R$ 500,00',
+    '04/12/2026 DEVOLUCAO LOJA A (R$ 100,00)',
+    '05/12/2026 REEMBOLSO LOJA B R$ 100,00 C'
+  ].join('\n'), '2026-12');
+  perto(fatFormatosCredito.total, 800, 'formatos credito: total liquido');
+  perto(fatFormatosCredito.somaItens, 800, 'formatos credito: parenteses e C abatendo');
+  eq(fatFormatosCredito.resumoConta.estornos.length, 2,
+     'formatos credito: devolucao e reembolso nomeados');
+  // Oferta de parcelamento continua fora; pagamento anterior não vira estorno
+  const fatOfertaEstorno = t.parseFaturaTexto([
+    'Parcelamentos para aliviar seu bolso',
+    'Total a pagar: R$ 1.400,00 Total a pagar: R$ 1.500,00',
+    'Resumo da fatura',
+    'Saldo anterior R$ 500,00',
+    'Pagamentos efetuados -R$ 500,00',
+    'Total das compras R$ 1.150,00',
+    'Total de estornos R$ 200,00',
+    'Total a pagar R$ 950,00',
+    'Vencimento 11/01/2027',
+    '02/12/2026 ASSAI ATACADISTA R$ 1.150,00'
+  ].join('\n'), '2026-12');
+  perto(fatOfertaEstorno.total, 950, 'oferta+estorno: liquido, nao oferta nem bruto');
+  perto(fatOfertaEstorno.somaItens, 950, 'oferta+estorno: agregado do resumo entra automatico');
+  ok(!fatOfertaEstorno.itens.some(i => /pagamento/i.test(i.desc)),
+     'oferta+estorno: pagamento anterior fora dos itens');
+  // Prévia: conta aberta + automático, confirma sem motivo e sem lançar na mão
+  t.state = estado54(); el('mes').value = '2026-12'; t.render();
+  t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Assaí Atacadista',
+    valorTotal: 600, data: '2026-12-02' });
+  sb.__motivoDivergencia = '';
+  t.faturaPreview = { cartaoId: 'digio', mes: '2026-12', ...fatDigioEst };
+  t.renderFaturaPreview();
+  const previa55 = el('faturaPreview').innerHTML;
+  ok(previa55.includes('Conta da fatura') && previa55.includes(t.fmt(1150)) &&
+     previa55.includes(t.fmt(200)) && previa55.includes(t.fmt(950)) &&
+     previa55.includes('ESTORNO LOJA EXEMPLO'),
+     'previa estorno: conta aberta compras - estorno nomeado = liquido');
+  ok(previa55.includes('entram automaticamente') && previa55.includes('sem lançar na mão'),
+     'previa estorno: item faltante do PDF entra automatico');
+  ok(!previa55.includes('Por que o valor não está batendo?'),
+     'previa estorno: conta fechando nao pergunta divergencia');
+  eq(t.divergenciaFatura(t.faturaPreview, 950).tem, false,
+     'previa estorno: sem divergencia quando fecha');
+  el('faturaTotalInput').value = '950'; el('faturaVencInput').value = '2027-01-11';
+  el('faturaLimiteInput').value = '2000';
+  eq(await t.confirmarFatura(), true, 'previa estorno: confirma direto');
+  perto(t.state.meses['2026-12'].valoresFixos.digio, 950,
+     'previa estorno: valor lancado e o liquido 950');
+  const itens55 = t.state.meses['2026-12'].faturas.digio.itens;
+  eq(itens55.length, 4, 'previa estorno: todos os itens do PDF entraram');
+  perto(itens55.reduce((acc, i) => acc + i.valor, 0), 950,
+     'previa estorno: itens somam o liquido');
+  eq(t.state.meses['2026-12'].faturas.digio.conciliacaoTempoReal.confirmadas, 1,
+     'previa estorno: lancamento casado confirmado');
+  eq(t.state.meses['2026-12'].faturas.digio.conciliacaoTempoReal.itensNovos, 2,
+     'previa estorno: gastos faltantes entraram automaticos');
+  eq(t.state.meses['2026-12'].faturas.digio.conciliacaoTempoReal.creditosNovos, 1,
+     'previa estorno: estorno faltante entrou automatico');
+  perto(t.analiseCartoes('2026-12').totalLiquido, 950,
+     'previa estorno: analise liquida sem duplicar lancamento casado');
+  // Não fechou: divergência com a conta explicada, sem lançar bruto
+  const fatNaoFecha = t.parseFaturaTexto(faturaDigioEstorno.replace(
+    'Total a pagar R$ 950,00', 'Total a pagar R$ 900,00').replace(
+    'Valor total da fatura R$ 950,00', 'Valor total da fatura R$ 900,00'), '2026-12');
+  perto(fatNaoFecha.total, 900, 'nao fecha: mantem liquido lido, nao volta pro bruto');
+  eq(fatNaoFecha.resumoConta.fecha, false, 'nao fecha: diferenca detectada');
+  ok(fatNaoFecha.avisos.some(a => a.includes('A conta não fecha') && a.includes(t.fmt(1150))),
+     'nao fecha: aviso explica a conta');
+  t.faturaPreview = { cartaoId: 'digio', mes: '2026-12', ...fatNaoFecha };
+  t.renderFaturaPreview();
+  ok(el('faturaPreview').innerHTML.includes('Por que o valor não está batendo?') &&
+     el('faturaPreview').innerHTML.includes('Conta aberta'),
+     'nao fecha: divergencia perguntada com conta aberta');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (55)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
