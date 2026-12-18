@@ -1321,6 +1321,21 @@ html,body{overflow-x:hidden}
 .fatura-importada-linha .txt{flex:1;min-width:170px}
 .fatura-importada-linha .txt b{display:block;overflow-wrap:break-word}
 .fatura-importada-linha .txt span{color:var(--text-muted);font-size:12.5px;line-height:1.5}
+.formacao-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:14px;align-items:start}
+.formacao-card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-width:0}
+.formacao-topo{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.formacao-topo .txt{flex:1;min-width:140px}
+.formacao-topo .txt b{display:block;font-size:15px}
+.formacao-topo .txt span{display:block;color:var(--text-muted);font-size:12.5px;line-height:1.5;margin-top:2px}
+.formacao-total{text-align:right}
+.formacao-total span{display:block;color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.formacao-total b{display:block;font-size:20px}
+.formacao-compra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)}
+.formacao-compra .txt{flex:1;min-width:170px}
+.formacao-compra .txt b{display:block;overflow-wrap:break-word}
+.formacao-compra .txt span{color:var(--text-muted);font-size:12.5px;line-height:1.5}
+.formacao-acoes{display:inline-flex;gap:6px;align-items:center}
+@media(max-width:640px){.formacao-grade{grid-template-columns:minmax(0,1fr)}.formacao-total{text-align:left}.formacao-card{padding:13px}.formacao-topo .txt{min-width:120px}}
 .btn-apagar-fatura{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent);white-space:nowrap;min-height:44px}
 .fatura-duplicada{margin:12px 16px 0;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);
   background:var(--danger-light);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6}
@@ -2332,6 +2347,13 @@ details.sem-classificacao.rel-confirmar>summary::-webkit-details-marker{display:
     <!-- GASTOS NOS CARTÕES -->
     <section class="panel" id="panel-cartoes">
       <div class="card">
+        <div class="card-head"><div>
+          <h2><i class="ph-fill ph-lightning"></i> Fatura em formação — compras em tempo real</h2>
+          <p class="card-sub">Lancem a compra quando ela acontecer e o acumulado forma a fatura do mês, identificando na hora o que a fatura oficial não identifica. Cada mês começa do zero: valor de fatura anterior não é repetido. Quando o PDF chegar, o sistema concilia sem duplicar.</p></div>
+          <button type="button" class="btn-primary" onclick="abrirModalCompraCartao()"><i class="ph ph-plus"></i> Lançar compra no cartão</button></div>
+        <div id="faturaFormacao"></div>
+      </div>
+      <div class="card">
         <h2><i class="ph-fill ph-file-pdf"></i> Importar fatura do cartão (PDF)</h2>
         <p style="font-size:13px;color:var(--text-muted);margin-top:0">
           Envie o PDF da fatura: o sistema lê o valor total, o vencimento e os gastos <strong>no seu aparelho</strong>
@@ -2713,6 +2735,7 @@ const defaultState = {
   metas: [],
   emprestimos: [],
   terceiros: [],
+  comprasCartao: [],
   meses: {}
 };
 
@@ -2739,6 +2762,7 @@ if (!state.dividas) state.dividas = [];
 if (!state.metas) state.metas = [];
 if (!state.emprestimos) state.emprestimos = [];
 if (!state.terceiros) state.terceiros = [];
+if (!Array.isArray(state.comprasCartao)) state.comprasCartao = [];
 localStorage.setItem('financas_local', JSON.stringify(state));
 
 let currentUser = null;
@@ -3958,6 +3982,372 @@ async function lerPdfFatura(input){
   }
 }
 
+// ============================================================
+// Compras em tempo real nos cartões: fatura em formação.
+// Vocês lançam a compra quando ela acontece (Digio, feira, dia,
+// valor) e o acumulado vira a fatura em formação daquele cartão,
+// identificando na hora o que a fatura oficial não identifica
+// (ex.: "MP" sem vendedor). Regra de ouro, sem contar duas vezes:
+// - Sem fatura importada no mês: o acumulado alimenta a previsão
+//   do cartão (getValorFixa nunca fica abaixo do acumulado) e as
+//   compras entram na análise/Onde economizar classificadas.
+// - Ao importar o PDF: concilia compra a compra. Casou, confirma
+//   sem duplicar (vale o item da fatura, com o nome que vocês
+//   deram). Item da fatura sem lançamento entra normalmente.
+//   Lançamento sem correspondente fica avisado para manter/remover.
+// - Parcelada projeta as parcelas seguintes nos meses futuros;
+//   quando a fatura daquele mês importa a parcela, concilia e
+//   não duplica.
+// ============================================================
+function comprasCartaoTempoReal(){
+  if(!Array.isArray(state.comprasCartao)) state.comprasCartao = [];
+  return state.comprasCartao;
+}
+function arredondarCentavos(v){ return Math.round((Number(v) || 0) * 100) / 100; }
+function valorParcelaCompraCartao(compra, n){
+  const parcelas = Math.max(1, parseInt(compra.parcelas) || 1);
+  const total = Number(compra.valorTotal) || 0;
+  if(parcelas === 1) return arredondarCentavos(total);
+  const base = arredondarCentavos(total / parcelas);
+  if(n < parcelas) return base;
+  return arredondarCentavos(total - base * (parcelas - 1));
+}
+function ocorrenciasCompraCartao(compra){
+  const parcelas = Math.max(1, parseInt(compra.parcelas) || 1);
+  const mesInicial = String(compra.data || '').slice(0, 7);
+  const lista = [];
+  for(let i = 0; i < parcelas; i++){
+    const mes = avancarMes(mesInicial, i);
+    const registro = (compra.ocorrencias && compra.ocorrencias[mes]) || {};
+    lista.push({
+      compraId: compra.id, cartaoId: compra.cartaoId, mes,
+      data: i === 0 ? compra.data : addMesesData(compra.data, i),
+      desc: compra.desc, valor: valorParcelaCompraCartao(compra, i + 1),
+      valorTotal: compra.valorTotal, parcelaAtual: i + 1, parcelaTotal: parcelas,
+      categoria: compra.categoria || '', categoriaManual: !!compra.categoriaManual,
+      quem: compra.quem || 'Casal',
+      status: registro.status || 'lancada',
+      faturaDesc: registro.faturaDesc || '', faturaData: registro.faturaData || ''
+    });
+  }
+  return lista;
+}
+function comprasCartaoDoMes(mes, cartaoId){
+  return comprasCartaoTempoReal()
+    .filter(c => !cartaoId || String(c.cartaoId) === String(cartaoId))
+    .flatMap(c => ocorrenciasCompraCartao(c).filter(o => o.mes === mes))
+    .sort((a, b) => (b.data || '').localeCompare(a.data || '') || b.valor - a.valor);
+}
+function resumoFaturaEmFormacao(cartaoId, mes){
+  const ocorrencias = comprasCartaoDoMes(mes, cartaoId);
+  const soma = status => arredondarCentavos(ocorrencias
+    .filter(o => status.includes(o.status)).reduce((s, o) => s + o.valor, 0));
+  const confirmadas = soma(['confirmada']);
+  const lancadas = soma(['lancada']);
+  const semCorrespondente = soma(['sem-correspondente']);
+  const mantidas = soma(['mantida']);
+  return {
+    ocorrencias, qtd: ocorrencias.filter(o => o.status !== 'removida').length,
+    confirmadas, lancadas, semCorrespondente, mantidas,
+    total: arredondarCentavos(confirmadas + lancadas + semCorrespondente + mantidas),
+    pendentes: ocorrencias.filter(o => o.status === 'sem-correspondente')
+  };
+}
+function categoriaSugeridaCompraCartao(desc){
+  const doDicionario = categorizarGasto(desc || '');
+  if(doDicionario !== 'Outros') return normalizarCategoriaExibicao(doDicionario);
+  const aprendida = categoriaAprendida(desc || '');
+  if(aprendida) return aprendida;
+  const provavel = categoriaProvavelGasto(desc || '');
+  return provavel ? provavel.categoria : 'Outros';
+}
+function adicionarCompraCartao(dados){
+  const d = dados || {};
+  const cartao = state.fixas.find(f => String(f.id) === String(d.cartaoId) && f.tipo === 'Cartão');
+  const desc = String(d.desc || '').trim();
+  const valorTotal = typeof d.valorTotal === 'number' ? d.valorTotal : parseValorInput(d.valorTotal ?? d.valor);
+  const data = dataValidaISO(d.data) ? d.data : ymd(new Date());
+  const parcelas = Math.min(48, Math.max(1, parseInt(d.parcelas) || 1));
+  if(!cartao) return { erro: 'Escolha o cartão da compra.' };
+  if(!desc) return { erro: 'Diga onde foi a compra (ex.: Assaí Atacadista).' };
+  if(!(valorTotal > 0)) return { erro: 'Informe o valor da compra.' };
+  const categoriaInformada = normalizarCategoriaExibicao(String(d.categoria || '').trim());
+  const compra = {
+    id: 'cc' + Date.now() + Math.floor(Math.random() * 1000),
+    cartaoId: cartao.id, desc, valorTotal: arredondarCentavos(valorTotal),
+    data, parcelas, quem: d.quem || 'Casal',
+    categoria: categoriaInformada || categoriaSugeridaCompraCartao(desc),
+    categoriaManual: !!d.categoriaManual,
+    ocorrencias: {}, criadoEm: ymd(new Date())
+  };
+  comprasCartaoTempoReal().push(compra);
+  return { compra };
+}
+function editarCompraCartao(id, dados){
+  const compra = comprasCartaoTempoReal().find(c => String(c.id) === String(id));
+  if(!compra) return { erro: 'Compra não encontrada.' };
+  const d = dados || {};
+  const desc = String(d.desc ?? compra.desc).trim();
+  const valorTotal = typeof d.valorTotal === 'number' ? d.valorTotal
+    : (d.valorTotal !== undefined || d.valor !== undefined ? parseValorInput(d.valorTotal ?? d.valor) : compra.valorTotal);
+  if(!desc) return { erro: 'Diga onde foi a compra.' };
+  if(!(valorTotal > 0)) return { erro: 'Informe o valor da compra.' };
+  compra.desc = desc;
+  compra.valorTotal = arredondarCentavos(valorTotal);
+  if(d.cartaoId) compra.cartaoId = d.cartaoId;
+  if(dataValidaISO(d.data)) compra.data = d.data;
+  if(d.parcelas) compra.parcelas = Math.min(48, Math.max(1, parseInt(d.parcelas) || 1));
+  if(d.quem) compra.quem = d.quem;
+  if(d.categoria){
+    compra.categoria = normalizarCategoriaExibicao(String(d.categoria).trim());
+    compra.categoriaManual = !!d.categoriaManual;
+  }
+  return { compra };
+}
+function excluirCompraCartao(id){
+  const antes = comprasCartaoTempoReal().length;
+  state.comprasCartao = comprasCartaoTempoReal().filter(c => String(c.id) !== String(id));
+  return state.comprasCartao.length < antes;
+}
+function decidirCompraSemCorrespondente(id, mes, manter){
+  const compra = comprasCartaoTempoReal().find(c => String(c.id) === String(id));
+  if(!compra) return false;
+  compra.ocorrencias = compra.ocorrencias || {};
+  compra.ocorrencias[mes] = { ...(compra.ocorrencias[mes] || {}),
+    status: manter ? 'mantida' : 'removida', decididoEm: ymd(new Date()) };
+  return true;
+}
+// Casa lançamento manual com item da fatura: valor da parcela igual
+// é obrigatório; nome parecido e data próxima desempatam. "MP" sem
+// vendedor casa pelo valor/data e ganha o nome que vocês deram.
+function pontuarConciliacaoCompra(ocorrencia, item){
+  if(Math.abs((Number(item.valor) || 0) - ocorrencia.valor) > 0.01) return -1;
+  if(naturezaItemFatura(item) !== 'gasto') return -1;
+  const parcItem = item.parcelaAtual || (limparDescricaoFatura(item.desc, item).parcelaAtual);
+  const parcTotalItem = item.parcelaTotal || (limparDescricaoFatura(item.desc, item).parcelaTotal);
+  if(parcTotalItem && ocorrencia.parcelaTotal > 1 &&
+     (Number(parcTotalItem) !== ocorrencia.parcelaTotal || Number(parcItem) !== ocorrencia.parcelaAtual))
+    return -1;
+  let pontos = 40;
+  const chaveManual = chaveEstabelecimento(ocorrencia.desc);
+  const chaveFatura = chaveEstabelecimento(item.desc, item);
+  if(chaveManual && chaveFatura && chaveManual === chaveFatura) pontos += 50;
+  else {
+    const tokensManual = new Set(textoClassificacao(ocorrencia.desc).split(' ').filter(t => t.length > 2));
+    const tokensFatura = textoClassificacao(item.desc).split(' ').filter(t => t.length > 2);
+    const comuns = tokensFatura.filter(t => tokensManual.has(t)).length;
+    if(comuns) pontos += Math.min(40, comuns * 15);
+  }
+  if(ehMercadoPagoSemVendedor(item.desc)) pontos += 10;
+  const dias = Math.abs((new Date((item.data || ocorrencia.data) + 'T12:00:00') -
+    new Date(ocorrencia.data + 'T12:00:00')) / 86400000);
+  if(dias <= 3) pontos += 20;
+  else if(dias <= 10) pontos += 10;
+  else if(dias > 45 && pontos < 90) return -1;
+  return pontos;
+}
+function conciliarComprasCartaoComFatura(cartaoId, mes, itensFatura, opcoes){
+  const simular = !!(opcoes && opcoes.simular);
+  const ocorrencias = comprasCartaoDoMes(mes, cartaoId)
+    .filter(o => ['lancada', 'sem-correspondente'].includes(o.status));
+  const itens = itensFatura || [];
+  const candidatos = [];
+  ocorrencias.forEach(o => itens.forEach((item, idx) => {
+    const pontos = pontuarConciliacaoCompra(o, item);
+    if(pontos >= 50) candidatos.push({ ocorrencia: o, item, idx, pontos });
+  }));
+  candidatos.sort((a, b) => b.pontos - a.pontos);
+  const ocorrenciasCasadas = new Set(), itensCasados = new Set(), confirmadas = [];
+  candidatos.forEach(c => {
+    const chaveOcorrencia = c.ocorrencia.compraId + '|' + c.ocorrencia.mes;
+    if(ocorrenciasCasadas.has(chaveOcorrencia) || itensCasados.has(c.idx)) return;
+    ocorrenciasCasadas.add(chaveOcorrencia); itensCasados.add(c.idx);
+    confirmadas.push({ compraId: c.ocorrencia.compraId, mes, itemIndex: c.idx,
+      descManual: c.ocorrencia.desc, descFatura: c.item.desc, valor: c.ocorrencia.valor });
+    if(!simular){
+      const compra = comprasCartaoTempoReal().find(x => String(x.id) === String(c.ocorrencia.compraId));
+      if(compra){
+        compra.ocorrencias = compra.ocorrencias || {};
+        compra.ocorrencias[mes] = { status: 'confirmada', faturaDesc: c.item.desc,
+          faturaData: c.item.data || '', conciliadoEm: ymd(new Date()) };
+      }
+      // O item oficial ganha o nome/categoria que vocês deram na hora
+      // (é assim que o "MP" sem vendedor deixa de ser mistério).
+      c.item.compraTempoRealId = c.ocorrencia.compraId;
+      c.item.nomeManual = c.ocorrencia.desc;
+      if(ehMercadoPagoSemVendedor(c.item.desc) || c.ocorrencia.categoriaManual){
+        c.item.categoria = c.ocorrencia.categoria || categoriaSugeridaCompraCartao(c.ocorrencia.desc);
+        c.item.categoriaManual = true;
+      }
+    }
+  });
+  const semCorrespondente = ocorrencias
+    .filter(o => !ocorrenciasCasadas.has(o.compraId + '|' + o.mes));
+  if(!simular){
+    semCorrespondente.forEach(o => {
+      const compra = comprasCartaoTempoReal().find(x => String(x.id) === String(o.compraId));
+      if(compra){
+        compra.ocorrencias = compra.ocorrencias || {};
+        compra.ocorrencias[mes] = { ...(compra.ocorrencias[mes] || {}),
+          status: 'sem-correspondente', conciliadoEm: ymd(new Date()) };
+      }
+    });
+  }
+  return { confirmadas, semCorrespondente,
+    itensNovos: itens.filter((item, idx) => !itensCasados.has(idx) && naturezaItemFatura(item) === 'gasto').length,
+    totalConfirmado: arredondarCentavos(confirmadas.reduce((s, c) => s + c.valor, 0)),
+    totalSemCorrespondente: arredondarCentavos(semCorrespondente.reduce((s, o) => s + o.valor, 0)) };
+}
+const ATALHOS_COMPRA_CARTAO = [
+  { desc: 'Assaí Atacadista', label: 'Assaí (feira)', icone: 'ph-shopping-cart' },
+  { desc: 'iFood', label: 'iFood', icone: 'ph-fork-knife' },
+  { desc: 'Posto de combustível', label: 'Posto', icone: 'ph-gas-pump' },
+  { desc: 'Shopee', label: 'Shopee', icone: 'ph-shopping-bag-open' },
+  { desc: 'Farmácia', label: 'Farmácia', icone: 'ph-heartbeat' },
+  { desc: 'Mercado Livre', label: 'Mercado Livre', icone: 'ph-storefront' }
+];
+function abrirModalCompraCartao(cartaoId, compraId){
+  const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
+  if(!cartoes.length){ toast('Cadastre um cartão em Contas e Cartões primeiro.', 'aviso'); return; }
+  const existente = compraId
+    ? comprasCartaoTempoReal().find(c => String(c.id) === String(compraId)) : null;
+  let categoriaTocada = !!existente;
+  abrirModal({
+    titulo: existente ? 'Editar compra no cartão' : 'Lançar compra no cartão',
+    subtitulo: 'Entra na fatura em formação na hora — quando o PDF chegar, o sistema concilia sem duplicar.',
+    icone: 'ph-credit-card', largo: true,
+    campos: [
+      { id: 'cartaoId', label: 'Cartão', tipo: 'select',
+        valor: existente ? existente.cartaoId : (cartaoId || cartoes[0].id),
+        opcoes: cartoes.map(c => ({ valor: c.id, label: rotuloCartaoSelect(c) })) },
+      { id: 'atalho', label: 'Onde foi? Atalhos', tipo: 'chips', valor: '',
+        opcoes: ATALHOS_COMPRA_CARTAO.map(a => ({ valor: a.desc, label: a.label, icone: a.icone })) },
+      { id: 'desc', label: 'Onde foi', tipo: 'texto',
+        valor: existente ? existente.desc : '', placeholder: 'Ex.: Assaí Atacadista, feira da semana', obrigatorio: true },
+      { id: 'valor', label: existente && existente.parcelas > 1 ? 'Valor total da compra' : 'Valor', tipo: 'valorGrande',
+        valor: existente ? existente.valorTotal : '', obrigatorio: true, minimo: 0.01,
+        erroMinimo: 'Informe o valor da compra.' },
+      { id: 'data', label: 'Data da compra', tipo: 'dataAtalhos',
+        valor: existente ? existente.data : ymd(new Date()), obrigatorio: true },
+      { id: 'categoria', label: 'Categoria (sugerida pelo nome)', tipo: 'chips',
+        valor: existente ? existente.categoria : 'Outros',
+        opcoes: categoriasAnaliseGasto().map(c => ({ valor: c, label: c, icone: (META_CATEGORIA_GASTO[c] || {}).icone || 'ph-tag' })) },
+      { id: 'parcelas', label: 'Parcelado?', tipo: 'parcelas', valor: existente ? existente.parcelas : 1, valorBaseId: 'valor' },
+      { id: 'quem', label: 'Quem comprou', tipo: 'avatar', valor: existente ? existente.quem : 'Casal',
+        opcoes: [
+          { valor: 'Vanny', label: nomeExibido('Vanny') },
+          { valor: 'Tami', label: nomeExibido('Tami') },
+          { valor: 'Casal', label: 'Casal' }
+        ] }
+    ],
+    onChange: (valores, campoId) => {
+      if(campoId === 'atalho' && valores.atalho){
+        valores.desc = valores.atalho;
+        if(!categoriaTocada) valores.categoria = categoriaSugeridaCompraCartao(valores.desc);
+        renderModal();
+      } else if(campoId === 'desc' && !categoriaTocada){
+        valores.categoria = categoriaSugeridaCompraCartao(valores.desc);
+      } else if(campoId === 'categoria'){
+        categoriaTocada = true;
+      }
+    },
+    previaHTML: v => {
+      const valor = parseValorInput(v.valor);
+      const cartao = cartoes.find(c => String(c.id) === String(v.cartaoId));
+      if(!(valor > 0) || !cartao) return 'Informe valor e cartão para ver a fatura em formação.';
+      const mesCompra = String(v.data || ymd(new Date())).slice(0, 7);
+      const parcelas = Math.max(1, parseInt(v.parcelas) || 1);
+      const atual = resumoFaturaEmFormacao(cartao.id, mesCompra).total;
+      const parcelaMes = valorParcelaCompraCartao({ valorTotal: valor, parcelas }, 1);
+      const novoTotal = atual + (existente ? 0 : parcelaMes);
+      return `<strong>${escHtml(nomeCartaoExibicao(cartao.nome))}</strong> · fatura em formação de ${mesPorExtenso(mesCompra)}: ` +
+        `<strong>${fmt(novoTotal)}</strong> acumulado${parcelas > 1 ? ` · ${parcelas}x de ${fmt(valor / parcelas)} projetadas nos meses seguintes` : ''}` +
+        (cartao.limite ? ` · ${Math.round(novoTotal / cartao.limite * 100)}% do limite de ${fmt(cartao.limite)}` : '') + '.';
+    },
+    textoConfirmar: existente ? 'Salvar compra' : 'Lançar na fatura em formação',
+    onConfirm: v => {
+      const dados = { cartaoId: v.cartaoId, desc: v.desc, valorTotal: parseValorInput(v.valor),
+        data: v.data, parcelas: v.parcelas, quem: v.quem,
+        categoria: v.categoria, categoriaManual: categoriaTocada };
+      const resultado = existente ? editarCompraCartao(existente.id, dados) : adicionarCompraCartao(dados);
+      if(resultado.erro) return resultado.erro;
+      save();
+      const mesCompra = String(dados.data).slice(0, 7);
+      const resumo = resumoFaturaEmFormacao(dados.cartaoId, mesCompra);
+      toast(existente ? 'Compra atualizada e fatura em formação recalculada.'
+        : `Compra lançada. Fatura em formação: ${fmt(resumo.total)} acumulado neste cartão.`, 'sucesso');
+      return true;
+    }
+  });
+}
+function excluirCompraCartaoConfirmar(id){
+  const compra = comprasCartaoTempoReal().find(c => String(c.id) === String(id));
+  if(!compra) return;
+  confirmarAcao({
+    titulo: 'Excluir compra lançada?',
+    subtitulo: 'Sai da fatura em formação e das projeções de parcela.',
+    mensagem: `"${compra.desc}" de ${fmt(compra.valorTotal)} (${dataBR(compra.data)}) será excluída. Fatura já importada e pagamentos não são alterados.`,
+    textoConfirmar: 'Excluir compra', perigo: true,
+    onConfirm: () => {
+      excluirCompraCartao(id);
+      save();
+      toast('Compra excluída e fatura em formação recalculada.', 'sucesso');
+      return true;
+    }
+  });
+}
+function decidirSemCorrespondente(id, mes, manter){
+  if(decidirCompraSemCorrespondente(id, mes, manter)){
+    save();
+    toast(manter
+      ? 'Mantida: continua na análise como compra fora da fatura importada (pode ser do próximo ciclo).'
+      : 'Removida da fatura em formação. A fatura oficial não muda.', 'sucesso');
+  }
+}
+function renderFaturaFormacao(mes){
+  const box = $('faturaFormacao');
+  if(!box) return;
+  mes = mes || ($('mes') ? $('mes').value : '');
+  const m = getMes(mes);
+  const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
+  if(!cartoes.length){ box.innerHTML = '<p class="empty">Nenhum cartão cadastrado.</p>'; return; }
+  box.innerHTML = '<div class="formacao-grade">' + cartoes.map(f => {
+    const resumo = resumoFaturaEmFormacao(f.id, mes);
+    const faturaImportada = m.faturas && m.faturas[f.id];
+    const previsto = getValorFixa(f, m, mes);
+    const uso = usoLimiteCartao(f, mes, m);
+    const rotuloStatus = { lancada: 'lançada por vocês', confirmada: 'confirmada na fatura',
+      'sem-correspondente': 'não veio na fatura — decidir', mantida: 'mantida fora da fatura' };
+    const linhas = resumo.ocorrencias.filter(o => o.status !== 'removida').map(o => `
+      <div class="formacao-compra">
+        <div class="txt"><b>${escHtml(o.desc)}${o.parcelaTotal > 1 ? ` <span class="selo-fatura parcela">${o.parcelaAtual}/${o.parcelaTotal}</span>` : ''}</b>
+          <span>${dataBR(o.data)} · ${escHtml(o.categoria || categoriaSugeridaCompraCartao(o.desc))} · ${escHtml(nomeExibido(o.quem))} · ${rotuloStatus[o.status] || o.status}${o.faturaDesc && normalizarTexto(o.faturaDesc) !== normalizarTexto(o.desc) ? ` · na fatura: ${escHtml(o.faturaDesc)}` : ''}</span></div>
+        <strong>${fmt(o.valor)}</strong>
+        ${o.status === 'sem-correspondente' ? `<span class="formacao-acoes">
+          <button type="button" class="ok sm" onclick="decidirSemCorrespondente('${o.compraId}','${mes}',true)">Manter</button>
+          <button type="button" class="ghost sm" onclick="decidirSemCorrespondente('${o.compraId}','${mes}',false)">Remover</button></span>` : ''}
+        <span class="formacao-acoes">
+          <button type="button" class="icon-btn" title="Editar compra" aria-label="Editar ${escHtml(o.desc)}" onclick="abrirModalCompraCartao('${f.id}','${o.compraId}')"><i class="ph ph-pencil-simple"></i></button>
+          <button type="button" class="icon-btn" title="Excluir compra" aria-label="Excluir ${escHtml(o.desc)}" onclick="excluirCompraCartaoConfirmar('${o.compraId}')"><i class="ph ph-trash"></i></button>
+        </span>
+      </div>`).join('');
+    return `<div class="formacao-card">
+      <div class="formacao-topo">${miniCartaoHTML(f, 'md')}
+        <div class="txt"><b>${escHtml(nomeCartaoExibicao(f.nome))}</b>
+        <span>${faturaImportada ? `Fatura oficial importada: ${fmt(faturaImportada.total)}` : `Fatura prevista: ${fmt(previsto)}`} · vence dia ${f.dia || '-'}</span></div>
+        <div class="formacao-total"><span>acumulado lançado</span><b>${fmt(resumo.total)}</b>
+        <span>${resumo.qtd} compra(s)${resumo.confirmadas > 0 ? ` · ${fmt(resumo.confirmadas)} confirmado` : ''}${resumo.semCorrespondente > 0 ? ` · ${fmt(resumo.semCorrespondente)} sem correspondente` : ''}</span></div>
+      </div>
+      ${uso.pct !== null ? `<div class="limite-barra"><div class="${uso.faixa}" style="width:${Math.min(100, uso.pct)}%"></div></div>
+        <span class="limite-selo ${uso.faixa}">${Math.round(uso.pct)}% do limite · ${rotuloFaixaLimite(uso.faixa)}</span>` : ''}
+      ${resumo.pendentes.length ? `<div class="aviso-box" style="margin-top:10px"><strong>${resumo.pendentes.length} lançamento(s) não vieram na fatura importada.</strong> Pode ser compra do próximo ciclo ou lançamento errado — decidam manter ou remover em cada linha.</div>` : ''}
+      ${linhas || '<p class="empty" style="padding:10px 0">Nenhuma compra lançada neste cartão neste mês. Lancem conforme compram e a fatura vai se formando aqui.</p>'}
+      <button type="button" class="btn-primary" style="width:100%;margin-top:10px" onclick="abrirModalCompraCartao('${f.id}')">
+        <i class="ph ph-plus"></i> Lançar compra neste cartão</button>
+    </div>`;
+  }).join('') + '</div>';
+}
+
 // ===== Apagar/zerar fatura importada + duplicada + limite =====
 function faturasImportadasDoMes(mes){
   const m = getMes(mes);
@@ -4117,12 +4507,17 @@ function divergenciaFatura(previa, total){
   const m = getMes(previa.mes);
   const cartao = state.fixas.find(f => String(f.id) === String(previa.cartaoId));
   const soma = (previa.itens || []).reduce((acc, i) => acc + valorAnaliseItem(i), 0);
-  const valorLancado = cartao ? getValorFixa(cartao, m, previa.mes) : 0;
+  const valorLancado = cartao ? getValorFixaBase(cartao, m, previa.mes) : 0;
+  const acumuladoTempoReal = cartao ? resumoFaturaEmFormacao(cartao.id, previa.mes).total : 0;
   const pago = totalPagoFixa(m, previa.cartaoId);
   const diferencaItens = total - soma;
   const diferencaLancado = total - valorLancado;
-  const tem = Math.abs(diferencaItens) > 0.05 || Math.abs(diferencaLancado) > 0.05 || pago > 0.005;
-  return { tem, soma, total, valorLancado, pago, diferencaItens, diferencaLancado,
+  // Total maior que o acumulado lançado é normal (nem tudo foi
+  // lançado na hora): só é divergência se a soma dos itens não
+  // fecha com o total ou já existe pagamento registrado.
+  const tem = Math.abs(diferencaItens) > 0.05 || pago > 0.005 ||
+    (acumuladoTempoReal <= 0.005 && Math.abs(diferencaLancado) > 0.05);
+  return { tem, soma, total, valorLancado, acumuladoTempoReal, pago, diferencaItens, diferencaLancado,
     faltaApos: Math.max(0, total - pago) };
 }
 function motivoDivergenciaSelecionado(){
@@ -4264,6 +4659,14 @@ function renderFaturaPreview(){
       ${duplicada.repetidosInternos.length ? `Dentro desta prévia há gasto repetido idêntico (mesma data, loja e valor) ${duplicada.repetidosInternos.map(r => r.qtd + 'x').join(', ')} — confira se não é a mesma compra lida mais de uma vez antes de confirmar.` : ''}
       Se importou errado, cancele e use “Apagar detalhe” nas faturas importadas abaixo para zerar.
     </div>` : ''}
+    ${(() => {
+      const conc = conciliarComprasCartaoComFatura(faturaPreview.cartaoId, faturaPreview.mes, itens, { simular: true });
+      if(!conc.confirmadas.length && !conc.semCorrespondente.length) return '';
+      return `<div class="aviso-box" style="margin:12px 16px 0"><strong>Conciliação com as compras lançadas em tempo real:</strong>
+        ${conc.confirmadas.length} compra(s) casam com a fatura (${fmt(conc.totalConfirmado)}) e serão confirmadas sem duplicar${conc.confirmadas.some(c => ehMercadoPagoSemVendedor(c.descFatura)) ? ', inclusive compra sem vendedor ganhando o nome que vocês deram' : ''}.
+        ${conc.semCorrespondente.length ? `${conc.semCorrespondente.length} lançamento(s) (${fmt(conc.totalSemCorrespondente)}) não vieram nesta fatura e ficarão avisados para manter ou remover.` : ''}
+        ${conc.itensNovos} gasto(s) da fatura sem lançamento entram normalmente.</div>`;
+    })()}
     ${divergenciaFaturaHTML(faturaPreview, faturaPreview.total)}
     <div id="faturaErroConfirmar"></div>
     ${itens.length ? `<div class="fatura-previa-lista">${linhas}</div>`
@@ -4346,7 +4749,13 @@ async function confirmarFatura(){
         desc: observacao ? descAjuste + ' — ' + observacao : descAjuste,
         valor: divergencia.diferencaItens, categoria: catAjuste, ajusteDivergencia: motivo });
     }
+    const conciliacao = conciliarComprasCartaoComFatura(previa.cartaoId, previa.mes, itensFinais);
     m.faturas[previa.cartaoId] = { total, vencimento, importadoEm: ymd(new Date()), itens: itensFinais,
+      conciliacaoTempoReal: { confirmadas: conciliacao.confirmadas.length,
+        totalConfirmado: conciliacao.totalConfirmado,
+        semCorrespondente: conciliacao.semCorrespondente.length,
+        totalSemCorrespondente: conciliacao.totalSemCorrespondente,
+        itensNovos: conciliacao.itensNovos, em: ymd(new Date()) },
       limiteTotal: limiteConfirmado > 0 ? limiteConfirmado : (previa.limiteTotal || null),
       limiteDisponivel: previa.limiteDisponivel || null,
       divergencia: divergencia.tem ? { motivo, observacao,
@@ -4387,7 +4796,9 @@ async function confirmarFatura(){
       ? 'Fatura registrada. Esse pagamento anterior já estava registrado, então não dupliquei.'
       : pagamentoAnterior
         ? `Fatura registrada com pagamento anterior de ${fmt(pagamentoAnterior.valor)} — a falta já caiu.`
-        : 'Fatura registrada: o valor entrou em Contas e Cartões e os gastos estão na página Cartões.', 'sucesso');
+        : conciliacao.confirmadas.length || conciliacao.semCorrespondente.length
+          ? `Fatura registrada e conciliada: ${conciliacao.confirmadas.length} compra(s) lançada(s) confirmada(s) sem duplicar${conciliacao.semCorrespondente.length ? `; ${conciliacao.semCorrespondente.length} sem correspondente para decidir na fatura em formação` : ''}.`
+          : 'Fatura registrada: o valor entrou em Contas e Cartões e os gastos estão na página Cartões.', 'sucesso');
     return true;
   } catch(e) {
     // Erro: prévia continua na tela, botão reabilita, nada se perde.
@@ -5020,6 +5431,8 @@ function selosGastoHTML(item, opcoes){
   if(item.data && o.data !== false) selos.push(`<span class="selo-fatura"><i class="ph ph-calendar-blank"></i>${item.data.split('-').reverse().join('/')}</span>`);
   if(o.cartao && item.cartao) selos.push(`<span class="selo-fatura"><i class="ph ph-credit-card"></i>${escHtml(item.cartao)}</span>`);
   if(item.origem === 'manual') selos.push('<span class="selo-fatura">manual</span>');
+  if(item.origem === 'tempo-real') selos.push('<span class="selo-fatura recorrente">lançada em tempo real</span>');
+  if(item.nomeManual) selos.push(`<span class="selo-fatura">vocês chamaram de: ${escHtml(item.nomeManual)}</span>`);
   return selos.join('');
 }
 function originalGastoHTML(item){
@@ -5456,6 +5869,24 @@ function analiseCartoes(mes){
     const item = { ...i, cartao: nomeCartao(i.cartaoId), origem: 'manual', parcelaAtual: null, parcelaTotal: null };
     if(cartoesComFatura.has(String(i.cartaoId))) manuaisIgnorados.push(item); else itens.push(item);
   });
+  // Compras em tempo real: entram classificadas no mês corrente.
+  // Confirmada na fatura não entra (já está no item oficial);
+  // lançada com fatura importada só entra se não casar com nenhum
+  // item oficial (simulação, sem alterar nada na análise).
+  comprasCartaoDoMes(mes).forEach(o => {
+    if(['confirmada', 'removida'].includes(o.status)) return;
+    if(o.status === 'lancada' && cartoesComFatura.has(String(o.cartaoId))){
+      const fatura = m.faturas[o.cartaoId];
+      const simulacao = conciliarComprasCartaoComFatura(o.cartaoId, mes, fatura.itens || [], { simular: true });
+      if(simulacao.confirmadas.some(c => String(c.compraId) === String(o.compraId))) return;
+    }
+    itens.push({ data: o.data, desc: o.desc, valor: o.valor, cartaoId: o.cartaoId,
+      cartao: nomeCartao(o.cartaoId), origem: 'tempo-real', compraId: o.compraId,
+      quem: o.quem, categoria: o.categoria, categoriaManual: o.categoriaManual,
+      parcelaAtual: o.parcelaTotal > 1 ? o.parcelaAtual : null,
+      parcelaTotal: o.parcelaTotal > 1 ? o.parcelaTotal : null,
+      statusTempoReal: o.status, mesAnalise: mes });
+  });
   // Reclassificação retroativa na exibição/análise de todos os
   // cartões: o dado bruto guardado não é reescrito.
   itens.forEach(i => {
@@ -5621,7 +6052,7 @@ function verificarRecorrencia(mes) {
       mAtual.vencimentos[f.id] = novaData;
       mudou = true;
     }
-    if(mAtual.valoresFixos[f.id] === undefined && mAnt.valoresFixos && mAnt.valoresFixos[f.id] !== undefined && !(Array.isArray(f.valoresVigencia) && f.valoresVigencia.some(v => v.desde <= mes))) {
+    if(f.tipo !== 'Cartão' && mAtual.valoresFixos[f.id] === undefined && mAnt.valoresFixos && mAnt.valoresFixos[f.id] !== undefined && !(Array.isArray(f.valoresVigencia) && f.valoresVigencia.some(v => v.desde <= mes))) {
       mAtual.valoresFixos[f.id] = mAnt.valoresFixos[f.id];
       mudou = true;
     }
@@ -5634,6 +6065,7 @@ function normalizarDados() {
   if (!state) return;
   if (!state.emprestimos) state.emprestimos = [];
   if (!state.terceiros) state.terceiros = [];
+  if (!Array.isArray(state.comprasCartao)) state.comprasCartao = [];
   state.perfil = state.perfil || {}; state.perfil.avatares = state.perfil.avatares || {};
   state.cfg = state.cfg || { limiteIfood: 600 };
   if (state.cfg.comprasCartaoNaFatura === undefined) state.cfg.comprasCartaoNaFatura = false;
@@ -5718,6 +6150,7 @@ function loadStateFromFirebase() {
       if(!state.metas) state.metas = [];
       if(!state.emprestimos) state.emprestimos = [];
       if(!state.terceiros) state.terceiros = [];
+      if(!Array.isArray(state.comprasCartao)) state.comprasCartao = [];
       if(!state.cfg) state.cfg = { limiteIfood: 600, comprasCartaoNaFatura: false };
       normalizarDados();
       localStorage.setItem('financas_local', JSON.stringify(state));
@@ -5795,8 +6228,13 @@ function getMes(y){
   return m;
 }
 
-function getValorFixa(f, m, mes) {
+function getValorFixaBase(f, m, mes) {
   if(m.valoresFixos && m.valoresFixos[f.id] !== undefined) return m.valoresFixos[f.id];
+  // Cartão muda todo mês: sem valor lançado/importado neste mês, a
+  // base é ZERO. Nada de repetir a fatura anterior como previsão
+  // (falsa projeção); só entra o acumulado em tempo real e as
+  // parcelas/assinaturas realmente conhecidas daquele ciclo.
+  if(f && f.tipo === 'Cartão') return 0;
   // Valor vigente "daqui pra frente": última vigência até o mês consultado.
   if(Array.isArray(f.valoresVigencia) && f.valoresVigencia.length){
     const ref = mes || MES_DO_OBJETO.get(m) || ($('mes') && $('mes').value) || '';
@@ -5805,6 +6243,18 @@ function getValorFixa(f, m, mes) {
     if(vigente) return vigente.valor;
   }
   return f.valor || 0;
+}
+// Previsão do cartão: enquanto a fatura oficial não é importada, o
+// acumulado das compras em tempo real alimenta a previsão — ela
+// nunca fica abaixo do que vocês já lançaram comprando. Com fatura
+// importada vale o total oficial, sem somar o acumulado de novo.
+function getValorFixa(f, m, mes) {
+  const base = getValorFixaBase(f, m, mes);
+  if(!f || f.tipo !== 'Cartão') return base;
+  const ref = mes || MES_DO_OBJETO.get(m) || '';
+  if(!ref || (m.faturas && m.faturas[f.id])) return base;
+  const acumulado = resumoFaturaEmFormacao(f.id, ref).total;
+  return Math.max(base, acumulado);
 }
 
 
@@ -5988,8 +6438,8 @@ function abrirModalLancamento(){
         : `Gasto de <strong>${fmt(valor)}</strong> em ${mesPorExtenso(mes)}`;
       if(v.responsavel === 'Casal') txt += ` Meio a meio: <strong>${fmt(valor / 2)}</strong> para cada uma.`;
       else txt += ` É gasto pessoal da <strong>${escHtml(nomeExibido(v.responsavel))}</strong>.`;
-      if(v.forma === 'Cartão de crédito' && cfgAtual().comprasCartaoNaFatura)
-        txt += ' Como a regra “já está na fatura” está ligada, não soma duas vezes no saldo.';
+      if(v.forma === 'Cartão de crédito')
+        txt += ' Entra na <strong>fatura em formação</strong> do cartão em tempo real e concilia com o PDF depois, sem duplicar.';
       if(v.repetir && parcelas === 1) txt += ' Repete nos próximos 12 meses.';
       return txt;
     },
@@ -6019,6 +6469,18 @@ function abrirModalLancamento(){
         return true;
       }
       const cartaoId = v.forma === 'Cartão de crédito' ? (v.cartaoId || '') : '';
+      if(cartaoId){
+        // Compra no cartão entra na fatura em formação em tempo
+        // real (não vira gasto solto duplicando a fatura).
+        const resultado = adicionarCompraCartao({ cartaoId, desc: desc || v.categoria,
+          valorTotal: valor, data: v.data, parcelas, quem: v.responsavel,
+          categoria: normalizarCategoriaExibicao(v.categoria), categoriaManual: true });
+        if(resultado.erro) return resultado.erro;
+        save();
+        const resumo = resumoFaturaEmFormacao(cartaoId, String(v.data).slice(0, 7));
+        toast(`Compra lançada no cartão. Fatura em formação: ${fmt(resumo.total)} acumulado.`, 'sucesso');
+        return true;
+      }
       const mesesRepetir = v.repetir && parcelas === 1 ? 12 : parcelas;
       for(let i = 0; i < mesesRepetir; i++){
         const mTarget = getMes(avancarMes(mes, i));
@@ -6146,10 +6608,22 @@ function aplicarCamposFixa(f, v, mes, m, ehNova){
   const venc = v.vencimento;
   const diaVenc = parseInt(String(venc).slice(8, 10)) || 1;
   if(ehNova){
-    f.valor = valor;
+    f.valor = v.tipo === 'Cartão' ? 0 : valor;
     f.dia = diaVenc;
     f.startMonth = v.frequencia === 'mensal' ? String(venc).slice(0, 7) : v.mesReferencia;
     getMes(String(venc).slice(0, 7)).vencimentos[f.id] = venc;
+    if(v.tipo === 'Cartão' && valor > 0) getMes(String(venc).slice(0, 7)).valoresFixos[f.id] = valor;
+  } else if(v.tipo === 'Cartão'){
+    // Fatura muda todo mês: valor editado vale só neste mês.
+    m.valoresFixos[f.id] = valor;
+    f.dia = diaVenc;
+    const mesVencCartao = String(venc).slice(0, 7);
+    if(mesVencCartao !== mes){
+      getMes(mesVencCartao).vencimentos[f.id] = venc;
+      if(m.vencimentos) delete m.vencimentos[f.id];
+    } else {
+      m.vencimentos[f.id] = venc;
+    }
   } else {
     if(v.aplicarValor === 'cadastro'){
       f.valor = valor;
@@ -8390,32 +8864,79 @@ function analiseEconomia(mes){
       'É a maior categoria do mês: teto 20% menor, conferindo no meio do mês.');
   tetos.sort((a, b) => b.economia - a.economia);
   const economiaPrevista = tetos.reduce((acc, t) => acc + t.economia, 0);
-  // Contas já conhecidas do mês que vem (recorrentes, parcelas que
-  // continuam, anual que cai): valor conhecido, fatura real varia.
-  const mSeguinte = (state.meses && state.meses[mesSeguinte]) || { valoresFixos: {} };
+  // Contas já conhecidas do mês que vem: conta recorrente/parcelada/
+  // anual pelo valor dela; CARTÃO só pelo que já é conhecido daquele
+  // ciclo (compras lançadas em tempo real + parcelas que caem nele).
+  // A fatura deste mês NUNCA é copiada como previsão do mês que vem.
+  const mSeguinte = getMes(mesSeguinte);
   const contasSeguinte = state.fixas
     .filter(f => fixaAtivaNoMes(f, mesSeguinte))
-    .map(f => ({ nome: f.nome, tipo: f.tipo || 'Conta', frequencia: frequenciaFixa(f),
-      valor: getValorFixa(f, mSeguinte, mesSeguinte) }))
+    .map(f => {
+      if(f.tipo === 'Cartão'){
+        const formacao = resumoFaturaEmFormacao(f.id, mesSeguinte);
+        const oficial = mSeguinte.faturas && mSeguinte.faturas[f.id]
+          ? mSeguinte.faturas[f.id].total : 0;
+        const parcelasConhecidas = analiseCartoes(mes).despesas
+          .filter(i => String(i.cartaoId) === String(f.id) && i.origem !== 'tempo-real')
+          // Parcela já lançada em tempo real no mês seguinte já está
+          // na formação dele: não soma a mesma parcela duas vezes.
+          .filter(i => !comprasCartaoDoMes(mesSeguinte, f.id).some(o =>
+            o.parcelaTotal > 1 && o.status !== 'removida' &&
+            Math.abs(o.valor - i.valorAnalise) <= 0.01))
+          .filter(i => {
+            const atual = i.parcelaAtual || i.exibicao.parcelaAtual;
+            const totalP = i.parcelaTotal || i.exibicao.parcelaTotal;
+            return totalP && atual && atual < totalP;
+          })
+          .reduce((acc, i) => acc + i.valorAnalise, 0);
+        return { nome: f.nome, tipo: 'Cartão', frequencia: frequenciaFixa(f),
+          valor: oficial > 0 ? oficial : formacao.total + parcelasConhecidas,
+          conhecidoCartao: formacao.total, parcelasConhecidas, oficial };
+      }
+      return { nome: f.nome, tipo: f.tipo || 'Conta', frequencia: frequenciaFixa(f),
+        valor: getValorFixa(f, mSeguinte, mesSeguinte) };
+    })
     .filter(f => f.valor > 0.005)
     .sort((a, b) => b.valor - a.valor);
+  // Assinaturas conhecidas que caem no mês que vem (sem duplicar se
+  // já foram lançadas em tempo real naquele ciclo).
+  const assinaturasJaLancadasSeguinte = comprasCartaoDoMes(mesSeguinte)
+    .filter(o => o.status !== 'removida' &&
+      normalizarCategoriaExibicao(o.categoria || categoriaSugeridaCompraCartao(o.desc)) === 'Assinaturas e streaming')
+    .reduce((acc, o) => acc + o.valor, 0);
+  const assinaturasConhecidasSeguinte = Math.max(0, assinaturas - assinaturasJaLancadasSeguinte);
+  if(assinaturasConhecidasSeguinte > 0.005)
+    contasSeguinte.push({ nome: 'Assinaturas conhecidas nos cartões', tipo: 'Cartão',
+      frequencia: 'mensal', valor: assinaturasConhecidasSeguinte, assinaturaConhecida: true });
+  contasSeguinte.sort((a, b) => b.valor - a.valor);
   const totalSeguinte = contasSeguinte.reduce((acc, f) => acc + f.valor, 0);
   const totalSeguinteCartoes = contasSeguinte.filter(f => f.tipo === 'Cartão').reduce((acc, f) => acc + f.valor, 0);
   const planoProximoMes = {
     mes: mesSeguinte, mesNome: mesPorExtenso(mesSeguinte), tetos, economiaPrevista,
     contas: contasSeguinte, totalContas: totalSeguinte, totalCartoes: totalSeguinteCartoes,
+    assinaturasConhecidas: assinaturasConhecidasSeguinte,
+    cartoesAindaNaoLancados: true,
     comPlano: Math.max(0, totalSeguinte - economiaPrevista),
     faturasComPlano: Math.max(0, totalSeguinteCartoes - economiaPrevista)
   };
 
   // Meses seguintes: parcelas que caem, anuais e trajetória
   const liberacoes = [];
-  itensParcelados.forEach(i => {
+  itensParcelados.filter(i => i.origem !== 'tempo-real').forEach(i => {
     const atual = i.parcelaAtual || i.exibicao.parcelaAtual;
     const totalP = i.parcelaTotal || i.exibicao.parcelaTotal;
     const restantes = totalP - atual;
     liberacoes.push({ nome: i.nomeLimpo || i.desc, valor: i.valorAnalise,
       restantes, liberaEm: avancarMes(mes, restantes + 1), tipo: 'parcela de cartão' });
+  });
+  // Parcelas lançadas em tempo real: libera depois da última, uma vez.
+  comprasCartaoTempoReal().filter(c => (parseInt(c.parcelas) || 1) > 1).forEach(c => {
+    const ocorrencias = ocorrenciasCompraCartao(c).filter(o => o.status !== 'removida');
+    const futuras = ocorrencias.filter(o => o.mes > mes);
+    if(!futuras.length) return;
+    liberacoes.push({ nome: c.desc, valor: valorParcelaCompraCartao(c, c.parcelas),
+      restantes: futuras.length, liberaEm: avancarMes(ocorrencias[ocorrencias.length - 1].mes, 1),
+      tipo: 'parcela lançada em tempo real' });
   });
   parceladasFixas.forEach(f => {
     if(f.restantes > 0) liberacoes.push({ nome: f.nome, valor: f.valor,
@@ -8432,7 +8953,12 @@ function analiseEconomia(mes){
     }).sort((a, b) => a.caiEm.localeCompare(b.caiEm));
   const parcelasSaindoEm = desloc => {
     let total = 0;
-    itensParcelados.forEach(i => {
+    // Só parcela realmente conhecida sai no mês futuro; fatura
+    // anterior não é projetada. Tempo real entra pela ocorrência.
+    comprasCartaoDoMes(avancarMes(mes, desloc))
+      .filter(o => o.parcelaTotal > 1 && o.status !== 'removida')
+      .forEach(o => { total += o.valor; });
+    itensParcelados.filter(i => i.origem !== 'tempo-real').forEach(i => {
       const restantes = (i.parcelaTotal || i.exibicao.parcelaTotal) - (i.parcelaAtual || i.exibicao.parcelaAtual);
       if(restantes >= desloc) total += i.valorAnalise;
     });
@@ -8634,10 +9160,10 @@ function renderEconomia(mes){
           <span class="sub">${fmt(plano.economiaPrevista * 12)}/ano se mantiver os tetos</span></div>
         <div class="item"><span class="lbl">Contas já conhecidas de ${escHtml(plano.mesNome)}</span>
           <strong>${fmt(plano.totalContas)}</strong>
-          <span class="sub">${plano.contas.length} conta(s)/cartão(ões) recorrentes, parcelas que continuam e anual que cai — valor conhecido, fatura real pode variar</span></div>
+          <span class="sub">só o conhecido: contas recorrentes, parcelas/assinaturas que caem e compras já lançadas. Fatura de cartão <strong>não</strong> é copiada do mês anterior — o resto ainda não foi lançado</span></div>
         <div class="item"><span class="lbl">Com o plano, viria</span>
           <strong>${fmt(plano.comPlano)}</strong>
-          <span class="sub">${fmt(plano.economiaPrevista)} mais baixo que o conhecido${plano.totalCartoes > 0 ? ` · faturas de ${fmt(plano.totalCartoes)} para ${fmt(plano.faturasComPlano)}` : ''} (simulação)</span></div>
+          <span class="sub">${fmt(plano.economiaPrevista)} mais baixo que o conhecido${plano.totalCartoes > 0 ? ` · conhecido nos cartões ${fmt(plano.totalCartoes)}` : ''} (simulação; compras novas do mês que vem entram conforme forem lançadas)</span></div>
       </div>
       ${plano.contas.length ? `<details class="rel-detalhe" style="margin-top:14px"><summary>Contas já conhecidas de ${escHtml(plano.mesNome)} — detalhe</summary>
         ${plano.contas.slice(0, 10).map(c => linha(c.nome, `${c.tipo}${c.frequencia !== 'mensal' ? ' · ' + c.frequencia : ''}`, fmt(c.valor), '')).join('')}
@@ -8806,7 +9332,7 @@ function textoEconomia(mes){
     partes.push(SEP, `🧭 *2. PLANO PRO MÊS QUE VEM — ${pl.mesNome.toUpperCase()}* (simulação, sem promessa)`);
     pl.tetos.forEach(t => partes.push(`• ${t.titulo} — até *${fmt(t.teto)}* (− ${fmt(t.economia)})`));
     partes.push(`💚 Economia prevista: *${fmt(pl.economiaPrevista)}/mês* (${fmt(pl.economiaPrevista * 12)}/ano se mantiver)`);
-    partes.push(`• Contas já conhecidas de ${pl.mesNome}: *${fmt(pl.totalContas)}* → com o plano viria *${fmt(pl.comPlano)}* (${fmt(pl.economiaPrevista)} mais baixo)`);
+    partes.push(`• Contas já conhecidas de ${pl.mesNome}: *${fmt(pl.totalContas)}* → com o plano viria *${fmt(pl.comPlano)}* (${fmt(pl.economiaPrevista)} mais baixo). Fatura de cartão não é copiada do mês anterior: só parcela/assinatura conhecida e compra já lançada.`);
   }
   if(focoTxt && (focoTxt.mesesSeguintes.liberacoes.length || focoTxt.mesesSeguintes.anuais.length)){
     const sg = focoTxt.mesesSeguintes;
@@ -9945,6 +10471,7 @@ function renderCartoes(mes){
       }).join('') + '</div>'
     : '<p class="empty">Nenhum cartão cadastrado. Adicione em Contas e Cartões.</p>';
   renderFaturasImportadasAcoes(mes);
+  renderFaturaFormacao(mes);
   if(!an.itens.length){
     const faturasPrevistas = cartoesCadastrados
       .map(f => ({ nome: nomeCartaoExibicao(f.nome), valor: getValorFixa(f, mCartoes, mes) }))
