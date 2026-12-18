@@ -133,6 +133,14 @@ function criarAmbiente() {
       processarTextosPrintFatura, lerImagensFatura, dadosChecklist, normalizarDados,
       totalPagoGrupoCartao, pagamentosGrupoCartao, pagamentosGrupoCartaoDetalhado,
       pagamentosIgnoradosGrupoCartao, historicoPagamentosHTML, contarPagamentoMesmoAssim, listaEmprestimos, emprestimoNormalizado,
+      validarDivisaoCompra, normalizarSubitensCompra, subitensValidosCompra,
+      escalarSubitensCompra, expandirItemAnaliseSubitens, resumoDivisaoCompraHTML,
+      subcategoriasCompra, registrarSubcategoriaCompra, abrirModalDivisaoCompra,
+      fecharModalDivisaoCompra, atualizarSubitemDivisao, adicionarSubitemDivisao,
+      removerSubitemDivisao, preencherRestanteDivisao, confirmarDivisaoCompra,
+      removerDivisaoCompraEditor, abrirDivisaoCampoModal, abrirDivisaoPreviaFatura,
+      divisaoPreviaInvalida, abrirDivisaoItemFaturaImportada, botaoDivisaoGastoHTML,
+      get divisaoCompraEditor(){ return divisaoCompraEditor; },
       get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
       set faturaPreview(v){ faturaPreview = v; }
@@ -3798,6 +3806,155 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   eq(rel61b.detalhes.filter(d => d.valor === 295 && d.quem === 'Vanny').length, 1,
     'real61: parcial dela 295 Digio uma vez');
   ok(!html.includes('transfere'), 'nenhuma tela menciona transferencia (61)');
+
+
+  // ============================================================
+  console.log('\n[62] Divisao de compra em itens');
+  const divisaoServe = [
+    { descricao: 'Feira da casa', categoria: 'Alimentação (feira do mês)', valor: 67.65 },
+    { descricao: 'Ração', categoria: 'Pets', valor: 40.00 }
+  ];
+  const valida62 = t.validarDivisaoCompra(107.65, divisaoServe);
+  eq(valida62.fecha, true, 'divisao62: 67,65 + 40,00 fecha 107,65');
+  perto(valida62.restante, 0, 'divisao62: restante zero');
+  const errada62 = t.validarDivisaoCompra(107.65, [
+    divisaoServe[0], { descricao: 'Ração', categoria: 'Pets', valor: 30 }]);
+  eq(errada62.fecha, false, 'divisao62: soma errada nao fecha');
+  perto(errada62.restante, 10, 'divisao62: restante visivel de 10,00');
+  ok(errada62.erro.includes('faltam'), 'divisao62: erro explica quanto falta');
+  ok(t.subcategoriasCompra().some(x => x.descricao === 'Castração') &&
+     t.subcategoriasCompra().some(x => x.descricao === 'Areia/higiene'),
+    'divisao62: atalhos pets castracao/remedio/areia existem');
+  t.state = estadoBase(); el('mes').value = '2026-12';
+  eq(t.registrarSubcategoriaCompra('Tapete higiênico', 'Pets'), true,
+    'divisao62: criar outra subcategoria salva atalho');
+  ok(t.subcategoriasCompra().some(x => x.descricao === 'Tapete higiênico'),
+    'divisao62: subcategoria criada aparece nos atalhos');
+
+  // Previa PDF/print: Mercadinho Serve do print dela.
+  t.state = estadoBase(); el('mes').value = '2026-12';
+  t.faturaPreview = { cartaoId: 'fatura', mes: '2026-12', total: 107.65,
+    vencimento: '2026-12-20', origem: 'print', avisos: [], itens: [
+      { desc: 'MERCADINHO SERVE', valor: 107.65, data: '2026-12-14',
+        categoria: 'Alimentação (feira do mês)' }] };
+  t.renderFaturaPreview();
+  ok(el('faturaPreview').innerHTML.includes('Dividir em itens'),
+    'divisao62: previa tem botao Dividir em itens');
+  eq(t.abrirDivisaoPreviaFatura(0), true, 'divisao62: editor abre da previa');
+  ok(el('modal-root').innerHTML.includes('Castração') &&
+     el('modal-root').innerHTML.includes('Veterinário') &&
+     el('modal-root').innerHTML.includes('Brinquedo'),
+    'divisao62: editor mostra atalhos pets');
+  t.divisaoCompraEditor.subitens = [
+    { descricao: 'Feira da casa', categoria: 'Alimentação (feira do mês)', valor: 67.65 },
+    { descricao: 'Ração', categoria: 'Pets', valor: 30 }];
+  eq(t.confirmarDivisaoCompra(), false, 'divisao62: editor trava soma errada');
+  ok(el('modal-root').innerHTML.includes('Faltam'),
+    'divisao62: editor mostra restante quando nao fecha');
+  t.atualizarSubitemDivisao(1, 'valor', '40,00');
+  eq(t.confirmarDivisaoCompra(), true, 'divisao62: editor salva soma fechando');
+  eq(t.faturaPreview.itens[0].subitens.length, 2,
+    'divisao62: subitens ficam no item da previa');
+  ok(el('faturaPreview').innerHTML.includes('Ração') &&
+     el('faturaPreview').innerHTML.includes('Editar divisão'),
+    'divisao62: previa mostra resumo e editar divisao');
+  el('faturaTotalInput').value = '107.65';
+  el('faturaVencInput').value = '2026-12-20';
+  el('faturaLimiteInput').value = '';
+  eq(await t.confirmarFatura(), true, 'divisao62: confirma fatura dividida');
+  const an62 = t.analiseCartoes('2026-12');
+  perto(an62.totalGastos, 107.65, 'divisao62: analise total nao duplica');
+  perto(an62.porCategoria['Alimentação (feira do mês)'], 67.65,
+    'divisao62: analise alimentacao 67,65');
+  perto(an62.porCategoria.Pets, 40, 'divisao62: analise pets 40,00');
+  eq(an62.relatorio.subcategorias.length, 2,
+    'divisao62: relatorio lista subcategorias');
+  perto(an62.relatorio.subcategorias.find(x => x.nome === 'Ração').total, 40,
+    'divisao62: relatorio racao 40,00');
+  const cats62 = t.categoriasDetalhadas('2026-12');
+  perto(cats62.porCategoria.Pets, 40, 'divisao62: categorias detalhadas pets');
+  perto(cats62.subcategorias.find(x => x.nome === 'Ração').total, 40,
+    'divisao62: onde economizar subcategoria racao');
+  ok(t.relatorioCartoesExatoHTML(an62.relatorio).includes('Itens detalhados'),
+    'divisao62: relatorio exato mostra itens detalhados');
+  t.renderEconomia('2026-12');
+  ok(el('economiaConteudo').innerHTML.includes('Ração'),
+    'divisao62: Onde economizar mostra racao separada');
+  ok(t.textoEconomia('2026-12').includes('Ração'),
+    'divisao62: texto economia mostra subcategoria');
+  // Editar/remover depois de importada desfaz a separacao.
+  eq(t.abrirDivisaoItemFaturaImportada('2026-12', 'fatura', 0), true,
+    'divisao62: edita divisao depois de importada');
+  eq(t.removerDivisaoCompraEditor(), true, 'divisao62: remove divisao depois');
+  const anSem62 = t.analiseCartoes('2026-12');
+  perto(anSem62.porCategoria['Alimentação (feira do mês)'], 107.65,
+    'divisao62: sem divisao volta categoria da compra');
+  eq(anSem62.porCategoria.Pets || 0, 0, 'divisao62: sem divisao pets some');
+
+  // Tempo real parcelado: subitens escalam por parcela e somam.
+  t.state = estadoBase(); el('mes').value = '2026-12';
+  const erroTempo62 = t.adicionarCompraCartao({ cartaoId: 'fatura',
+    desc: 'Mercadinho Serve', valorTotal: 107.65, data: '2026-12-14',
+    parcelas: 1, quem: 'Casal', categoria: 'Alimentação (feira do mês)',
+    subitens: [divisaoServe[0]] });
+  ok(!!erroTempo62.erro, 'divisao62: tempo real rejeita divisao incompleta');
+  const compra62 = t.adicionarCompraCartao({ cartaoId: 'fatura',
+    desc: 'Mercadinho Serve', valorTotal: 107.65, data: '2026-12-14',
+    parcelas: 2, quem: 'Casal', categoria: 'Alimentação (feira do mês)',
+    subitens: divisaoServe }).compra;
+  ok(!!compra62 && compra62.subitens.length === 2,
+    'divisao62: tempo real salva subitens');
+  const oc62 = t.comprasCartaoDoMes('2027-01', 'fatura')
+    .find(o => o.compraId === compra62.id);
+  perto(oc62.subitens.reduce((soma, x) => soma + x.valor, 0), oc62.valor,
+    'divisao62: parcela seguinte subitens fecham a parcela');
+  t.abrirModalCompraCartao('fatura', compra62.id);
+  ok(t.modalAtual.campos.some(c => c.id === 'subitens' && c.tipo === 'divisaoCompra'),
+    'divisao62: modal tempo real tem campo divisao');
+  ok(el('modal-root').innerHTML.includes('Editar divisão'),
+    'divisao62: modal tempo real mostra editar divisao');
+  t.fecharModalSistema();
+  const editErro62 = t.editarCompraCartao(compra62.id, { valorTotal: 120 });
+  ok(!!editErro62.erro, 'divisao62: mudar total sem ajustar divisao trava');
+  eq(t.editarCompraCartao(compra62.id, { subitens: null }).compra.subitens, undefined,
+    'divisao62: remover divisao tempo real desfaz');
+
+  // Lancamento normal pelo modal, sem cartao.
+  t.state = estadoBase(); el('mes').value = '2026-12';
+  t.abrirModalLancamento();
+  Object.assign(t.modalAtual.valores, { valor: '107,65', tipo: 'gasto',
+    responsavel: 'Casal', categoria: 'Mercado', desc: 'Mercadinho Serve',
+    forma: 'Pix', data: '2026-12-14', parcelas: 1, repetir: false, status: 'pago' });
+  eq(t.abrirDivisaoCampoModal('subitens'), true,
+    'divisao62: editor abre do lancamento normal');
+  t.divisaoCompraEditor.subitens = divisaoServe.map(x => ({ ...x }));
+  eq(t.confirmarDivisaoCompra(), true, 'divisao62: divisao volta ao modal normal');
+  ok(!!t.modalAtual && t.modalAtual.valores.subitens.length === 2,
+    'divisao62: modal normal preserva valores e divisao');
+  eq(t.confirmarModalAtual(), true, 'divisao62: lancamento normal confirma');
+  const outro62 = t.state.meses['2026-12'].outros
+    .find(x => x.desc === 'Mercadinho Serve');
+  ok(!!outro62 && outro62.subitens.length === 2,
+    'divisao62: lancamento normal salva subitens');
+  const catsNormal62 = t.categoriasDetalhadas('2026-12');
+  perto(catsNormal62.porCategoria.Pets, 40,
+    'divisao62: lancamento normal pets separado na analise');
+  perto(catsNormal62.total, 107.65,
+    'divisao62: lancamento normal total sem duplicar');
+  t.renderLancamentos('2026-12');
+  ok(el('lancBody').innerHTML.includes('Ração') &&
+     el('lancBody').innerHTML.includes('Editar divisão'),
+    'divisao62: lista lancamentos mostra divisao e editar');
+  t.editLancamento('outro', outro62.id);
+  ok(t.modalAtual.campos.some(c => c.id === 'subitens'),
+    'divisao62: editar lancamento tem divisao');
+  eq(t.abrirDivisaoCampoModal('subitens'), true,
+    'divisao62: editor abre da edicao');
+  eq(t.removerDivisaoCompraEditor(), true,
+    'divisao62: remove divisao na edicao');
+  eq(t.confirmarModalAtual(), true, 'divisao62: edicao sem divisao salva');
+  eq(outro62.subitens, undefined, 'divisao62: divisao removida do lancamento');
+  ok(!html.includes('transfere'), 'nenhuma tela menciona transferencia (62)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);

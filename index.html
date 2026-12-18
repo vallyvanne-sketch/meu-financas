@@ -1351,7 +1351,7 @@ html,body{overflow-x:hidden}
 .fatura-previa-topo{padding:16px;background:linear-gradient(135deg,var(--surface-2),var(--surface));border-bottom:1px solid var(--border);border-radius:14px 14px 0 0}
 .fatura-previa-topo h3{margin:0;font-size:16px;letter-spacing:-.02em}
 .fatura-previa-topo p{margin:3px 0 0;color:var(--text-muted);font-size:12.5px;line-height:1.5}
-.fatura-previa-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.fatura-previa-campos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}.fatura-previa-campos>div{min-width:0}.fatura-previa-campos input{width:100%;min-width:0;box-sizing:border-box}
 .fatura-previa-campos label{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px}
 .fatura-previa-campos input{min-height:50px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .fatura-previa-resumo{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
@@ -1823,6 +1823,37 @@ details.sem-classificacao.rel-confirmar>summary::-webkit-details-marker{display:
   .rel-cat-topo b{font-size:13px}
 }
 
+
+/* ===== Divisão de compra em itens ===== */
+.divisao-resumo{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.divisao-resumo .subitens{display:flex;flex-wrap:wrap;gap:5px}
+.divisao-resumo .subitem{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:5px 8px;font-size:11px;line-height:1.35;max-width:100%;font-weight:700;color:var(--text-muted)}
+.divisao-resumo .subitem b{color:var(--text-main)}
+.btn-dividir-compra{min-height:38px;white-space:nowrap}
+.divisao-campo-resumo{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px dashed var(--border-strong);border-radius:12px;padding:11px;background:var(--surface-2)}
+.divisao-campo-resumo .txt{flex:1;min-width:180px;color:var(--text-muted);font-size:12.5px;line-height:1.5}
+.divisao-campo-resumo .txt b{color:var(--text-main)}
+.divisao-atalhos{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
+.divisao-atalhos button{border:1px solid var(--border-strong);background:var(--surface);color:var(--text-main);border-radius:99px;padding:8px 11px;font-weight:750;font-size:12.5px;min-height:40px}
+.divisao-atalhos button:active{transform:scale(.98)}
+.divisao-linhas{display:flex;flex-direction:column;gap:10px}
+.divisao-linha{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 112px 42px;gap:8px;align-items:end;border:1px solid var(--border);background:var(--surface-2);border-radius:13px;padding:11px}
+.divisao-linha label{display:block;font-size:10.5px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px}
+.divisao-linha>div{min-width:0}.divisao-linha input,.divisao-linha select{width:100%;min-width:0;box-sizing:border-box;min-height:46px}
+.divisao-linha .remover{width:42px;height:46px}
+.divisao-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:13px;border-radius:12px;padding:12px 13px;background:var(--primary-light);font-size:13px;line-height:1.55}
+.divisao-total.erro{background:var(--danger-light);color:var(--danger)}
+.divisao-total.ok{background:var(--success-light);color:var(--success)}
+.divisao-acoes-linha{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.divisao-acoes-linha button{min-height:44px;flex:1}
+@media(max-width:640px){
+ .divisao-linha{grid-template-columns:minmax(0,1fr) 104px 42px}
+ .divisao-linha .campo-desc{grid-column:1/-1}
+ .divisao-linha .campo-cat{grid-column:1}
+ .fatura-previa-item{align-items:flex-start;flex-wrap:wrap}
+ .fatura-previa-valor{margin-left:auto}
+ .btn-dividir-compra{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
@@ -2810,6 +2841,7 @@ function cfgAtual(){
   if(!Array.isArray(c.categoriasPersonalizadas)) c.categoriasPersonalizadas = [];
   if(!c.regrasCategoriaEstabelecimento || typeof c.regrasCategoriaEstabelecimento !== 'object' || Array.isArray(c.regrasCategoriaEstabelecimento)) c.regrasCategoriaEstabelecimento = {};
   if(!Array.isArray(c.categoriasReceitaPersonalizadas)) c.categoriasReceitaPersonalizadas = [];
+  if(!Array.isArray(c.subcategoriasCompra)) c.subcategoriasCompra = [];
   return c;
 }
 function nomeExibido(pessoa){
@@ -2999,6 +3031,16 @@ function renderModal(){
       controle = `<div class="parcelas-visual" role="group" aria-label="${escHtml(campo.label || 'Parcelas')}">` +
         opcoes.map(n => `<button type="button" class="parcela-opcao ${Number(v) === n ? 'ativo' : ''}" aria-pressed="${Number(v) === n}"
           onclick="modalEscolher('${campo.id}', '${n}')">${n}x${n === 1 ? '<span>à vista</span>' : base > 0 ? `<span>${fmt(base / n)}</span>` : '<span>&nbsp;</span>'}</button>`).join('') + '</div>';
+    } else if(campo.tipo === 'divisaoCompra'){
+      const totalDivisao = parseValorInput(m.valores[campo.totalId || 'valor']);
+      const categoriaDivisao = m.valores[campo.categoriaId || 'categoria'] || 'Outros';
+      const temDivisao = Array.isArray(v) && v.length;
+      controle = `<div class="divisao-campo-resumo"><div class="txt">` +
+        (temDivisao
+          ? `<b>Compra dividida em ${v.length} item(ns)</b>${resumoDivisaoCompraHTML(v, totalDivisao, categoriaDivisao)}`
+          : `<b>Tem mais de uma coisa nessa compra?</b><br>Ex.: feira + ração dos pets. A análise separa sem duplicar o total.`) +
+        `</div><button type="button" class="ghost btn-dividir-compra" onclick="abrirDivisaoCampoModal('${campo.id}')">` +
+        `<i class="ph ph-list-bullets"></i> ${temDivisao ? 'Editar divisão' : 'Dividir em itens'}</button></div>`;
     } else if(campo.tipo === 'toggle'){
       controle = `<div class="toggle-linha"><div><b>${escHtml(campo.label || '')}</b>${campo.desc ? `<span>${escHtml(campo.desc)}</span>` : ''}</div>
         <button type="button" class="toggle ${v ? 'ativo' : ''}" role="switch" aria-checked="${!!v}" aria-label="${escHtml(campo.label || '')}"
@@ -3009,7 +3051,7 @@ function renderModal(){
         oninput="modalCampo('${campo.id}', this.value, true)"
         onkeydown="if(event.key==='Enter'){event.preventDefault();confirmarModalAtual();}">`;
     }
-    const rotulo = ['checkbox','toggle'].includes(campo.tipo) ? '' : `<label for="mc-${campo.id}">${escHtml(campo.label || '')}</label>`;
+    const rotulo = ['checkbox','toggle','divisaoCompra'].includes(campo.tipo) ? '' : `<label for="mc-${campo.id}">${escHtml(campo.label || '')}</label>`;
     return `<div class="campo" id="mc-wrap-${campo.id}">${rotulo}${controle}${ajuda}${erro}</div>`;
   }).join('');
   raiz.innerHTML = `
@@ -3088,6 +3130,11 @@ function validarModal(){
       if(isNaN(n)) m.erros[campo.id] = 'Número inválido.';
       else if(campo.min !== undefined && n < campo.min) m.erros[campo.id] = `Mínimo: ${campo.min}.`;
       else if(campo.max !== undefined && n > campo.max) m.erros[campo.id] = `Máximo: ${campo.max}.`;
+    }
+    if(campo.tipo === 'divisaoCompra' && Array.isArray(v) && v.length){
+      const validacao = validarDivisaoCompra(parseValorInput(m.valores[campo.totalId || 'valor']),
+        v, m.valores[campo.categoriaId || 'categoria']);
+      if(!validacao.fecha) m.erros[campo.id] = validacao.erro + ' Edite a divisão ou remova ela.';
     }
     if(!m.erros[campo.id] && campo.validar){
       const erro = campo.validar(v, m.valores);
@@ -4913,6 +4960,8 @@ function ocorrenciasCompraCartao(compra){
       desc: compra.desc, valor: valorParcelaCompraCartao(compra, i + 1),
       valorTotal: compra.valorTotal, parcelaAtual: i + 1, parcelaTotal: parcelas,
       categoria: compra.categoria || '', categoriaManual: !!compra.categoriaManual,
+      subitens: compra.subitens ? escalarSubitensCompra(compra.subitens,
+        compra.valorTotal, valorParcelaCompraCartao(compra, i + 1)) : undefined,
       quem: compra.quem || 'Casal',
       status: registro.status || 'lancada',
       faturaDesc: registro.faturaDesc || '', faturaData: registro.faturaData || ''
@@ -4965,6 +5014,12 @@ function adicionarCompraCartao(dados){
   if(!cartao) return { erro: 'Escolha o cartão da compra.' };
   if(!desc) return { erro: 'Diga onde foi a compra (ex.: Assaí Atacadista).' };
   if(!(valorTotal > 0)) return { erro: 'Informe o valor da compra.' };
+  let subitensCompra;
+  if(d.subitens && d.subitens.length){
+    const validacao = validarDivisaoCompra(valorTotal, d.subitens, d.categoria);
+    if(!validacao.fecha) return { erro: validacao.erro };
+    subitensCompra = validacao.subitens;
+  }
   const categoriaInformada = normalizarCategoriaExibicao(String(d.categoria || '').trim());
   const compra = {
     id: 'cc' + Date.now() + Math.floor(Math.random() * 1000),
@@ -4972,6 +5027,7 @@ function adicionarCompraCartao(dados){
     data, parcelas, quem: d.quem || 'Casal',
     categoria: categoriaInformada || categoriaSugeridaCompraCartao(desc),
     categoriaManual: !!d.categoriaManual,
+    ...(subitensCompra ? { subitens: subitensCompra } : {}),
     mesFaturaInicial: mesFaturaCompraCartao(cartao, data),
     ocorrencias: {}, criadoEm: ymd(new Date())
   };
@@ -4987,6 +5043,17 @@ function editarCompraCartao(id, dados){
     : (d.valorTotal !== undefined || d.valor !== undefined ? parseValorInput(d.valorTotal ?? d.valor) : compra.valorTotal);
   if(!desc) return { erro: 'Diga onde foi a compra.' };
   if(!(valorTotal > 0)) return { erro: 'Informe o valor da compra.' };
+  let subitensEditados = compra.subitens;
+  if(Object.prototype.hasOwnProperty.call(d, 'subitens')){
+    if(d.subitens && d.subitens.length){
+      const validacao = validarDivisaoCompra(valorTotal, d.subitens, d.categoria || compra.categoria);
+      if(!validacao.fecha) return { erro: validacao.erro };
+      subitensEditados = validacao.subitens;
+    } else subitensEditados = null;
+  } else if(subitensEditados && Math.abs(valorTotal - compra.valorTotal) > 0.005){
+    const validacao = validarDivisaoCompra(valorTotal, subitensEditados, compra.categoria);
+    if(!validacao.fecha) return { erro: 'O valor mudou e a divisão em itens não fecha mais. Edite a divisão para fechar o novo total.' };
+  }
   compra.desc = desc;
   compra.valorTotal = arredondarCentavos(valorTotal);
   if(d.cartaoId) compra.cartaoId = idCartaoCanonico(d.cartaoId);
@@ -5001,6 +5068,8 @@ function editarCompraCartao(id, dados){
     compra.categoria = normalizarCategoriaExibicao(String(d.categoria).trim());
     compra.categoriaManual = !!d.categoriaManual;
   }
+  if(subitensEditados) compra.subitens = subitensEditados;
+  else delete compra.subitens;
   return { compra };
 }
 function excluirCompraCartao(id){
@@ -5078,6 +5147,8 @@ function conciliarComprasCartaoComFatura(cartaoId, mes, itensFatura, opcoes){
       // (é assim que o "MP" sem vendedor deixa de ser mistério).
       c.item.compraTempoRealId = c.ocorrencia.compraId;
       c.item.nomeManual = c.ocorrencia.desc;
+      if(!subitensValidosCompra(c.item) && c.ocorrencia.subitens)
+        c.item.subitens = c.ocorrencia.subitens;
       if(ehMercadoPagoSemVendedor(c.item.desc) || c.ocorrencia.categoriaManual){
         c.item.categoria = c.ocorrencia.categoria || categoriaSugeridaCompraCartao(c.ocorrencia.desc);
         c.item.categoriaManual = true;
@@ -5159,6 +5230,9 @@ function abrirModalCompraCartao(cartaoId, compraId){
         valor: existente ? existente.categoria : 'Outros',
         opcoes: categoriasAnaliseGasto().map(c => ({ valor: c, label: c, icone: (META_CATEGORIA_GASTO[c] || {}).icone || 'ph-tag' })) },
       { id: 'parcelas', label: 'Parcelado?', tipo: 'parcelas', valor: existente ? existente.parcelas : 1, valorBaseId: 'valor' },
+      { id: 'subitens', label: 'Divisão em itens', tipo: 'divisaoCompra',
+        valor: existente ? (existente.subitens || []) : [],
+        totalId: 'valor', categoriaId: 'categoria', descId: 'desc' },
       { id: 'quem', label: 'Quem comprou', tipo: 'avatar', valor: existente ? existente.quem : 'Casal',
         opcoes: [
           { valor: 'Vanny', label: nomeExibido('Vanny') },
@@ -5194,7 +5268,8 @@ function abrirModalCompraCartao(cartaoId, compraId){
     onConfirm: v => {
       const dados = { cartaoId: v.cartaoId, desc: v.desc, valorTotal: parseValorInput(v.valor),
         data: v.data, parcelas: v.parcelas, quem: v.quem,
-        categoria: v.categoria, categoriaManual: categoriaTocada };
+        categoria: v.categoria, categoriaManual: categoriaTocada,
+        subitens: v.subitens && v.subitens.length ? v.subitens : null };
       const resultado = existente ? editarCompraCartao(existente.id, dados) : adicionarCompraCartao(dados);
       if(resultado.erro) return resultado.erro;
       save();
@@ -5253,12 +5328,14 @@ function renderFaturaFormacao(mes){
     const linhas = resumo.ocorrencias.filter(o => o.status !== 'removida').map(o => `
       <div class="formacao-compra">
         <div class="txt"><b>${escHtml(o.desc)}${o.parcelaTotal > 1 ? ` <span class="selo-fatura parcela">${o.parcelaAtual}/${o.parcelaTotal}</span>` : ''}</b>
-          <span>${dataBR(o.data)} · ${escHtml(o.categoria || categoriaSugeridaCompraCartao(o.desc))} · ${escHtml(nomeExibido(o.quem))} · ${rotuloStatus[o.status] || o.status}${o.faturaDesc && normalizarTexto(o.faturaDesc) !== normalizarTexto(o.desc) ? ` · na fatura: ${escHtml(o.faturaDesc)}` : ''}</span></div>
+          <span>${dataBR(o.data)} · ${escHtml(o.categoria || categoriaSugeridaCompraCartao(o.desc))} · ${escHtml(nomeExibido(o.quem))} · ${rotuloStatus[o.status] || o.status}${o.faturaDesc && normalizarTexto(o.faturaDesc) !== normalizarTexto(o.desc) ? ` · na fatura: ${escHtml(o.faturaDesc)}` : ''}</span>
+          ${resumoDivisaoCompraHTML(o.subitens, o.valor, o.categoria)}</div>
         <strong>${fmt(o.valor)}</strong>
         ${o.status === 'sem-correspondente' ? `<span class="formacao-acoes">
           <button type="button" class="ok sm" onclick="decidirSemCorrespondente('${o.compraId}','${mes}',true)">Manter</button>
           <button type="button" class="ghost sm" onclick="decidirSemCorrespondente('${o.compraId}','${mes}',false)">Remover</button></span>` : ''}
         <span class="formacao-acoes">
+          <button type="button" class="ghost sm btn-dividir-compra" onclick="abrirModalCompraCartao('${f.id}','${o.compraId}')"><i class="ph ph-list-bullets"></i> ${o.subitens && o.subitens.length ? 'Editar divisão' : 'Dividir em itens'}</button>
           <button type="button" class="icon-btn" title="Editar compra" aria-label="Editar ${escHtml(o.desc)}" onclick="abrirModalCompraCartao('${f.id}','${o.compraId}')"><i class="ph ph-pencil-simple"></i></button>
           <button type="button" class="icon-btn" title="Excluir compra" aria-label="Excluir ${escHtml(o.desc)}" onclick="excluirCompraCartaoConfirmar('${o.compraId}')"><i class="ph ph-trash"></i></button>
         </span>
@@ -5436,6 +5513,7 @@ function atualizarItemPreviaFatura(idx, valor){
   const soma = faturaPreview.itens.reduce((somaItens, i) => somaItens + valorAnaliseItem(i), 0);
   const el = $('faturaSomaItens');
   if(el) el.textContent = 'Soma dos gastos: ' + fmt(soma);
+  if(faturaPreview.itens[idx].subitens) renderFaturaPreview();
 }
 function atualizarCategoriaPreviaFatura(idx, categoria){
   if(!faturaPreview || !faturaPreview.itens[idx]) return false;
@@ -5447,6 +5525,37 @@ function atualizarCategoriaPreviaFatura(idx, categoria){
   toast(aprendeu ? 'Categoria confirmada na prévia. Ao confirmar a fatura, o sistema aprende esse estabelecimento para todos os cartões.'
     : 'Categoria confirmada só nesta compra (sem vendedor na fatura).', 'sucesso');
   return true;
+}
+
+function abrirDivisaoPreviaFatura(idx){
+  if(!faturaPreview || !faturaPreview.itens[idx]) return false;
+  const item = faturaPreview.itens[idx];
+  if(naturezaItemFatura(item) !== 'gasto') return false;
+  return abrirModalDivisaoCompra({
+    tituloCompra: limparDescricaoFatura(item.desc, item).nome,
+    total: Math.abs(Number(item.valor) || 0),
+    categoriaPadrao: categoriaEfetivaItem(item),
+    subitens: item.subitens || [],
+    onSalvar: subitens => {
+      if(subitens) item.subitens = subitens;
+      else delete item.subitens;
+      renderFaturaPreview();
+      toast(subitens ? 'Divisão salva na prévia. Ao confirmar, a análise separa pelos itens.'
+        : 'Divisão removida da prévia. A compra volta a contar pela categoria dela.', 'sucesso');
+      return true;
+    }
+  });
+}
+function divisaoPreviaInvalida(previa){
+  const itens = (previa && previa.itens) || [];
+  for(let idx = 0; idx < itens.length; idx++){
+    const item = itens[idx];
+    if(!item.subitens || !item.subitens.length) continue;
+    const validacao = validarDivisaoCompra(Math.abs(Number(item.valor) || 0),
+      item.subitens, categoriaEfetivaItem(item));
+    if(!validacao.fecha) return { idx, item, validacao };
+  }
+  return null;
 }
 
 // ===== Divergência da fatura: o sistema PERGUNTA o porquê =====
@@ -5605,6 +5714,10 @@ function renderFaturaPreview(){
           <select id="faturaItemCategoria${idx}" onchange="atualizarCategoriaPreviaFatura(${idx}, this.value)">
             ${opcoesCategoria.map(c => `<option value="${escHtml(c)}"${c === categoria ? ' selected' : ''}>${escHtml(c)}</option>`).join('')}
           </select></div>` : ''}
+        ${naturezaItemFatura(i) === 'gasto' ? `<div class="categoria-corrigir">
+          <button type="button" class="ghost sm btn-dividir-compra" onclick="abrirDivisaoPreviaFatura(${idx})">
+            <i class="ph ph-list-bullets"></i> ${i.subitens && i.subitens.length ? 'Editar divisão' : 'Dividir em itens'}</button></div>
+          ${resumoDivisaoCompraHTML(i.subitens, Math.abs(Number(i.valor) || 0), categoria)}` : ''}
         ${originalGastoHTML(item)}
       </div>
       <div class="fatura-previa-valor">
@@ -5675,6 +5788,14 @@ async function confirmarFatura(){
   if(!total || total <= 0){ toast('Informe o valor total da fatura antes de confirmar.', 'erro'); return false; }
   const vencimento = $('faturaVencInput') ? $('faturaVencInput').value || '' : '';
   const previa = faturaPreview;
+  const divisaoInvalida = divisaoPreviaInvalida(previa);
+  if(divisaoInvalida){
+    const nome = limparDescricaoFatura(divisaoInvalida.item.desc, divisaoInvalida.item).nome;
+    const erroBoxDiv = $('faturaErroConfirmar');
+    if(erroBoxDiv) erroBoxDiv.innerHTML = `<div class="modal-erro-geral" style="margin:12px 16px 0">A divisão de "${escHtml(nome)}" não fecha: ${escHtml(divisaoInvalida.validacao.erro)} Edite a divisão ou remova ela antes de confirmar. Nada foi alterado.</div>`;
+    toast(`Divisão de "${nome}" não fecha o total da compra.`, 'erro');
+    return false;
+  }
   previa.cartaoId = idCartaoCanonico(previa.cartaoId);
   // Divergência exige resposta: sem motivo escolhido, não confirma
   // no chute e a prévia continua na tela.
@@ -6113,6 +6234,315 @@ function categoriasAnaliseGasto(){
     .filter(c => c && !CATEGORIAS_GASTO_ANALISE.includes(c));
   return [...CATEGORIAS_GASTO_ANALISE, ...extras];
 }
+
+// ===== Divisão de compra em itens =====
+// Uma compra pode ser detalhada sem virar várias compras: o total
+// continua sendo o da compra/fatura, e só a análise reparte esse
+// total pelos subitens (ex.: Mercadinho Serve R$ 107,65 =
+// alimentação R$ 67,65 + pets/raçao R$ 40,00).
+const SUBCATEGORIAS_PETS = ['Ração', 'Castração', 'Remédio', 'Veterinário', 'Areia/higiene', 'Brinquedo'];
+function categoriasDivisaoCompra(){
+  const vistas = new Set(), lista = [];
+  [...categoriasAnaliseGasto(), ...categoriasGasto()].forEach(c => {
+    const nome = normalizarCategoriaExibicao(String(c || '').trim());
+    if(nome && !vistas.has(nome)){ vistas.add(nome); lista.push(nome); }
+  });
+  return lista;
+}
+function subcategoriasCompra(){
+  const cfg = cfgAtual();
+  if(!Array.isArray(cfg.subcategoriasCompra)) cfg.subcategoriasCompra = [];
+  const vistas = new Set(), lista = [];
+  [...SUBCATEGORIAS_PETS, ...cfg.subcategoriasCompra].forEach(item => {
+    const nome = typeof item === 'string' ? item : (item && item.descricao);
+    const categoria = typeof item === 'string' ? 'Pets' : (item && item.categoria) || 'Pets';
+    const limpo = String(nome || '').trim();
+    const chave = normalizarTexto(limpo);
+    if(limpo && !vistas.has(chave)){
+      vistas.add(chave);
+      lista.push({ descricao: limpo, categoria: normalizarCategoriaExibicao(categoria) });
+    }
+  });
+  return lista;
+}
+function registrarSubcategoriaCompra(descricao, categoria){
+  const desc = String(descricao || '').trim();
+  if(!desc) return false;
+  const cfg = cfgAtual();
+  if(!Array.isArray(cfg.subcategoriasCompra)) cfg.subcategoriasCompra = [];
+  const chave = normalizarTexto(desc);
+  if(subcategoriasCompra().some(x => normalizarTexto(x.descricao) === chave)) return false;
+  cfg.subcategoriasCompra.push({ descricao: desc,
+    categoria: normalizarCategoriaExibicao(String(categoria || 'Outros').trim()) || 'Outros' });
+  return true;
+}
+function normalizarSubitensCompra(subitens, categoriaPadrao){
+  return (Array.isArray(subitens) ? subitens : []).map(item => ({
+    descricao: String((item && (item.descricao || item.desc || item.subcategoria)) || '').trim(),
+    categoria: normalizarCategoriaExibicao(String((item && item.categoria) || categoriaPadrao || 'Outros').trim()) || 'Outros',
+    valor: Math.round((typeof (item && item.valor) === 'number' ? item.valor : parseValorInput(item && item.valor)) * 100) / 100
+  })).filter(item => item.descricao || item.valor > 0);
+}
+function validarDivisaoCompra(total, subitens, categoriaPadrao){
+  const totalCentavos = Math.round((Number(total) || 0) * 100);
+  const lista = normalizarSubitensCompra(subitens, categoriaPadrao);
+  const somaCentavos = lista.reduce((soma, item) => soma + Math.round(item.valor * 100), 0);
+  const restanteCentavos = totalCentavos - somaCentavos;
+  let erro = '';
+  if(!(totalCentavos > 0)) erro = 'Informe o valor total da compra antes de dividir.';
+  else if(lista.length < 2) erro = 'Divida em pelo menos dois itens, ou remova a divisão.';
+  else if(lista.some(item => !item.descricao)) erro = 'Diga o que é cada item (ex.: ração, castração, remédio).';
+  else if(lista.some(item => !(item.valor > 0))) erro = 'Cada item precisa de um valor maior que zero.';
+  else if(restanteCentavos !== 0)
+    erro = restanteCentavos > 0
+      ? `Ainda faltam ${fmt(restanteCentavos / 100)} para fechar o total da compra.`
+      : `Passou ${fmt(Math.abs(restanteCentavos) / 100)} do total da compra.`;
+  return { subitens: lista, soma: somaCentavos / 100,
+    restante: restanteCentavos / 100, total: totalCentavos / 100,
+    fecha: !erro, erro };
+}
+function subitensValidosCompra(item, total){
+  if(!item || !Array.isArray(item.subitens) || !item.subitens.length) return null;
+  const valorTotal = total !== undefined ? total : Math.abs(Number(item.valor) || 0);
+  const validacao = validarDivisaoCompra(valorTotal, item.subitens, item.categoria);
+  return validacao.fecha ? validacao.subitens : null;
+}
+function escalarSubitensCompra(subitens, totalOrigem, totalDestino){
+  const origemCentavos = Math.round((Number(totalOrigem) || 0) * 100);
+  const destinoCentavos = Math.round((Number(totalDestino) || 0) * 100);
+  const lista = normalizarSubitensCompra(subitens);
+  if(!lista.length || origemCentavos <= 0 || destinoCentavos <= 0) return [];
+  let acumulado = 0;
+  return lista.map((item, idx) => {
+    const centavos = idx === lista.length - 1
+      ? destinoCentavos - acumulado
+      : Math.round(Math.round(item.valor * 100) * destinoCentavos / origemCentavos);
+    acumulado += centavos;
+    return { ...item, valor: centavos / 100 };
+  }).filter(item => item.valor > 0);
+}
+function expandirItemAnaliseSubitens(item){
+  if(!item || naturezaItemFatura(item) !== 'gasto') return [item];
+  const subitens = subitensValidosCompra(item);
+  if(!subitens) return [item];
+  return subitens.map((sub, idx) => ({
+    ...item,
+    valor: sub.valor,
+    categoria: sub.categoria,
+    categoriaManual: true,
+    divisaoCompra: true,
+    subitemIndice: idx,
+    subitemDescricao: sub.descricao,
+    subcategoria: sub.descricao,
+    descOriginalCompra: item.desc,
+    valorCompraTotal: Math.abs(Number(item.valor) || 0),
+    _enriquecido: false,
+    valorAnalise: undefined,
+    natureza: undefined,
+    confiancaCategoria: undefined,
+    motivoClassificacao: undefined
+  }));
+}
+function resumoDivisaoCompraHTML(subitens, total, categoriaPadrao){
+  const lista = normalizarSubitensCompra(subitens, categoriaPadrao);
+  if(!lista.length) return '';
+  const validacao = total !== undefined ? validarDivisaoCompra(total, lista, categoriaPadrao) : null;
+  return `<div class="divisao-resumo"><span class="subitens">${lista.map(item =>
+    `<span class="subitem">${escHtml(item.descricao)} · ${escHtml(item.categoria)} <b>${fmt(item.valor)}</b></span>`).join('')}</span>` +
+    (validacao && !validacao.fecha
+      ? `<span class="selo-fatura parcela">divisão não fecha: ${escHtml(validacao.erro)}</span>` : '') +
+    '</div>';
+}
+let divisaoCompraEditor = null;
+function abrirModalDivisaoCompra(config){
+  const c = config || {};
+  const total = Math.round((Number(c.total) || 0) * 100) / 100;
+  if(!(total > 0)){ toast('Informe o valor total da compra antes de dividir.', 'erro'); return false; }
+  const categoriaPadrao = normalizarCategoriaExibicao(c.categoriaPadrao || 'Outros');
+  const existentes = normalizarSubitensCompra(c.subitens, categoriaPadrao);
+  divisaoCompraEditor = {
+    tituloCompra: String(c.tituloCompra || 'Compra'),
+    total, categoriaPadrao,
+    subitens: existentes.length ? existentes : [
+      { descricao: '', categoria: categoriaPadrao, valor: '' },
+      { descricao: '', categoria: 'Pets', valor: '' }
+    ],
+    tinhaDivisao: existentes.length > 0,
+    onSalvar: c.onSalvar || null,
+    modalAnterior: modalAtual
+  };
+  modalAtual = null;
+  renderDivisaoCompraModal();
+  return true;
+}
+function fecharModalDivisaoCompra(){
+  if(!divisaoCompraEditor) return;
+  const anterior = divisaoCompraEditor.modalAnterior;
+  divisaoCompraEditor = null;
+  modalAtual = anterior || null;
+  renderModal();
+}
+function atualizarSubitemDivisao(idx, campo, valor){
+  if(!divisaoCompraEditor || !divisaoCompraEditor.subitens[idx]) return;
+  divisaoCompraEditor.subitens[idx][campo] = valor;
+  if(campo === 'descricao' || campo === 'categoria'){
+    const atalho = subcategoriasCompra().find(x =>
+      normalizarTexto(x.descricao) === normalizarTexto(divisaoCompraEditor.subitens[idx].descricao));
+    if(campo === 'descricao' && atalho)
+      divisaoCompraEditor.subitens[idx].categoria = atalho.categoria;
+  }
+  renderDivisaoCompraModal(true);
+}
+function adicionarSubitemDivisao(descricao, categoria){
+  if(!divisaoCompraEditor) return;
+  const desc = String(descricao || '').trim();
+  const existente = desc && divisaoCompraEditor.subitens.find(item =>
+    normalizarTexto(item.descricao) === normalizarTexto(desc));
+  if(existente){
+    toast(`"${desc}" já está na divisão. Ajuste o valor dela na linha.`, 'aviso');
+    return;
+  }
+  const vazia = divisaoCompraEditor.subitens.find(item => !String(item.descricao || '').trim());
+  const nova = { descricao: desc,
+    categoria: normalizarCategoriaExibicao(categoria || (desc ? 'Pets' : divisaoCompraEditor.categoriaPadrao)),
+    valor: '' };
+  if(vazia) Object.assign(vazia, nova);
+  else divisaoCompraEditor.subitens.push(nova);
+  renderDivisaoCompraModal();
+}
+function removerSubitemDivisao(idx){
+  if(!divisaoCompraEditor) return;
+  divisaoCompraEditor.subitens.splice(idx, 1);
+  if(!divisaoCompraEditor.subitens.length)
+    divisaoCompraEditor.subitens.push({ descricao: '', categoria: divisaoCompraEditor.categoriaPadrao, valor: '' });
+  renderDivisaoCompraModal();
+}
+function preencherRestanteDivisao(){
+  if(!divisaoCompraEditor) return;
+  const validacao = validarDivisaoCompra(divisaoCompraEditor.total,
+    divisaoCompraEditor.subitens, divisaoCompraEditor.categoriaPadrao);
+  if(validacao.restante <= 0){ toast('Não há restante positivo para preencher.', 'aviso'); return; }
+  const alvo = divisaoCompraEditor.subitens.find(item => !(parseValorInput(item.valor) > 0))
+    || divisaoCompraEditor.subitens[divisaoCompraEditor.subitens.length - 1];
+  alvo.valor = Math.round((parseValorInput(alvo.valor) + validacao.restante) * 100) / 100;
+  renderDivisaoCompraModal();
+}
+function confirmarDivisaoCompra(){
+  if(!divisaoCompraEditor) return false;
+  const validacao = validarDivisaoCompra(divisaoCompraEditor.total,
+    divisaoCompraEditor.subitens, divisaoCompraEditor.categoriaPadrao);
+  if(!validacao.fecha){
+    divisaoCompraEditor.erro = validacao.erro;
+    renderDivisaoCompraModal();
+    toast(validacao.erro, 'erro');
+    return false;
+  }
+  validacao.subitens.forEach(item => registrarSubcategoriaCompra(item.descricao, item.categoria));
+  const onSalvar = divisaoCompraEditor.onSalvar;
+  const resultado = onSalvar ? onSalvar(validacao.subitens) : true;
+  if(typeof resultado === 'string' && resultado){
+    divisaoCompraEditor.erro = resultado;
+    renderDivisaoCompraModal();
+    return false;
+  }
+  fecharModalDivisaoCompra();
+  return true;
+}
+function removerDivisaoCompraEditor(){
+  if(!divisaoCompraEditor) return false;
+  const onSalvar = divisaoCompraEditor.onSalvar;
+  const resultado = onSalvar ? onSalvar(null) : true;
+  if(typeof resultado === 'string' && resultado){
+    divisaoCompraEditor.erro = resultado;
+    renderDivisaoCompraModal();
+    return false;
+  }
+  fecharModalDivisaoCompra();
+  return true;
+}
+function renderDivisaoCompraModal(manterFoco){
+  const raiz = $('modal-root');
+  if(!raiz || !divisaoCompraEditor) return;
+  const e = divisaoCompraEditor;
+  const validacao = validarDivisaoCompra(e.total, e.subitens, e.categoriaPadrao);
+  const categorias = categoriasDivisaoCompra();
+  const atalhos = subcategoriasCompra();
+  const foco = manterFoco && typeof document !== 'undefined' && document.activeElement
+    ? document.activeElement.id : '';
+  raiz.innerHTML = `
+  <div class="modal-overlay" onclick="if(event.target===this)fecharModalDivisaoCompra()">
+    <div class="modal-card largo" role="dialog" aria-modal="true" aria-label="Dividir compra em itens">
+      <div class="modal-head">
+        <div class="modal-icone"><i class="ph-fill ph-list-bullets"></i></div>
+        <div><h3>Dividir em itens</h3><p>${escHtml(e.tituloCompra)} · total ${fmt(e.total)}. Diga quanto foi cada coisa; a soma tem que fechar o total.</p></div>
+        <button type="button" class="icon-btn modal-fechar" onclick="fecharModalDivisaoCompra()" aria-label="Fechar"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        ${e.erro ? `<div class="modal-erro-geral">${escHtml(e.erro)}</div>` : ''}
+        <label style="display:block;font-size:11px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin-bottom:7px">Atalhos de pets e itens salvos</label>
+        <div class="divisao-atalhos">${atalhos.map(a =>
+          `<button type="button" onclick="adicionarSubitemDivisao('${escHtml(a.descricao).replace(/'/g, "\\'")}','${escHtml(a.categoria).replace(/'/g, "\\'")}')"><i class="ph ph-paw-print"></i> ${escHtml(a.descricao)}</button>`).join('')}</div>
+        <div class="divisao-linhas">${e.subitens.map((item, idx) => `
+          <div class="divisao-linha">
+            <div class="campo-desc"><label for="div-desc-${idx}">O que foi</label>
+              <input id="div-desc-${idx}" type="text" value="${escHtml(item.descricao || '')}"
+                placeholder="Ex.: ração, castração, remédio"
+                oninput="atualizarSubitemDivisao(${idx},'descricao',this.value)"></div>
+            <div class="campo-cat"><label for="div-cat-${idx}">Categoria</label>
+              <select id="div-cat-${idx}" onchange="atualizarSubitemDivisao(${idx},'categoria',this.value)">
+                ${categorias.map(c => `<option value="${escHtml(c)}"${c === normalizarCategoriaExibicao(item.categoria || e.categoriaPadrao) ? ' selected' : ''}>${escHtml(c)}</option>`).join('')}
+              </select></div>
+            <div><label for="div-valor-${idx}">Valor</label>
+              <input id="div-valor-${idx}" type="text" inputmode="decimal" placeholder="0,00"
+                value="${item.valor === '' || item.valor === null || item.valor === undefined ? '' : escHtml(formatarValorInput(parseValorInput(item.valor)))}"
+                oninput="mascaraValor(this);atualizarSubitemDivisao(${idx},'valor',this.value)"></div>
+            <button type="button" class="icon-btn perigo remover" title="Remover item" aria-label="Remover item ${idx + 1}"
+              onclick="removerSubitemDivisao(${idx})"><i class="ph ph-trash"></i></button>
+          </div>`).join('')}</div>
+        <div class="divisao-acoes-linha">
+          <button type="button" class="ghost" onclick="adicionarSubitemDivisao()"><i class="ph ph-plus"></i> Adicionar item</button>
+          <button type="button" class="ghost" onclick="preencherRestanteDivisao()"><i class="ph ph-equals"></i> Preencher restante</button>
+        </div>
+        <div class="divisao-total ${validacao.fecha ? 'ok' : 'erro'}" role="status">
+          <span>Itens somam <b>${fmt(validacao.soma)}</b> de <b>${fmt(e.total)}</b></span>
+          <b>${validacao.fecha ? 'Fecha exato ✓' : validacao.restante > 0
+            ? 'Faltam ' + fmt(validacao.restante)
+            : validacao.restante < 0 ? 'Passou ' + fmt(Math.abs(validacao.restante)) : escHtml(validacao.erro)}</b>
+        </div>
+        <p class="campo-ajuda" style="margin-top:10px">Descrição nova vira atalho salvo para as próximas compras. A análise conta pelos itens, sem duplicar o total.</p>
+      </div>
+      <div class="modal-foot">
+        ${e.tinhaDivisao ? '<button type="button" class="ghost" onclick="removerDivisaoCompraEditor()"><i class="ph ph-arrow-counter-clockwise"></i> Remover divisão</button>' : ''}
+        <button type="button" class="ghost" onclick="fecharModalDivisaoCompra()">Cancelar</button>
+        <button type="button" class="btn-primary" onclick="confirmarDivisaoCompra()">Salvar divisão</button>
+      </div>
+    </div>
+  </div>`;
+  if(foco && $(foco) && $(foco).focus){
+    $(foco).focus();
+    if($(foco).setSelectionRange && String($(foco).value || '').length)
+      try { $(foco).setSelectionRange($(foco).value.length, $(foco).value.length); } catch(err) {}
+  }
+}
+function abrirDivisaoCampoModal(campoId){
+  if(!modalAtual) return false;
+  const campo = modalAtual.campos.find(c => c.id === campoId);
+  if(!campo) return false;
+  const pai = modalAtual;
+  const total = parseValorInput(pai.valores[campo.totalId || 'valor']);
+  const desc = String(pai.valores[campo.descId || 'desc'] || '').trim();
+  return abrirModalDivisaoCompra({
+    tituloCompra: desc || campo.tituloCompra || 'Compra',
+    total,
+    categoriaPadrao: pai.valores[campo.categoriaId || 'categoria'] || 'Outros',
+    subitens: pai.valores[campoId] || [],
+    onSalvar: subitens => {
+      pai.valores[campoId] = subitens;
+      if(pai.erros && pai.erros[campoId]) delete pai.erros[campoId];
+      return true;
+    }
+  });
+}
 const META_CATEGORIA_GASTO = {
   'Alimentação (feira do mês)': { icone: 'ph-shopping-cart', cor: '#12805c' },
   'Mercado': { icone: 'ph-shopping-cart', cor: '#12805c' },
@@ -6364,6 +6794,9 @@ function classificacaoItem(item){
   const natureza = naturezaItemFatura(i);
   if(natureza === 'credito') return { categoria: 'Crédito e estorno', confianca: 'exata', motivo: 'crédito/estorno', natureza };
   if(natureza === 'ajuste') return { categoria: 'Ajuste da fatura', confianca: 'exata', motivo: 'ajuste de divergência', natureza };
+  if(i.divisaoCompra && i.categoriaManual && i.categoria)
+    return { categoria: normalizarCategoriaExibicao(i.categoria), confianca: 'exata',
+      motivo: 'item detalhado por vocês na divisão da compra', natureza };
   const aprendida = categoriaAprendida(i.desc, i);
   if(aprendida) return { categoria: aprendida, confianca: 'exata', motivo: 'confirmado por você', natureza };
   const gravada = normalizarCategoriaExibicao(String(i.categoria || '').trim());
@@ -6412,6 +6845,40 @@ function desfazerConfirmacaoCategoriaItemFatura(mes, cartaoId, indice){
   save();
   toast('Confirmação desfeita e recalculado: esta compra voltou ao provável automático. Compra e pagamento intactos.', 'sucesso');
   return true;
+}
+function abrirDivisaoItemFaturaImportada(mes, cartaoId, indice){
+  const m = state.meses && state.meses[mes];
+  const fatura = m && m.faturas && m.faturas[cartaoId];
+  const item = fatura && (fatura.itens || [])[Number(indice)];
+  if(!item || naturezaItemFatura(item) !== 'gasto') return false;
+  return abrirModalDivisaoCompra({
+    tituloCompra: limparDescricaoFatura(item.desc, item).nome,
+    total: Math.abs(Number(item.valor) || 0),
+    categoriaPadrao: categoriaEfetivaItem(item),
+    subitens: item.subitens || [],
+    onSalvar: subitens => {
+      if(subitens) item.subitens = subitens;
+      else delete item.subitens;
+      save();
+      toast(subitens ? 'Divisão salva e análise recalculada pelos itens, sem duplicar o total.'
+        : 'Divisão removida e análise recalculada pela categoria da compra.', 'sucesso');
+      return true;
+    }
+  });
+}
+function botaoDivisaoGastoHTML(item){
+  if(!item || naturezaItemFatura(item) !== 'gasto') return '';
+  const tem = !!(item.divisaoCompra || (item.subitens && item.subitens.length));
+  const rotulo = tem ? 'Editar divisão' : 'Dividir em itens';
+  let onclick = '';
+  if(item.origem === 'fatura' && item.mesAnalise && item.cartaoId !== undefined && item.faturaItemIndex !== undefined)
+    onclick = `abrirDivisaoItemFaturaImportada('${escHtml(item.mesAnalise)}','${escHtml(String(item.cartaoId))}',${Number(item.faturaItemIndex)})`;
+  else if(item.origem === 'tempo-real' && item.compraId)
+    onclick = `abrirModalCompraCartao('${escHtml(String(item.cartaoId || ''))}','${escHtml(String(item.compraId))}')`;
+  else if(item.origemManual && item.lancamentoId !== undefined)
+    onclick = `editLancamento('${escHtml(item.origemManual)}','${escHtml(String(item.lancamentoId))}')`;
+  if(!onclick) return '';
+  return `<div class="categoria-corrigir"><button type="button" class="ghost sm btn-dividir-compra" onclick="${onclick}"><i class="ph ph-list-bullets"></i> ${rotulo}</button></div>`;
 }
 function seletorCategoriaGastoHTML(item, rotulo){
   if(!item || naturezaItemFatura(item) !== 'gasto') return '';
@@ -6766,6 +7233,7 @@ function relatorioCartoesExato(itens){
   const totalSemPista = despesas.filter(i => confiancaDe(i) === 'sem-pista').reduce((s,i) => s + valorAnaliseItem(i), 0);
   const porCategoriaMapa = {};
   const porCartaoMapa = {};
+  const porSubcategoriaMapa = {};
   despesas.forEach(i => {
     const cat = i.categoria || categoriaEfetivaItem(i);
     const valor = valorAnaliseItem(i);
@@ -6777,6 +7245,13 @@ function relatorioCartoesExato(itens){
     const noCartao = grupoCat.porCartaoMapa[chaveCartao] = grupoCat.porCartaoMapa[chaveCartao] ||
       { cartaoId: i.cartaoId ? idCartaoCanonico(i.cartaoId) : '', cartao: i.cartao || 'Cartão', total: 0, qtd: 0 };
     noCartao.total += valor; noCartao.qtd++;
+    if(i.subitemDescricao){
+      const chaveSub = normalizarTexto(i.subitemDescricao) + '|' + cat;
+      const grupoSub = porSubcategoriaMapa[chaveSub] = porSubcategoriaMapa[chaveSub] ||
+        { nome: i.subitemDescricao, categoria: cat, total: 0, qtd: 0, compras: new Set() };
+      grupoSub.total += valor; grupoSub.qtd++;
+      grupoSub.compras.add(String(i.descOriginalCompra || i.desc || '') + '|' + (i.data || ''));
+    }
     const grupoCartao = porCartaoMapa[chaveCartao] = porCartaoMapa[chaveCartao] ||
       { cartaoId: i.cartaoId ? idCartaoCanonico(i.cartaoId) : '', cartao: i.cartao || 'Cartão', totalGastos: 0, creditos: 0,
         ajustes: 0, parcelamentos: 0, qtd: 0 };
@@ -6803,8 +7278,13 @@ function relatorioCartoesExato(itens){
   const semClassificacaoItens = despesas.filter(i => (i.categoria || categoriaEfetivaItem(i)) === 'Outros')
     .slice().sort((a,b) => valorAnaliseItem(b) - valorAnaliseItem(a));
   const semEstabelecimento = despesas.filter(i => !(i.chaveEstabelecimento || chaveEstabelecimento(i.desc, i)));
+  const subcategorias = Object.values(porSubcategoriaMapa).map(x => ({
+      nome: x.nome, categoria: x.categoria, total: x.total, qtd: x.qtd,
+      compras: x.compras.size,
+      pct: totalGastos > 0 ? x.total / totalGastos * 100 : 0
+    })).sort((a,b) => b.total - a.total);
   return {
-    categorias, estabelecimentos,
+    categorias, subcategorias, estabelecimentos,
     maioresEstabelecimentos: estabelecimentos.slice(0, 10),
     porCartao: Object.values(porCartaoMapa).map(c => ({
       ...c, totalLiquido: c.totalGastos - c.creditos + c.ajustes + (c.parcelamentos || 0),
@@ -6878,6 +7358,8 @@ function linhaGastoCartaoHTML(item, opcoes){
       <div class="gasto-meta">${selosGastoHTML(item, { cartao: !!o.mostrarCartao })}${naturezaItemFatura(item) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}</div>
       ${o.barra ? `<div class="gasto-barra" aria-hidden="true"><div style="width:${forca}%"></div></div>` : ''}
       ${o.corrigirCategoria ? botaoEditarCategoriaHTML(item, item.categoria === 'Outros' ? 'Sem classificação — corrija e eu aprendo:' : (item.confiancaCategoria === 'provavel' ? 'Provável — confirma?' : 'Editar categoria:')) : ''}
+      ${o.semDivisao ? '' : botaoDivisaoGastoHTML(item)}
+      ${item.divisaoCompra ? `<div class="divisao-resumo"><span class="selo-fatura categoria">item detalhado: ${escHtml(item.subitemDescricao || '')} · compra total ${fmt(item.valorCompraTotal || item.valor)}</span></div>` : resumoDivisaoCompraHTML(item.subitens, Math.abs(Number(item.valor) || 0), item.categoria)}
       ${originalGastoHTML(item)}
     </div>
     <div class="gasto-valor"><b class="${valor < 0 ? 'pos' : ''}">${fmt(valor)}</b>
@@ -6916,7 +7398,7 @@ function categoriasGastoHTML(ordenadas, total){
 // classificacaoItem rodava 3x por compra).
 function enriquecerItemAnalise(i){
   i.exibicao = limparDescricaoFatura(i.desc, i);
-  i.nomeLimpo = i.exibicao.nome;
+  i.nomeLimpo = i.exibicao.nome + (i.subitemDescricao ? ' — ' + i.subitemDescricao : '');
   i.chaveEstabelecimento = chaveEstabelecimento(i.desc, i);
   const cls = classificacaoItem(i);
   i.natureza = cls.natureza || naturezaItemFatura(i);
@@ -6949,9 +7431,9 @@ function analiseCartoesSemCache(mes){
     (fatura.itens || []).forEach((i, faturaItemIndex) => itens.push({ ...i, cartaoId, cartao: nomeCartao(cartaoId), origem: 'fatura', mesAnalise: mes, faturaItemIndex }));
   });
   const manuais = [
-    ...(m.pessoais||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || i.tipo || '', categoriaManual: true })),
-    ...(m.outros||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: 'Casal', categoria: i.categoria || i.cat || '', categoriaManual: true })),
-    ...(m.ifood||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc || 'Alimentação (iFood antigo)', valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || 'Delivery', categoriaManual: true }))
+    ...(m.pessoais||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || i.tipo || '', categoriaManual: true, subitens: i.subitens, origemManual: 'pessoal', lancamentoId: i.id, mesAnalise: mes })),
+    ...(m.outros||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc, valor: i.valor, cartaoId: i.cartaoId, quem: 'Casal', categoria: i.categoria || i.cat || '', categoriaManual: true, subitens: i.subitens, origemManual: 'outro', lancamentoId: i.id, mesAnalise: mes })),
+    ...(m.ifood||[]).filter(i => i.cartaoId).map(i => ({ data: i.data, desc: i.desc || 'Alimentação (iFood antigo)', valor: i.valor, cartaoId: i.cartaoId, quem: i.pessoa, categoria: i.categoria || 'Delivery', categoriaManual: true, subitens: i.subitens, origemManual: 'ifood', lancamentoId: i.id, mesAnalise: mes }))
   ];
   manuais.forEach(i => {
     const item = { ...i, cartao: nomeCartao(i.cartaoId), origem: 'manual', parcelaAtual: null, parcelaTotal: null };
@@ -6975,10 +7457,16 @@ function analiseCartoesSemCache(mes){
       quem: o.quem, categoria: o.categoria, categoriaManual: o.categoriaManual,
       parcelaAtual: o.parcelaTotal > 1 ? o.parcelaAtual : null,
       parcelaTotal: o.parcelaTotal > 1 ? o.parcelaTotal : null,
+      subitens: o.subitens,
       statusTempoReal: o.status, mesAnalise: mes });
   });
-  // Reclassificação retroativa na exibição/análise de todos os
-  // cartões: o dado bruto guardado não é reescrito.
+  // Compra dividida entra pelos subitens na análise, somando o
+  // mesmo total uma vez só. Reclassificação retroativa na
+  // exibição/análise: o dado bruto guardado não é reescrito.
+  const itensExpandidos = itens.flatMap(expandirItemAnaliseSubitens);
+  itens.length = 0; itens.push(...itensExpandidos);
+  const ignoradosExpandidos = manuaisIgnorados.flatMap(expandirItemAnaliseSubitens);
+  manuaisIgnorados.length = 0; manuaisIgnorados.push(...ignoradosExpandidos);
   itens.forEach(enriquecerItemAnalise);
   manuaisIgnorados.forEach(enriquecerItemAnalise);
   itens.sort((a,b) => (b.data||'').localeCompare(a.data||'') || b.valorAnalise - a.valorAnalise);
@@ -7596,6 +8084,9 @@ function abrirModalLancamento(){
         condicional: v => v.tipo === 'receita' },
       { id: 'desc', label: 'Descrição', tipo: 'texto', valor: '',
         placeholder: 'Ex.: Mercado da semana, Fatura Digio, Campanha...' },
+      { id: 'subitens', label: 'Divisão em itens', tipo: 'divisaoCompra', valor: [],
+        totalId: 'valor', categoriaId: 'categoria', descId: 'desc',
+        condicional: v => v.tipo === 'gasto' },
       { id: 'forma', label: 'Forma de pagamento', tipo: 'chips', valor: 'Pix',
         opcoes: [
           { valor: 'Pix', label: 'Pix', icone: 'ph-lightning' },
@@ -7685,7 +8176,8 @@ function abrirModalLancamento(){
         // real (não vira gasto solto duplicando a fatura).
         const resultado = adicionarCompraCartao({ cartaoId, desc: desc || v.categoria,
           valorTotal: valor, data: v.data, parcelas, quem: v.responsavel,
-          categoria: normalizarCategoriaExibicao(v.categoria), categoriaManual: true });
+          categoria: normalizarCategoriaExibicao(v.categoria), categoriaManual: true,
+          subitens: v.subitens && v.subitens.length ? v.subitens : null });
         if(resultado.erro) return resultado.erro;
         save();
         const mesFatura = mesInicialCompraCartao(resultado.compra);
@@ -7697,8 +8189,11 @@ function abrirModalLancamento(){
       for(let i = 0; i < mesesRepetir; i++){
         const mTarget = getMes(avancarMes(mes, i));
         const descFinal = (desc || v.categoria) + (parcelas > 1 ? ` (${i + 1}/${parcelas})` : '');
+        const valorItem = parcelas > 1 ? Math.round(valor / parcelas * 100) / 100 : valor;
         const item = { id: Date.now() + i, data: v.data, desc: descFinal,
-          valor: parcelas > 1 ? valor / parcelas : valor,
+          valor: valorItem,
+          ...(v.subitens && v.subitens.length
+            ? { subitens: escalarSubitensCompra(v.subitens, valor, valorItem) } : {}),
           cartaoId, formaPagamento: v.forma, status: v.status };
         if(v.responsavel === 'Casal') mTarget.outros.push({ ...item, pessoa: 'Casal', cat: v.categoria });
         else mTarget.pessoais.push({ ...item, pessoa: v.responsavel, tipo: v.categoria });
@@ -9652,10 +10147,12 @@ function categoriasDetalhadasSemCache(mes){
     ...(m.outros || []).filter(i => !i.cartaoId).map(i => ({ ...i, categoria: i.categoria || i.cat || '', categoriaManual: true })),
     ...(m.ifood || []).filter(i => !i.cartaoId).map(i => ({ ...i, desc: i.desc || 'Alimentação (iFood antigo)', categoria: i.categoria || 'Delivery', categoriaManual: true }))
   ];
-  manuaisSemCartao.forEach(i => {
+  manuaisSemCartao.flatMap(i => {
     const valorBruto = valorComputavel(i);
-    if(!valorBruto) return;
-    const item = enriquecerItemAnalise({ ...i, valor: valorBruto, origem: 'manual', cartao: 'Sem cartão' });
+    if(!valorBruto) return [];
+    return expandirItemAnaliseSubitens({ ...i, valor: valorBruto, origem: 'manual', cartao: 'Sem cartão', mesAnalise: mes });
+  }).forEach(i => {
+    const item = enriquecerItemAnalise(i);
     itensManuais.push(item);
     if(item.natureza === 'credito'){ totalCreditosManual += Math.abs(item.valorAnalise); return; }
     if(item.natureza === 'parcelamento'){ totalParcelamentosManual += item.valorAnalise; return; }
@@ -9715,7 +10212,20 @@ function categoriasDetalhadasSemCache(mes){
   const provaveis = { total: totalProvavel, qtd: provaveisItens.length,
     pct: total > 0 ? totalProvavel / total * 100 : 0, itens: provaveisItens,
     estabelecimentos: agruparEstabelecimentosCartao(provaveisItens) };
-  return { porCategoria, porCategoriaExata, ordenadas, total, totalGastos: total, totalLiquido,
+  const subcategoriasMapa = {};
+  [...(relatorio.subcategorias || []),
+   ...itensManuais.filter(i => i.subitemDescricao && i.natureza === 'gasto').map(i => ({
+     nome: i.subitemDescricao, categoria: i.categoria, total: i.valorAnalise, qtd: 1, compras: 1 }))]
+    .forEach(x => {
+      const chave = normalizarTexto(x.nome) + '|' + x.categoria;
+      const grupo = subcategoriasMapa[chave] = subcategoriasMapa[chave] ||
+        { nome: x.nome, categoria: x.categoria, total: 0, qtd: 0, compras: 0 };
+      grupo.total += x.total; grupo.qtd += x.qtd || 1; grupo.compras += x.compras || 1;
+    });
+  const subcategorias = Object.values(subcategoriasMapa)
+    .map(x => ({ ...x, pct: total > 0 ? x.total / total * 100 : 0 }))
+    .sort((a,b) => b.total - a.total);
+  return { porCategoria, porCategoriaExata, ordenadas, subcategorias, total, totalGastos: total, totalLiquido,
     totalCreditos, totalAjustes, totalParcelamentos, totalExato, totalProvavel, totalSemPista,
     totalManual, itensManuais, semClassificacao, provaveis,
     conferencia: { somaCategorias, totalGastos: total,
@@ -10277,6 +10787,12 @@ function relatorioCartoesExatoHTML(relatorio, opcoes){
         </details>
       </div>
     </div>
+    ${(rel.subcategorias || []).length ? `<div style="margin-top:16px"><h3>Itens detalhados dentro das compras</h3>
+      <p class="card-sub">Subcategorias que vocês separaram (ex.: ração dentro do mercado). Já estão dentro das categorias acima, sem somar de novo.</p>
+      ${(rel.subcategorias || []).slice(0, 10).map(x => `<div class="relatorio-exato-linha">
+        <div class="info"><b>${escHtml(x.nome)}</b><span>${escHtml(x.categoria)} · ${x.compras || x.qtd} compra(s) detalhada(s)</span></div>
+        <div class="valor">${fmt(x.total)}<small>${Math.round(x.pct || 0)}% dos gastos</small></div></div>`).join('')}
+    </div>` : ''}
     ${provHTML}
     ${semHTML}
     <div class="conferencia-soma${conf.fecha ? '' : ' erro'}">
@@ -10370,6 +10886,14 @@ function renderEconomia(mes){
           <span class="sub">trocar pedido por comida da feira é o corte que não mexe na alimentação do mês</span></div>
       </div>` : ''}
     </div>
+
+    ${(an.cats.subcategorias || []).length ? `<div class="card eco-foco">
+      <h2><i class="ph-fill ph-list-bullets"></i> Itens detalhados dentro das compras</h2>
+      <p class="card-sub">O que vocês separaram dentro de uma compra maior — por exemplo, ração dentro do mercado. Já está dentro das categorias, sem duplicar.</p>
+      ${(an.cats.subcategorias || []).slice(0, 10).map(x =>
+        linha(x.nome, `${x.categoria} · ${x.compras || x.qtd} compra(s) detalhada(s)`, fmt(x.total),
+          Math.round(x.pct || 0) + '% do detalhado')).join('')}
+    </div>` : ''}
 
     <div class="card eco-foco">
       <h2><span class="eco-passo-num">2</span> Plano pro mês que vem — ${escHtml(plano.mesNome)}</h2>
@@ -10578,6 +11102,11 @@ function textoEconomia(mes){
       if(c.estabelecimentos.length)
         partes.push(`   Maiores: ${c.estabelecimentos.slice(0,3).map(e => `${e.nome} ${fmt(e.total)} (${e.qtd}x)`).join(' · ')}`);
     });
+    if((relExato.subcategorias || []).length){
+      partes.push(`🧩 *Itens detalhados dentro das compras:*`);
+      relExato.subcategorias.slice(0, 8).forEach(x =>
+        partes.push(`• ${x.nome} (${x.categoria}): *${fmt(x.total)}*`));
+    }
     if(relExato.maioresEstabelecimentos.length){
       partes.push(`🏪 *Maiores estabelecimentos:*`);
       relExato.maioresEstabelecimentos.slice(0, 8).forEach(e =>
@@ -10607,6 +11136,11 @@ function textoEconomia(mes){
   } else if(an.cats.ordenadas.length){
     partes.push(SEP, `📊 *MAIORES CATEGORIAS* (base detalhada: ${fmt(an.cats.total)})`);
     an.cats.ordenadas.slice(0, 5).forEach(c => partes.push(`• ${c.nome}: *${fmt(c.valor)}* (${Math.round(c.pct)}%)`));
+    if((an.cats.subcategorias || []).length){
+      partes.push('', '*ITENS DETALHADOS DENTRO DAS COMPRAS*');
+      an.cats.subcategorias.slice(0, 8).forEach(x =>
+        partes.push(`• ${x.nome} (${x.categoria}): *${fmt(x.total)}*`));
+    }
   }
   if(an.cats.totalSemDetalhe > 0){
     partes.push(`🧾 Sem detalhe: *${fmt(an.cats.totalSemDetalhe)}* em faturas (${an.cats.faturasSemDetalhe.map(f => f.nome).join(', ')}). Importar o PDF mostra a categoria desse dinheiro.`);
@@ -12334,16 +12868,16 @@ function lancamentosDoMes(mes){
   (m.pessoais || []).forEach(p => itens.push({ origem:'pessoal', id:p.id, data:p.data || '', desc:p.desc || 'Gasto',
     tipo:'individual', tipoLabel:'Individual', responsavel:p.pessoa || 'Vanny', categoria:p.tipo || 'Outros',
     forma:p.formaPagamento || (p.cartaoId ? 'Cartão de crédito' : ''), cartao:nomeCartao(p.cartaoId),
-    status:p.status || 'pago', valor:p.valor || 0 }));
+    status:p.status || 'pago', valor:p.valor || 0, subitens:p.subitens }));
   (m.outros || []).forEach(p => itens.push({ origem:'outro', id:p.id, data:p.data || '', desc:p.desc || 'Gasto da casa',
     tipo:'casa', tipoLabel:'Casa', responsavel:p.pessoa || 'Casal', categoria:p.cat || 'Outros',
     forma:p.formaPagamento || (p.cartaoId ? 'Cartão de crédito' : ''), cartao:nomeCartao(p.cartaoId),
-    status:p.status || 'pago', valor:p.valor || 0 }));
+    status:p.status || 'pago', valor:p.valor || 0, subitens:p.subitens }));
   (m.ifood || []).forEach(p => itens.push({ origem:'ifood', id:p.id, data:p.data || '', desc:p.desc || 'Pedido de alimentação',
     tipo:p.pessoa === 'Casal' ? 'casa' : 'individual', tipoLabel:p.pessoa === 'Casal' ? 'Casa' : 'Individual',
     responsavel:p.pessoa || 'Casal', categoria:'Alimentação (antigo)',
     forma:p.formaPagamento || (p.cartaoId ? 'Cartão de crédito' : ''), cartao:nomeCartao(p.cartaoId),
-    status:'pago', valor:p.valor || 0 }));
+    status:'pago', valor:p.valor || 0, subitens:p.subitens }));
   extrasDoMes(mes).forEach(e => itens.push({ origem:'extra', id:e.id, data:e.data || '', desc:e.desc || 'Receita',
     tipo:'receita', tipoLabel:'Receita', responsavel:e.pessoa || 'Casal', categoria:e.categoria || 'Outro',
     forma:'', cartao:'', status:e.statusMes === 'recebido' ? 'pago' : 'pendente', valor:e.valor || 0 }));
@@ -12443,7 +12977,7 @@ function renderLancamentos(mesParam){
           : `<button class="ghost sm" onclick="toggleStatusLancamento('${i.origem}','${i.id}')">${i.status === 'pago' ? 'Marcar pendente' : 'Marcar pago'}</button>`;
     return `<tr>
       <td>${i.data ? i.data.split('-').reverse().join('/') : '-'}</td>
-      <td><strong>${escHtml(i.desc)}</strong>${i.detalhe ? `<span class="sub">${escHtml(i.detalhe)}</span>` : ''}${i.origem === 'fixa' && i.pago > 0 && i.restante > 0.005 ? `<span class="sub">parcial · pago ${fmt(i.pago)} de ${fmt(i.valor)} · falta ${fmt(i.restante)}</span>` : ''}</td>
+      <td><strong>${escHtml(i.desc)}</strong>${i.detalhe ? `<span class="sub">${escHtml(i.detalhe)}</span>` : ''}${i.origem === 'fixa' && i.pago > 0 && i.restante > 0.005 ? `<span class="sub">parcial · pago ${fmt(i.pago)} de ${fmt(i.valor)} · falta ${fmt(i.restante)}</span>` : ''}${resumoDivisaoCompraHTML(i.subitens, i.valor, i.categoria)}</td>
       <td><span class="badge ${i.tipo === 'receita' ? 'tipo-receita' : i.tipo === 'divida' ? 'tipo-divida' : i.tipo === 'cartao' ? 'tipo-cartao' : i.tipo === 'conta' ? 'tipo-conta' : 'cat'}">${escHtml(i.tipoLabel)}</span></td>
       <td>${pessoaComAvatar(i.responsavel, 24)}</td>
       <td>${escHtml(i.categoria)}</td>
@@ -12452,6 +12986,7 @@ function renderLancamentos(mesParam){
       <td class="${i.tipo === 'receita' ? 'pos' : 'neg'}">${i.tipo === 'receita' ? '+' : ''}${fmt(i.valor)}</td>
       <td><div class="row-actions">${acaoPrincipal}
         ${!['fixa','divida'].includes(i.origem) ? `<button class="icon-btn" title="Duplicar lançamento" aria-label="Duplicar ${escHtml(i.desc)}" onclick="duplicarLancamento('${i.origem}','${i.id}')"><i class="ph ph-copy"></i></button>` : ''}
+        ${['pessoal','outro','ifood'].includes(i.origem) ? `<button class="ghost sm btn-dividir-compra" onclick="editLancamento('${i.origem}','${i.id}')"><i class="ph ph-list-bullets"></i> ${i.subitens && i.subitens.length ? 'Editar divisão' : 'Dividir em itens'}</button>` : ''}
         <button class="icon-btn" title="Editar" aria-label="Editar ${escHtml(i.desc)}" onclick="editLancamento('${i.origem}','${i.id}')"><i class="ph ph-pencil-simple"></i></button>
         <button class="icon-btn perigo" title="Excluir" aria-label="Excluir ${escHtml(i.desc)}" onclick="excluirLancamento('${i.origem}','${i.id}')"><i class="ph ph-trash"></i></button>
       </div></td></tr>`;
@@ -12553,7 +13088,9 @@ function editLancamento(origem, id){
       { id: 'forma', label: 'Forma de pagamento', tipo: 'select', valor: item.formaPagamento || 'Pix',
         opcoes: ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Dinheiro', 'Boleto', 'Transferência', 'Outro'] },
       { id: 'status', label: 'Situação', tipo: 'segmentado', valor: item.status || 'pago',
-        opcoes: [{ valor: 'pago', label: 'Pago' }, { valor: 'pendente', label: 'Pendente' }] }
+        opcoes: [{ valor: 'pago', label: 'Pago' }, { valor: 'pendente', label: 'Pendente' }] },
+      { id: 'subitens', label: 'Divisão em itens', tipo: 'divisaoCompra',
+        valor: item.subitens || [], totalId: 'valor', categoriaId: 'categoria', descId: 'desc' }
     ],
     textoConfirmar: 'Salvar lançamento',
     onConfirm: v => {
@@ -12563,6 +13100,8 @@ function editLancamento(origem, id){
       if(origem === 'outro') item.cat = v.categoria; else item.tipo = v.categoria;
       item.formaPagamento = v.forma;
       item.status = v.status;
+      if(v.subitens && v.subitens.length) item.subitens = normalizarSubitensCompra(v.subitens, v.categoria);
+      else delete item.subitens;
       save();
       toast('Lançamento atualizado.', 'sucesso');
       return true;
@@ -12588,7 +13127,8 @@ function duplicarLancamento(origem, id){
   }
   const item = encontrarLancamento(origem, id);
   if(!item) return false;
-  const copia = { ...item, id: Date.now() };
+  const copia = { ...item, id: Date.now(),
+    ...(item.subitens ? { subitens: item.subitens.map(x => ({ ...x })) } : {}) };
   if(origem === 'pessoal') m.pessoais.push(copia);
   else if(origem === 'outro') m.outros.push(copia);
   else if(origem === 'ifood') m.ifood.push(copia);
