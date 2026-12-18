@@ -131,7 +131,8 @@ function criarAmbiente() {
       grupoCartao, cartaoCanonico, ehCartaoCanonico, cartoesConsolidados, cartaoTemPresencaNoMes,
       parcelasConhecidasImportadas, parsePrintFaturaTexto, mesclarPrintsFatura,
       processarTextosPrintFatura, lerImagensFatura, dadosChecklist, normalizarDados,
-      totalPagoGrupoCartao, pagamentosGrupoCartao,
+      totalPagoGrupoCartao, pagamentosGrupoCartao, pagamentosGrupoCartaoDetalhado,
+      pagamentosIgnoradosGrupoCartao, historicoPagamentosHTML, listaEmprestimos, emprestimoNormalizado,
       get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
       set faturaPreview(v){ faturaPreview = v; }
@@ -1566,9 +1567,9 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(el('modal-previa').innerHTML.includes(t.fmt(70)) && el('modal-previa').innerHTML.includes('Ainda vai faltar') && el('modal-root').innerHTML.includes(t.fmt(40)), 'parcial: previa do segundo parcial soma 40+30 e falta 40');
   eq(t.confirmarPagamento(), true, 'parcial: segundo parcial confirma');
   eq(t.totalPagoFixa(t.getMes('2026-12'), 'energia'), 70, 'parcial: acumulado 70 apos Vanny 40 + Tami 30');
-  const relParcial = t.relatorioPagos('2026-12');
-  eq(relParcial.vanny, 40, 'parcial: relatorio credita 40 para a Vanny');
-  eq(relParcial.tami, 30, 'parcial: relatorio credita 30 para a Tami');
+  const relParcial60 = t.relatorioPagos('2026-12');
+  eq(relParcial60.vanny, 40, 'parcial: relatorio credita 40 para a Vanny');
+  eq(relParcial60.tami, 30, 'parcial: relatorio credita 30 para a Tami');
   ok(el('fixasBody').innerHTML.includes('Histórico de pagamentos (2)'), 'parcial: historico com os dois pagamentos');
   // Desfazer so o ultimo mantem o primeiro
   t.desfazerPgto('energia'); t.confirmarModalAtual();
@@ -3369,8 +3370,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
         conta('agua58', 'Água', 92.07, 13)
       ],
       dividas: [], metas: [], terceiros: [], comprasCartao: [],
-      emprestimos: [{ id: 'emp545', de: 'Vanny', para: 'Tami', valor: 545, devolvido: 0,
-        data: '2026-12-10', desc: 'Santander 250 + Digio 295' }],
+      emprestimos: [],
       meses: { '2026-12': {
         salarios: { eu: 4396.18, esp: 4396.18 }, extras: [], ifood: [], outros: [], pessoais: [],
         fixasPago: {
@@ -3409,9 +3409,9 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(rel58.metade, 5387.59, 'dezembro prints: metade 5.387,59');
   perto(rel58.faltaVanny, 1718.75, 'dezembro prints: falta nas contas Vanny 1.718,75');
   perto(rel58.faltaTami, 2601.42, 'dezembro prints: falta nas contas Tami 2.601,42');
-  perto(rel58.liquidoEmprestimo, 545, 'dezembro prints: emprestimo de 545 presente');
-  perto(rel58.faltaLiquidaVanny, 1173.75, 'dezembro prints: falta liquida Vanny com emprestimo');
-  perto(rel58.faltaLiquidaTami, 3146.42, 'dezembro prints: falta liquida Tami com emprestimo');
+  perto(rel58.liquidoEmprestimo, 0, 'dezembro prints: sem emprestimo (retirado, virou parcial nos cartoes)');
+  perto(rel58.faltaLiquidaVanny, 1718.75, 'dezembro prints: falta Vanny sem emprestimo');
+  perto(rel58.faltaLiquidaTami, 2601.42, 'dezembro prints: falta Tami sem emprestimo');
   const lista58 = t.fixasDoMes('2026-12');
   eq(lista58.length, 15, 'dezembro prints: 15 contas na lista, nenhuma fatura paga sumiu');
   ok(lista58.some(f => f.id === 'mptami') && lista58.some(f => f.id === 'neon58') &&
@@ -3464,11 +3464,11 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      'arquivado com pagamento: previsto nao perde a fatura paga');
   ok(!t.fixasDoMes('2026-12').some(f => f.id === 'neon58'),
      'arquivado com pagamento: some da lista (excluir cadastro), previsto preservado');
-  // Emprestimo com nomes legados nao some
+  // Emprestimo futuro registrado explicitamente continua suportado
   t.state = estado58();
   t.state.emprestimos = [{ id: 'e2', de: 'Vanessa', para: 'Tamires', valor: 545, devolvido: 0, data: '10/12/2026' }];
   perto(t.relatorioCasal('2026-12').liquidoEmprestimo, 545,
-     'emprestimo legado: nomes/data antigos nao somem do relatorio');
+     'emprestimo futuro: registro explicito com nomes/data antigos entra');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (58)');
 
   // ============================================================
@@ -3506,20 +3506,22 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
       { data: '2026-12-03', desc: 'ASSAI ATACADISTA', valor: 909.67 }] };
     m.faturas.digio58 = { total: 994.99, itens: [
       { data: '2026-12-04', desc: 'PET E AVES', valor: 994.99 }] };
-    // Pagamento MP: 643,56 + 76 no registro antigo e o mesmo 76 copiado
-    // no irmao da importada (pago na importada lia 795,56).
+    // Pagamento MP evidenciado no historico real: copia divergente
+    // no irmao (719,56 em 14/12 + 38 + 38) e o reconciliado 719,56
+    // em 15/12. Neon quitada 1.085,61 + 160 solto no irmao.
     m.fixasPago.mptami = { pagamentos: [
-      { valor: 643.56, data: '2026-12-07', quem: 'Tami' },
-      { valor: 76, data: '2026-12-07', quem: 'Tami' }], valor: 719.56 };
+      { valor: 719.56, data: '2026-12-14', quem: 'Tami' },
+      { valor: 38, data: '2026-12-14', quem: 'Tami' },
+      { valor: 38, data: '2026-12-17', quem: 'Tami' }], valor: 795.56 };
     m.fixasPago.mptami2 = { pagamentos: [
-      { valor: 76, data: '2026-12-07', quem: 'Tami' }], valor: 76 };
+      { valor: 719.56, data: '2026-12-15', quem: 'Tami' }], valor: 719.56 };
+    m.fixasPago['neon2-59'] = { pagamentos: [
+      { valor: 160, data: '2026-12-05', quem: 'Casal (Dividir)' }], valor: 160 };
     m.ocultas = { mptami: true, neon58: true, digio58: true };
     e.comprasCartao = [{ id: 'cc59', cartaoId: 'digio58', desc: 'Compra formacao',
       valorTotal: 663.70, data: '2026-12-05', parcelas: 1, quem: 'Casal',
       categoria: 'Compras e lojas', mesFaturaInicial: '2026-12', ocorrencias: {} }];
-    e.emprestimos = { emp545: { id: 'emp545', quemEmprestou: 'vanessa sousa do vale',
-      quemPegou: 'tamires dias', quantia: '545,00', data: '10-12-2026',
-      desc: 'Santander 250 + Digio 295' } };
+    e.emprestimos = [];
     return e;
   };
   function fixa59(estado, id){ return estado.fixas.find(f => f.id === id); }
@@ -3552,10 +3554,10 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(rel59.casal, 699.99, 'real59: pago casal 699,99');
   perto(rel59.faltaVanny, 1718.75, 'real59: falta nas contas Vanny 1.718,75');
   perto(rel59.faltaTami, 2601.42, 'real59: falta nas contas Tami 2.601,42');
-  perto(rel59.liquidoEmprestimo, 545,
-    'real59: emprestimo 545 em objeto/campos legados volta ao relatorio');
-  perto(rel59.faltaLiquidaVanny, 1173.75, 'real59: falta liquida Vanny com emprestimo');
-  perto(rel59.faltaLiquidaTami, 3146.42, 'real59: falta liquida Tami com emprestimo');
+  perto(rel59.liquidoEmprestimo, 0,
+    'real59: sem emprestimo, retirado virou parcial nos cartoes');
+  perto(rel59.faltaLiquidaVanny, 1718.75, 'real59: falta Vanny sem emprestimo');
+  perto(rel59.faltaLiquidaTami, 2601.42, 'real59: falta Tami sem emprestimo');
   const chk59 = t.dadosChecklist('2026-12');
   eq(chk59.total, 15, 'real59: checklist 15 itens');
   eq(chk59.pagas, 12, 'real59: checklist 12 de 15 pagas');
@@ -3581,12 +3583,138 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(el('faturaFormacao').innerHTML.includes('total do mês reconciliado') &&
      el('faturaFormacao').innerHTML.includes(t.fmt(1809.06)),
     'real59: tela Cartoes explica reconciliacao MP Tami');
-  // Emprestimo so na descricao / valor texto tambem nao some
+  // Registro explicito futuro so na descricao / valor texto entra
   t.state.emprestimos = [{ id: 'e59', valor: '545,00', data: '2026-12',
     desc: 'Vanny emprestou para a Tami' }];
   perto(t.relatorioCasal('2026-12').liquidoEmprestimo, 545,
-    'real59: emprestimo so na descricao entra no relatorio');
+    'real59: emprestimo futuro explicito so na descricao entra');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (59)');
+
+  // ============================================================
+  console.log('\n[60] Terceira correcao: duplicado entre irmaos, dezembro sem emprestimo');
+  // Dezembro real pos-PR24: previsto +160, pago +955,56 por extras
+  // nos irmaos; alvo continua os prints de 17/12 exatos.
+  t.state = estado59(); el('mes').value = '2026-12';
+  const m60 = t.getMes('2026-12');
+  perto(t.totalPagoGrupoCartao(fixa('mptami'), m60), 719.56,
+    'real60: MP pago 719,56, copia 719,56+38+38 do irmao ignorada');
+  perto(t.restanteFixa(fixa('mptami'), '2026-12'), 1089.50,
+    'real60: MP falta 1.089,50');
+  perto(t.getValorFixa(fixa('neon58'), m60, '2026-12'), 1085.61,
+    'real60: Neon total 1.085,61, 160 do irmao nao infla previsto');
+  perto(t.totalPagoGrupoCartao(fixa('neon58'), m60), 1085.61,
+    'real60: Neon pago 1.085,61, fatura quitada nao aceita extra do irmao');
+  const ign60 = t.pagamentosIgnoradosGrupoCartao(fixa('mptami'), m60);
+  eq(ign60.length, 3, 'real60: historico MP mostra 3 duplicados ignorados');
+  const hist60 = t.historicoPagamentosHTML(
+    t.pagamentosGrupoCartao(fixa('mptami'), m60), 'mptami', 'Fatura MP Tami', ign60);
+  ok(hist60.includes('Duplicado ignorado na reconciliação') &&
+     hist60.includes('mesmo pagamento copiado entre cadastros') &&
+     hist60.includes('não entra no total'),
+    'real60: historico explica duplicado ignorado');
+  const rel60 = t.relatorioCasal('2026-12');
+  perto(rel60.previsto, 10775.17, 'real60: previsto 10.775,17');
+  perto(rel60.total, 6455.00, 'real60: pago 6.455,00');
+  perto(rel60.falta, 4320.17, 'real60: falta 4.320,17');
+  perto(rel60.faltaVanny, 1718.75, 'real60: falta Vanny 1.718,75');
+  perto(rel60.faltaTami, 2601.42, 'real60: falta Tami 2.601,42');
+  perto(rel60.liquidoEmprestimo, 0, 'real60: sem emprestimo (retirado por ela)');
+  perto(t.dashboardResumo('2026-12', '2026-12-18').saldoPrevisto, -1982.81,
+    'real60: saldo -1.982,81');
+  // Repeticao legitima no mesmo cadastro conta; copia no irmao nao.
+  const estadoRep = () => {
+    const e = estado59();
+    e.fixas = e.fixas.filter(f => ['neon58','neon2-59'].includes(f.id));
+    e.meses = { '2026-12': { salarios:{eu:0,esp:0}, extras:[], ifood:[], outros:[],
+      pessoais:[], fixasPago:{}, adiadas:{}, puladas:{}, vencimentos:{},
+      valoresFixos:{ neon58: 200 }, ocultas:{}, faturas:{} } };
+    e.emprestimos = []; e.comprasCartao = [];
+    return e;
+  };
+  t.state = estadoRep();
+  t.state.meses['2026-12'].fixasPago.neon58 = { pagamentos: [
+    { valor: 100, data: '2026-12-05', quem: 'Tami' },
+    { valor: 100, data: '2026-12-12', quem: 'Vanny' }], valor: 200 };
+  perto(t.totalPagoGrupoCartao(fixa('neon58'), t.getMes('2026-12')), 200,
+    'repetido legitimo: mesmo cadastro 100+100 conta os dois');
+  t.state.meses['2026-12'].fixasPago['neon2-59'] = { pagamentos: [
+    { valor: 100, data: '2026-12-06', quem: 'Casal (Dividir)' }], valor: 100 };
+  perto(t.totalPagoGrupoCartao(fixa('neon58'), t.getMes('2026-12')), 200,
+    'repetido legitimo: copia no irmao com data/pagador diferentes nao soma');
+  // Parcial dividido entre irmaos sem copia continua somando.
+  t.state = estadoRep();
+  t.state.meses['2026-12'].valoresFixos.neon58 = 994.99;
+  t.state.meses['2026-12'].fixasPago.neon58 = { pagamentos: [
+    { valor: 295, data: '2026-12-08', quem: 'Vanny' }], valor: 295 };
+  t.state.meses['2026-12'].fixasPago['neon2-59'] = { pagamentos: [
+    { valor: 699.99, data: '2026-12-08', quem: 'Casal (Dividir)' }], valor: 699.99 };
+  perto(t.totalPagoGrupoCartao(fixa('neon58'), t.getMes('2026-12')), 994.99,
+    'parcial dividido: irmaos sem copia somam 295+699,99');
+  // Emprestimo futuro: registro explicito em formatos variados entra;
+  // representacao antiga em outra chave/lancamento/conta NAO
+  // ressuscita o retirado de dezembro.
+  const formatosEmp = [
+    ['objeto Firebase', e => { e.emprestimos = { a1:{ quemEmprestou:'vanessa sousa do vale', quemPegou:'tamires dias', quantia:'545,00', data:'10-12-2026' } }; }, 545],
+    ['campos from/to/amount', e => { e.emprestimos = [{ from:'Vanny', to:'Tami', amount:545, data:'2026-11-20' }]; }, 545],
+    ['mes anterior em aberto', e => { e.emprestimos = [{ de:'Vanny', para:'Tami', valor:545, data:'2026-11-15', devolvido:0 }]; }, 545],
+    ['saldo aberto', e => { e.emprestimos = [{ de:'Vanny', para:'Tami', valor:700, aberto:545, data:'2026-12-10' }]; }, 545],
+    ['devolucoes lista', e => { e.emprestimos = [{ de:'Vanny', para:'Tami', valor:700,
+      devolucoes:[{ valor:100 }, { valor:55 }], data:'10/12/2026' }]; }, 545],
+    ['descricao pegou', e => { e.emprestimos = [{ valor:545, data:'2026-12-10',
+      desc:'Tami pegou emprestado da Vanny' }]; }, 545],
+    ['dois registros 250+295', e => { e.emprestimos = [
+      { de:'Vanny', para:'Tami', valor:250, data:'2026-12-10', desc:'Santander' },
+      { de:'Vanny', para:'Tami', valor:295, data:'2026-12-10', desc:'Digio' }]; }, 545],
+    ['loans nao ressuscita', e => { e.emprestimos = []; e.loans = [{ from:'Vanny', to:'Tami', amount:545 }]; }, 0],
+    ['acertos nao ressuscita', e => { e.emprestimos = [];
+      e.acertos = { a1:{ credor:'Vanessa', devedor:'Tamires', quantia:'545,00' } }; }, 0],
+    ['dentro do mes nao ressuscita', e => { e.emprestimos = [];
+      e.meses['2026-12'].emprestimos = [{ de:'Vanny', para:'Tami', valor:545 }]; }, 0],
+    ['dividas nao ressuscita', e => { e.emprestimos = [];
+      e.dividas = [{ nome:'Emprestimo Vanny para Tami', total:545 }]; }, 0],
+    ['lancamento nao ressuscita', e => { e.emprestimos = [];
+      e.meses['2026-12'].pessoais.push({ id:'lp1', desc:'Emprestimo para a Tami',
+        pessoa:'Vanny', valor:545, data:'2026-12-10' }); }, 0],
+    ['conta fixa nao ressuscita', e => { e.emprestimos = [];
+      e.fixas.push({ id:'empfixa', nome:'Emprestimo Vanny para Tami', tipo:'Conta',
+        valor:545, dia:10, startMonth:'2026-12', frequencia:'unica' }); }, 0]
+  ];
+  formatosEmp.forEach(([nome, aplicar, esperado]) => {
+    t.state = estado59(); aplicar(t.state); el('mes').value = '2026-12';
+    perto(t.relatorioCasal('2026-12').liquidoEmprestimo, esperado,
+      'emprestimo formato: ' + nome + ' = ' + esperado);
+  });
+  // Conta comum e terceiro nao viram emprestimo entre elas.
+  t.state = estado59();
+  t.state.emprestimos = [];
+  t.state.terceiros = [{ id:'ter1', nome:'Claudia', desc:'Emprestimo', total:545, pessoa:'Vanny' }];
+  perto(t.relatorioCasal('2026-12').liquidoEmprestimo, 0,
+    'emprestimo: Emprestimo MP Vanny e terceiro Claudia nao entram');
+  // Detalhe dela: os 545 viraram parcial legitimo dela em dois
+  // cartoes (250 num, 295 noutro). Contam uma vez cada no pago
+  // dela, nunca como emprestimo nem duplicado entre irmaos.
+  t.state = estado59();
+  t.state.emprestimos = [];
+  t.state.fixas.push({ id:'sant2-60', nome:'Fatura Santander', tipo:'Cartão',
+    valor:0, dia:11, startMonth:'2026-11' });
+  const mParcial = t.state.meses['2026-12'];
+  mParcial.valoresFixos.sant58 = 1000;
+  mParcial.fixasPago.sant58 = { pagamentos: [
+    { valor: 250, data: '2026-12-10', quem: 'Vanny' }], valor: 250 };
+  mParcial.fixasPago['sant2-60'] = { pagamentos: [
+    { valor: 250, data: '2026-12-11', quem: 'Casal (Dividir)' }], valor: 250 };
+  perto(t.totalPagoGrupoCartao(fixa('sant58'), t.getMes('2026-12')), 250,
+    'parcial dela: 250 num cartao conta uma vez, copia do irmao nao');
+  perto(t.totalPagoGrupoCartao(fixa('digio58'), t.getMes('2026-12')), 994.99,
+    'parcial dela: Digio mantem 295 dela + 699,99 casal, sem apagar o 295');
+  const relParcialDez = t.relatorioCasal('2026-12');
+  eq(relParcialDez.detalhes.filter(d => d.valor === 250 && d.quem === 'Vanny').length, 1,
+    'parcial dela: 250 aparece uma vez no pago da Vanny');
+  eq(relParcialDez.detalhes.filter(d => d.valor === 295 && d.quem === 'Vanny').length, 1,
+    'parcial dela: 295 aparece uma vez no pago da Vanny');
+  perto(relParcialDez.liquidoEmprestimo, 0,
+    'parcial dela: 250+295 nao viram emprestimo');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (60)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
