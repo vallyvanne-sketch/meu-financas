@@ -144,7 +144,7 @@ function criarAmbiente() {
       get filtroComprasCartao(){ return filtroComprasCartao; },
       get salvandoFatura(){ return salvandoFatura; },
       estimativaDiaFechamentoCartao, estimativaDiaVencimentoCartao,
-      atualizarFechamentoPreviaFatura, atualizarVencimentoPreviaFatura, trocarMes,
+      atualizarFechamentoPreviaFatura, atualizarVencimentoPreviaFatura, trocarMes, tratarTeclaMes, abaVisivelAtual,
       get abaAtivaAtual(){ return abaAtivaAtual; },
       set faturaPreview(v){ faturaPreview = v; }
     };`;
@@ -4126,6 +4126,70 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   perto(rel63.total, 6455.00, 'dezembro63: pago continua 6.455,00');
   perto(rel63.falta, 4320.17, 'dezembro63: falta continua 4.320,17');
   ok(!html.includes('transfere'), 'nenhuma tela menciona transferencia (63)');
+
+  console.log('\n[64] Cartoes dez != jan e seta do teclado aplica na hora');
+  // Cenário do resíduo real: dezembro Digio importada 556,83,
+  // reconciliado 994,99, acumulado 123,13; janeiro só a parcela 2/2.
+  const estado64 = () => ({
+    cfg: { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} },
+    fixas: [{ id: 'digio', nome: 'Fatura Digio', tipo: 'Cartão', valor: 0, dia: 10,
+      diaFechamento: 5, startMonth: '2026-11', limite: 1211 }],
+    dividas: [], metas: [], emprestimos: [], terceiros: [],
+    comprasCartao: [{ id: 'assai64', cartaoId: 'digio', desc: 'Assaí Atacadista',
+      valorTotal: 246.26, data: '2026-12-03', parcelas: 2, quem: 'Casal',
+      categoria: 'Alimentação (feira do mês)', mesFaturaInicial: '2026-12',
+      ocorrencias: { '2026-12': { status: 'mantida' } } }],
+    meses: {
+      '2026-12': { salarios: { eu: 0, esp: 0 }, extras: [], ifood: [], outros: [],
+        pessoais: [], fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {},
+        valoresFixos: { digio: 994.99 }, ocultas: {},
+        faturas: { digio: { total: 556.83, itens: [{ desc: 'MRREAL', valor: 556.83, data: '2026-12-14' }] } } },
+      '2027-01': { salarios: { eu: 0, esp: 0 }, extras: [], ifood: [], outros: [],
+        pessoais: [], fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {},
+        valoresFixos: { digio: 123.13 }, ocultas: {}, faturas: {} }
+    }
+  });
+  t.state = estado64(); el('mes').value = '2026-12'; t.render();
+  t.irParaAba('cartoes', true);
+  eq(t.abaAtivaAtual, 'cartoes', 'mes64: aba ativa ja no clique, sem esperar frame');
+  const formacaoDez64 = el('faturaFormacao').innerHTML;
+  ok(formacaoDez64.includes(t.fmt(556.83)) && formacaoDez64.includes(t.fmt(994.99))
+     && formacaoDez64.includes(t.fmt(123.13)),
+     'mes64: dezembro mostra importada 556,83, reconciliado 994,99, acumulado 123,13');
+  // Seta pra cima com value nativo defasado (Chrome só entrega no
+  // blur): aplica janeiro na hora, sem sair do campo.
+  el('mes').value = '2026-12';
+  let preveniu64 = false;
+  eq(t.tratarTeclaMes({ key: 'ArrowUp', preventDefault: () => { preveniu64 = true; } }), true,
+     'mes64: seta pra cima tratada');
+  eq(preveniu64, true, 'mes64: seta nao deixa o nativo mudar so o segmento');
+  eq(el('mes').value, '2027-01', 'mes64: campo janeiro na hora');
+  const formacaoJan64 = el('faturaFormacao').innerHTML;
+  ok(formacaoJan64 !== formacaoDez64, 'mes64: bloco Cartoes janeiro diferente de dezembro');
+  ok(!formacaoJan64.includes(t.fmt(556.83)) && !formacaoJan64.includes(t.fmt(994.99)),
+     'mes64: janeiro sem importada/reconciliado de dezembro');
+  ok(formacaoJan64.includes(t.fmt(123.13)) && formacaoJan64.includes('2/2'),
+     'mes64: janeiro mostra parcela 2/2 de 123,13');
+  // Seta pra baixo volta; tecla comum nao mexe; Shift+seta = ano
+  eq(t.tratarTeclaMes({ key: 'ArrowDown', preventDefault: () => {} }), true,
+     'mes64: seta pra baixo tratada');
+  eq(el('mes').value, '2026-12', 'mes64: voltou para dezembro na hora');
+  ok(el('faturaFormacao').innerHTML.includes(t.fmt(556.83)),
+     'mes64: dezembro de volta com a importada dele');
+  eq(t.tratarTeclaMes({ key: 'a', preventDefault: () => {} }), false,
+     'mes64: tecla comum nao troca o mes');
+  eq(el('mes').value, '2026-12', 'mes64: mes intacto apos tecla comum');
+  eq(t.tratarTeclaMes({ key: 'ArrowUp', shiftKey: true, preventDefault: () => {} }), true,
+     'mes64: Shift+seta tratada');
+  eq(el('mes').value, '2027-12', 'mes64: Shift+seta avanca um ano');
+  ok(html.includes("addEventListener('keydown', tratarTeclaMes)"),
+     'mes64: campo de mes escuta keydown das setas');
+  // Dezembro dos prints intacto
+  t.state = estado58(); el('mes').value = '2026-12';
+  const rel64 = t.relatorioCasal('2026-12');
+  perto(rel64.previsto, 10775.17, 'dezembro64: previsto continua 10.775,17');
+  perto(rel64.total, 6455.00, 'dezembro64: pago continua 6.455,00');
+  perto(rel64.falta, 4320.17, 'dezembro64: falta continua 4.320,17');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);

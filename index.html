@@ -12548,6 +12548,10 @@ let tokenTrocaPagina = 0;
 function irParaAba(aba, semHash){
   if(!ABAS_SISTEMA.includes(aba)) aba = 'dash';
   const token = ++tokenTrocaPagina;
+  // Aba ativa já no clique: se o mês trocar antes do próximo frame,
+  // trocarMes renderiza ESTA página (antes renderizava a anterior e
+  // Cartões de janeiro mostrava o bloco de dezembro).
+  abaAtivaAtual = aba;
   if(!semHash && typeof history !== 'undefined' && history.replaceState){
     try { history.replaceState(null, '', '#' + aba); } catch(e) {}
   }
@@ -12588,6 +12592,22 @@ function irParaAba(aba, semHash){
 // dezembro até clicar fora. Renderiza só a página ativa, sem apagar
 // a tela, preservando a rolagem.
 let mesRenderizadoAtual = '';
+// Página realmente visível: painel ativo manda; aba ativa e hash são
+// reserva. Troca de mês nunca renderiza página escondida deixando a
+// visível com o mês anterior.
+function abaVisivelAtual(){
+  try {
+    const paineis = document.querySelectorAll('.panel.active');
+    for(const painel of paineis || []){
+      const aba = String(painel.id || '').replace(/^panel-/, '');
+      if(ABAS_SISTEMA.includes(aba)) return aba;
+    }
+  } catch(e) {}
+  if(ABAS_SISTEMA.includes(abaAtivaAtual)) return abaAtivaAtual;
+  const hash = (typeof location !== 'undefined' && location.hash)
+    ? String(location.hash).replace(/^#\/?/, '').split(/[?&]/)[0] : '';
+  return ABAS_SISTEMA.includes(hash) ? hash : 'dash';
+}
 function trocarMes(novoMes){
   if(!/^\d{4}-\d{2}$/.test(String(novoMes || ''))) return false;
   const campo = $('mes');
@@ -12597,14 +12617,32 @@ function trocarMes(novoMes){
   const indicador = $('carregando-pagina');
   const timer = typeof setTimeout === 'function'
     ? setTimeout(() => { if(indicador) indicador.style.display = 'flex'; }, 200) : null;
+  const aba = abaVisivelAtual();
+  abaAtivaAtual = aba;
   try {
-    renderPagina(abaAtivaAtual);
-    if(abaAtivaAtual === 'config') renderConfig(true);
+    renderPagina(aba);
+    if(aba === 'config') renderConfig(true);
   } finally {
     if(timer && typeof clearTimeout === 'function') clearTimeout(timer);
     if(indicador) indicador.style.display = 'none';
   }
   return true;
+}
+// Setas do teclado no campo de mês: o Chrome muda o segmento
+// exibido (dezembro -> janeiro) mas só entrega o novo value no
+// change ao sair do campo — o input vinha com o mês velho e a tela
+// ficava em dezembro. Intercepta a seta, avança o mês renderizado
+// e aplica na hora, sem depender do value nativo. Shift+seta = ano.
+function tratarTeclaMes(e){
+  if(!e || !['ArrowUp','ArrowDown','PageUp','PageDown'].includes(e.key)) return false;
+  const campo = $('mes');
+  const base = /^\d{4}-\d{2}$/.test(mesRenderizadoAtual || '') ? mesRenderizadoAtual
+    : (campo && /^\d{4}-\d{2}$/.test(campo.value || '') ? campo.value : '');
+  if(!base) return false;
+  const passo = (e.key === 'ArrowUp' || e.key === 'PageUp') ? 1 : -1;
+  const meses = passo * ((e.shiftKey || e.key.startsWith('Page')) ? 12 : 1);
+  if(e.preventDefault) e.preventDefault();
+  return trocarMes(avancarMes(base, meses));
 }
 // Link direto (ex.: #checklist fixado no grupo): abre na página certa
 // depois do login; o checklist sempre abre no mês atual.
@@ -14032,6 +14070,7 @@ try {
   }
 } catch(e) {}
 toggleLancamentoCampos();
+$('mes').addEventListener('keydown', tratarTeclaMes);
 $('mes').addEventListener('input', e => trocarMes(e.target.value));
 $('mes').addEventListener('change', e => trocarMes(e.target.value));
 normalizarDados();
