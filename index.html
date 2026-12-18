@@ -2361,17 +2361,22 @@ details.sem-classificacao.rel-confirmar>summary::-webkit-details-marker{display:
         <div id="faturaFormacao"></div>
       </div>
       <div class="card">
-        <h2><i class="ph-fill ph-file-pdf"></i> Importar fatura do cartão (PDF)</h2>
+        <h2><i class="ph-fill ph-file-pdf"></i> Importar fatura do cartão (PDF ou prints)</h2>
         <p style="font-size:13px;color:var(--text-muted);margin-top:0">
-          Envie o PDF da fatura: o sistema lê o valor total, o vencimento e os gastos <strong>no seu aparelho</strong>
-          (o PDF não é enviado para a nuvem). Nada é aplicado sem você conferir a prévia e confirmar.
-          Se o PDF tiver senha, o sistema pede a senha aqui na tela: ela é usada só no seu aparelho para abrir o arquivo, não é salva nem enviada para lugar nenhum. PDF escaneado (foto) não dá para ler — nesse caso, lance o valor manualmente em Contas e Cartões.
+          Envie o PDF da fatura <strong>ou prints da fatura atual no app do cartão</strong> (pode mandar vários de uma vez, se a lista for longa):
+          o sistema lê os gastos <strong>no seu aparelho</strong> — PDF e imagem nunca saem daqui, o OCR do print roda local.
+          Nada é aplicado sem você conferir a prévia e confirmar; linha que o OCR não ler direito fica marcada para conferir, sem inventar valor.
+          Se o PDF tiver senha, o sistema pede a senha aqui na tela: ela é usada só no seu aparelho para abrir o arquivo, não é salva nem enviada para lugar nenhum.
         </p>
         <div class="row">
           <div><label class="lbl-form">Cartão da fatura</label><select id="faturaCartao" onchange="atualizarVisualFaturaCartao()"></select><div id="faturaCartaoVisual" style="margin-top:10px"></div></div>
           <label class="ghost" style="display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:10px 16px;border-radius:var(--radius-sm);font-weight:600;border:1px solid var(--border)">
             <i class="ph ph-upload-simple"></i> Enviar PDF da fatura
             <input type="file" id="faturaPdfFile" accept=".pdf,application/pdf" style="display:none" onchange="lerPdfFatura(this)">
+          </label>
+          <label class="ghost" style="display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:10px 16px;border-radius:var(--radius-sm);font-weight:600;border:1px solid var(--border)">
+            <i class="ph ph-image"></i> Enviar prints da fatura
+            <input type="file" id="faturaPrintFiles" accept="image/*" multiple style="display:none" onchange="lerImagensFatura(this)">
           </label>
         </div>
         <div id="faturaPreview" style="margin-top:16px"></div>
@@ -3254,7 +3259,22 @@ function fixaAtivaNoMes(f, mes, incluirArquivada){
 }
 function fixasDoMes(mes, m){
   m = m || getMes(mes);
-  return state.fixas.filter(f => fixaAtivaNoMes(f, mes) && !(m.ocultas && m.ocultas[f.id]));
+  return state.fixas.filter(f => {
+    if(!fixaAtivaNoMes(f, mes) || (m.ocultas && m.ocultas[f.id])) return false;
+    if(f.tipo !== 'Cartão') return true;
+    // Uma linha por cartão: cadastro duplicado consolida no canônico
+    // e cartão sem fatura/formação/parcela conhecida/pagamento no mês
+    // não vira conta de R$ 0,00 (sem falsa projeção, sem bagunça).
+    return ehCartaoCanonico(f) && cartaoTemPresencaNoMes(f, mes, m);
+  });
+}
+function cartaoTemPresencaNoMes(f, mes, m){
+  m = m || getMes(mes);
+  const ids = idsGrupoCartao(f);
+  if(ids.some(id => m.faturas && m.faturas[id])) return true;
+  if(ids.some(id => (m.adiadas && m.adiadas[id]) || (m.puladas && m.puladas[id]))) return true;
+  if(totalPagoGrupoCartao(f, m) > 0.005) return true;
+  return getValorFixa(f, m, mes) > 0.005;
 }
 function vencimentoFixa(f, mes, m){
   m = m || getMes(mes);
@@ -3288,7 +3308,8 @@ function getPagamentos(m, id){
 function totalPagoFixa(m, id){ return getPagamentos(m, id).reduce((s,p)=>s+(p.valor||0),0); }
 function restanteFixa(f, mes, m){
   m = m || getMes(mes);
-  return Math.max(0, getValorFixa(f, m) - totalPagoFixa(m, f.id));
+  const pago = f && f.tipo === 'Cartão' ? totalPagoGrupoCartao(f, m) : totalPagoFixa(m, f.id);
+  return Math.max(0, getValorFixa(f, m, mes) - pago);
 }
 function gravarPagamentos(m, f, mes, pagamentos){
   if(!pagamentos.length){ delete m.fixasPago[f.id]; return; }
@@ -3327,8 +3348,8 @@ function relatorioPagos(mes){
     if(oculta) return;
     const pagamentos = getPagamentos(m, f.id);
     const ativa = fixaAtivaNoMes(f, mes);
-    if(ativa){
-      rel.previsto += getValorFixa(f, m);
+    if(ativa && ehCartaoCanonico(f)){
+      rel.previsto += getValorFixa(f, m, mes);
       rel.falta += restanteFixa(f, mes, m);
     }
     if(!ativa && !pagamentos.length) return;
@@ -4025,7 +4046,7 @@ function processarTextoFatura(texto, cartaoId, mes){
   const box = $('faturaPreview');
   const resultado = parseFaturaTexto(texto, mes);
   if(resultado.erro){ faturaPreview = null; box.innerHTML = `<div class="aviso-box">${escHtml(resultado.erro)}</div>`; return; }
-  faturaPreview = { cartaoId, mes, ...resultado };
+  faturaPreview = { cartaoId: idCartaoCanonico(cartaoId), mes, origem: 'pdf', ...resultado };
   renderFaturaPreview();
 }
 function renderSenhaFatura(mensagemErro){
@@ -4078,6 +4099,192 @@ function cancelarSenhaFatura(){
   faturaPendenteSenha = null;
   const box = $('faturaPreview');
   if(box) box.innerHTML = '';
+}
+
+// ============================================================
+// Importar print da fatura atual (OCR no aparelho).
+// A imagem nunca sai do aparelho: o Tesseract roda local (wasm),
+// só a biblioteca/idioma vêm da CDN, como o pdf.js. Parser das
+// linhas do app do cartão: data (cabeçalho), nome + R$ valor e
+// "Parcela X de Y" na linha seguinte. Linha que o OCR não lê
+// direito vai para conferir na prévia — nunca inventa valor.
+// Vários prints de uma vez: junta e deduplica a linha repetida
+// na emenda entre um print e outro.
+// ============================================================
+let promessaTesseract = null;
+function carregarTesseract(){
+  if(typeof Tesseract !== 'undefined') return Promise.resolve();
+  if(promessaTesseract) return promessaTesseract;
+  promessaTesseract = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js';
+    script.onload = () => resolve();
+    script.onerror = () => { promessaTesseract = null; reject(new Error('Não consegui carregar o leitor de imagem (sem internet?). Nada foi alterado.')); };
+    document.head.appendChild(script);
+  });
+  return promessaTesseract;
+}
+async function ocrImagemFatura(arquivo, aoProgredir){
+  await carregarTesseract();
+  const resultado = await Tesseract.recognize(arquivo, 'por', {
+    logger: m => { if(aoProgredir && m.status === 'recognizing text') aoProgredir(m.progress || 0); }
+  });
+  return (resultado && resultado.data && resultado.data.text) || '';
+}
+function parsePrintFaturaTexto(texto, mesRef){
+  const linhas = String(texto || '').split(/\r?\n/)
+    .map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const anoRef = mesRef ? Number(mesRef.slice(0, 4)) : new Date().getFullYear();
+  const itens = [], conferir = [];
+  let dataAtual = '', totalInformado = null;
+  const reValor = /(?:R\$|RS|R5)?\s*(-?\d{1,3}(?:\.\d{3})*,\d{2}|-?\d+,\d{2}|-?\d+\.\d{2})\s*$/i;
+  const ignorar = /^(fatura atual|fatura|extrato|compras|movimenta|limite|saldo|dispon[ií]vel|vencimento|fechamento|pagamento m[ií]nimo|melhor dia|cart[aã]o|total de|resumo)/i;
+  linhas.forEach(linhaBruta => {
+    let linha = linhaBruta.replace(/^[^\wÀ-ú]+/, '').trim();
+    const norm = normalizarTexto(linha);
+    // Cabeçalho de data: 14/12/2026 ou 14/12
+    const mDataCab = linha.match(/^(\d{2})\/(\d{2})(?:\/(\d{4}))?\b\s*(.*)$/);
+    if(mDataCab && !reValor.test(linha)){
+      dataAtual = `${mDataCab[3] || anoRef}-${mDataCab[2]}-${mDataCab[1]}`;
+      linha = (mDataCab[4] || '').trim();
+      if(!linha) return;
+    }
+    // Parcela na linha seguinte gruda na compra anterior
+    const mParcLinha = linha.match(/^parcela\s*(\d{1,2})\s*(?:de|\/)\s*(\d{1,2})$/i);
+    if(mParcLinha){
+      const anterior = itens[itens.length - 1];
+      if(anterior && !anterior.parcelaTotal){
+        anterior.parcelaAtual = Number(mParcLinha[1]);
+        anterior.parcelaTotal = Number(mParcLinha[2]);
+      } else {
+        conferir.push({ linha: linhaBruta, motivo: 'parcela sem compra lida antes dela' });
+      }
+      return;
+    }
+    // Total informado no print (se aparecer)
+    if(/total (da fatura|a pagar|atual)/.test(norm) && reValor.test(linha)){
+      const mTot = linha.match(reValor);
+      if(mTot) totalInformado = parseValorBR(/^-?\d+\.\d{2}$/.test(mTot[1]) ? mTot[1].replace('.', ',') : mTot[1]);
+      return;
+    }
+    if(ignorar.test(linha) && !/\d+,\d{2}/.test(linha)) return;
+    const mValor = linha.match(reValor);
+    if(!mValor){
+      // Linha com cara de compra mas sem valor legível: conferir.
+      if(/R\$|RS\b|\d+[.,]\d/.test(linha) && /[A-Za-zÀ-ú]{3,}/.test(linha))
+        conferir.push({ linha: linhaBruta, motivo: 'valor não lido direito pelo OCR' });
+      return;
+    }
+    let valorTxt = mValor[1];
+    if(/^-?\d+\.\d{2}$/.test(valorTxt)) valorTxt = valorTxt.replace('.', ',');
+    let valor = parseValorBR(valorTxt);
+    let desc = linha.slice(0, mValor.index).trim();
+    // Data inline no começo/fim da linha da compra
+    const mDataInline = desc.match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/);
+    let dataItem = dataAtual;
+    if(mDataInline){
+      dataItem = `${mDataInline[3] || anoRef}-${mDataInline[2]}-${mDataInline[1]}`;
+      desc = desc.replace(mDataInline[0], ' ').replace(/\s+/g, ' ').trim();
+    }
+    let parcelaAtual = null, parcelaTotal = null;
+    const mParcInline = desc.match(/parcela\s*(\d{1,2})\s*(?:de|\/)\s*(\d{1,2})/i)
+      || desc.match(/\b(\d{1,2})\/(\d{1,2})\s*$/);
+    if(mParcInline){
+      parcelaAtual = Number(mParcInline[1]); parcelaTotal = Number(mParcInline[2]);
+      desc = desc.replace(mParcInline[0], ' ').replace(/\s+/g, ' ').trim();
+    }
+    desc = desc.replace(/[-–—:]+$/, '').trim();
+    if(!desc || desc.length < 2 || !(valor > 0)){
+      conferir.push({ linha: linhaBruta, motivo: 'nome ou valor não lido direito pelo OCR' });
+      return;
+    }
+    if(/\b(estorno|reversao|devolucao|reembolso)\b/.test(normalizarTexto(desc))) valor = -Math.abs(valor);
+    const item = { data: dataItem || (mesRef ? mesRef + '-01' : ''), desc, valor,
+      parcelaAtual, parcelaTotal, origemPrint: true };
+    if(!dataItem) item.conferir = 'data não lida no print — confira';
+    itens.push(item);
+  });
+  const somaItens = arredondarCentavos(itens.reduce((s, i) => s + i.valor, 0));
+  return { itens, conferir, somaItens, totalInformado };
+}
+function mesclarPrintsFatura(resultados){
+  const itens = [], conferir = [];
+  const vistosAnteriores = new Set();
+  let duplicadasRemovidas = 0, totalInformado = null;
+  (resultados || []).forEach((res, idxImagem) => {
+    conferir.push(...(res.conferir || []));
+    if(res.totalInformado) totalInformado = res.totalInformado;
+    const chavesDesta = [];
+    (res.itens || []).forEach(item => {
+      const chave = `${item.data}|${normalizarTexto(item.desc)}|${Math.round(item.valor * 100)}|${item.parcelaAtual || ''}/${item.parcelaTotal || ''}`;
+      // Repetida na emenda entre prints entra uma vez só.
+      if(idxImagem > 0 && vistosAnteriores.has(chave)){ duplicadasRemovidas++; return; }
+      chavesDesta.push(chave);
+      itens.push(item);
+    });
+    chavesDesta.forEach(c => vistosAnteriores.add(c));
+  });
+  const somaItens = arredondarCentavos(itens.reduce((s, i) => s + i.valor, 0));
+  return { itens, conferir, somaItens, totalInformado, duplicadasRemovidas };
+}
+function processarTextosPrintFatura(textos, cartaoId, mesSelecionado){
+  const cartao = cartaoPorId(idCartaoCanonico(cartaoId));
+  const mesclado = mesclarPrintsFatura((textos || []).map(t => parsePrintFaturaTexto(t, mesSelecionado)));
+  const box = $('faturaPreview');
+  if(!mesclado.itens.length){
+    faturaPreview = null;
+    box.innerHTML = '<div class="aviso-box">Não consegui ler nenhuma compra nesses prints. Tente um print mais nítido, com nome e valor de cada compra visíveis. Nada foi alterado.</div>';
+    return null;
+  }
+  const ultimaData = mesclado.itens.map(i => i.data).filter(Boolean).sort().pop() || '';
+  const mesDestino = cartao && diaFechamentoCartao(cartao) && ultimaData
+    ? mesFaturaCompraCartao(cartao, ultimaData)
+    : mesSelecionado;
+  const total = mesclado.totalInformado || mesclado.somaItens;
+  const avisos = [
+    `Print(s) da fatura atual lido(s) no aparelho: ${mesclado.itens.length} compra(s), soma ${fmt(mesclado.somaItens)}.` +
+    (cartao && diaFechamentoCartao(cartao)
+      ? ` Pelo fechamento dia ${diaFechamentoCartao(cartao)}, essas compras caem na fatura de ${mesPorExtenso(mesDestino)} — parcela seguinte já fica conhecida no mês dela.`
+      : ` Sem dia de fechamento cadastrado, lancei na fatura de ${mesPorExtenso(mesDestino)} (mês selecionado). Cadastre o fechamento em Configurações → Cartões para cair sozinho no mês certo.`)
+  ];
+  if(mesclado.duplicadasRemovidas)
+    avisos.push(`${mesclado.duplicadasRemovidas} linha(s) repetida(s) na emenda entre os prints foram deduplicadas.`);
+  if(mesclado.conferir.length)
+    avisos.push(`${mesclado.conferir.length} linha(s) o OCR não leu direito e ficaram marcadas para conferir abaixo — nenhum valor foi inventado.`);
+  const ultimoDiaMes = new Date(Number(mesDestino.slice(0, 4)), Number(mesDestino.slice(5, 7)), 0).getDate();
+  const vencimento = cartao && cartao.dia
+    ? `${mesDestino}-${String(Math.min(cartao.dia, ultimoDiaMes)).padStart(2, '0')}` : '';
+  faturaPreview = { cartaoId: cartao ? cartao.id : cartaoId, mes: mesDestino, origem: 'print',
+    total, vencimento, itens: mesclado.itens, somaItens: mesclado.somaItens,
+    avisos, itensConferir: mesclado.conferir, limiteTotal: null, limiteDisponivel: null,
+    resumoConta: { totalCompras: mesclado.somaItens, totalEstornos: 0, estornos: [],
+      saldoAnterior: null, pagamentosAnteriores: null,
+      fecha: Math.abs(mesclado.somaItens - total) <= 0.05 } };
+  renderFaturaPreview();
+  return faturaPreview;
+}
+async function lerImagensFatura(input){
+  const arquivos = [...(input.files || [])];
+  input.value = '';
+  if(!arquivos.length) return;
+  const cartaoId = $('faturaCartao').value;
+  if(!cartaoId){ toast('Escolha primeiro de qual cartão é a fatura.', 'erro'); return; }
+  const mes = $('mes').value;
+  const box = $('faturaPreview');
+  const textos = [];
+  try {
+    for(let i = 0; i < arquivos.length; i++){
+      box.innerHTML = `<div class="aviso-box">Lendo print ${i + 1} de ${arquivos.length} no seu aparelho (OCR local, a imagem não sai daqui)… <span id="ocrProgresso"></span></div>`;
+      textos.push(await ocrImagemFatura(arquivos[i], progresso => {
+        const el = $('ocrProgresso');
+        if(el) el.textContent = Math.round(progresso * 100) + '%';
+      }));
+    }
+    processarTextosPrintFatura(textos, cartaoId, mes);
+  } catch(e){
+    faturaPreview = null;
+    box.innerHTML = `<div class="aviso-box">${escHtml(e.message || 'Erro ao ler os prints. Nada foi alterado.')}</div>`;
+  }
 }
 async function lerPdfFatura(input){
   const arquivo = input.files && input.files[0];
@@ -4134,16 +4341,163 @@ function valorParcelaCompraCartao(compra, n){
   if(n < parcelas) return base;
   return arredondarCentavos(total - base * (parcelas - 1));
 }
+
+// ===== Fechamento do cartão + cadastro duplicado consolidado =====
+// Compra depois do dia de fechamento cai na fatura do mês seguinte;
+// no dia do fechamento ou antes, na fatura do mês da compra. Sem dia
+// de fechamento cadastrado, cai no mês da compra (como antes).
+function diaFechamentoCartao(f){
+  const d = parseInt(f && f.diaFechamento) || 0;
+  return d >= 1 && d <= 31 ? d : 0;
+}
+function mesFaturaCompraCartao(cartao, dataISO){
+  const mes = String(dataISO || '').slice(0, 7);
+  if(!/^\d{4}-\d{2}$/.test(mes)) return mes;
+  const fech = diaFechamentoCartao(cartao);
+  const dia = parseInt(String(dataISO).slice(8, 10)) || 1;
+  return fech && dia > fech ? avancarMes(mes, 1) : mes;
+}
+function diffMeses(mesA, mesB){
+  const [a1, m1] = String(mesA).split('-').map(Number);
+  const [a2, m2] = String(mesB).split('-').map(Number);
+  return (a2 - a1) * 12 + (m2 - m1);
+}
+function mesInicialCompraCartao(compra){
+  // Ocorrência já conciliada/decidida trava o mês inicial: mudar o
+  // fechamento depois não reescreve fatura já conferida.
+  if(compra.mesFaturaTravado && compra.mesFaturaInicial) return compra.mesFaturaInicial;
+  const cartao = state.fixas.find(f => String(f.id) === String(compra.cartaoId));
+  if(cartao && diaFechamentoCartao(cartao))
+    return mesFaturaCompraCartao(cartao, compra.data);
+  return compra.mesFaturaInicial || String(compra.data || '').slice(0, 7);
+}
+// Cadastro duplicado do mesmo cartão (ex.: "Fatura digio" e "Fatura
+// Digio", NEON do casal e NEON da Tami): mesmo banco, últimos 4
+// compatíveis e titular compatível (Casal é coringa). Titulares
+// explícitos diferentes (MP da Vanny x MP da Tami) NÃO consolidam.
+function chaveBancoCartao(f){
+  const idc = identidadeCartao(f || {});
+  if(idc.banco !== 'outro') return idc.banco;
+  return 'nome:' + normalizarTexto(String((f && f.nome) || '')
+    .replace(/^fatura\s+(do|da|de)?\s*/i, '')
+    .replace(/\b(vanny|vanessa|tami|tamires)\b/gi, ''));
+}
+function cartoesMesmoGrupo(a, b){
+  if(!a || !b || a.tipo !== 'Cartão' || b.tipo !== 'Cartão') return false;
+  if(String(a.id) === String(b.id)) return true;
+  if(chaveBancoCartao(a) !== chaveBancoCartao(b)) return false;
+  const ia = identidadeCartao(a), ib = identidadeCartao(b);
+  if(ia.ultimos4 && ib.ultimos4 && ia.ultimos4 !== ib.ultimos4) return false;
+  if(ia.titular !== ib.titular && ia.titular !== 'Casal' && ib.titular !== 'Casal') return false;
+  return true;
+}
+function grupoCartao(f){
+  if(!f || f.tipo !== 'Cartão') return f ? [f] : [];
+  const grupo = state.fixas.filter(x => x.tipo === 'Cartão' && !x.arquivada && cartoesMesmoGrupo(f, x));
+  return grupo.length ? grupo : [f];
+}
+function pontuacaoCartaoCanonico(f){
+  let pontos = 0;
+  if(f.limite) pontos += 3;
+  if(diaFechamentoCartao(f)) pontos += 3;
+  if(identidadeCartao(f).ultimos4) pontos += 2;
+  Object.values(state.meses || {}).forEach(m => {
+    if(m.faturas && m.faturas[f.id]) pontos += 4;
+    if(m.fixasPago && m.fixasPago[f.id]) pontos += 2;
+    if(m.valoresFixos && m.valoresFixos[f.id] > 0) pontos += 1;
+  });
+  pontos += comprasCartaoTempoReal().filter(c => String(c.cartaoId) === String(f.id)).length;
+  if(/^Fatura\s/.test(f.nome || '')) pontos += 1;
+  return pontos;
+}
+function cartaoCanonico(f){
+  const grupo = grupoCartao(f);
+  return grupo.slice().sort((a, b) =>
+    pontuacaoCartaoCanonico(b) - pontuacaoCartaoCanonico(a)
+    || state.fixas.indexOf(a) - state.fixas.indexOf(b))[0] || f;
+}
+function ehCartaoCanonico(f){
+  return !f || f.tipo !== 'Cartão' || String(cartaoCanonico(f).id) === String(f.id);
+}
+function cartoesConsolidados(){
+  const vistos = new Set(), lista = [];
+  state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada).forEach(f => {
+    const canonico = cartaoCanonico(f);
+    if(vistos.has(String(canonico.id))) return;
+    vistos.add(String(canonico.id));
+    lista.push(canonico);
+  });
+  return lista;
+}
+function idsGrupoCartao(f){
+  return grupoCartao(f).map(x => String(x.id));
+}
+function cartaoPorId(id){
+  return state.fixas.find(f => String(f.id) === String(id)) || null;
+}
+function idCartaoCanonico(id){
+  const f = cartaoPorId(id);
+  return f && f.tipo === 'Cartão' ? cartaoCanonico(f).id : id;
+}
+function totalPagoGrupoCartao(f, m){
+  if(!f || f.tipo !== 'Cartão') return totalPagoFixa(m, f && f.id);
+  return grupoCartao(f).reduce((s, x) => s + totalPagoFixa(m, x.id), 0);
+}
+function pagamentosGrupoCartao(f, m){
+  if(!f || f.tipo !== 'Cartão') return getPagamentos(m, f && f.id);
+  return grupoCartao(f).flatMap(x => getPagamentos(m, x.id));
+}
+// Parcela conhecida de fatura já importada: item "Parcela 1 de 2" na
+// fatura de janeiro garante a parcela de fevereiro nas contas, mesmo
+// sem lançamento em tempo real e sem o PDF de fevereiro ainda. Não
+// soma se a mesma parcela já foi lançada em tempo real naquele mês.
+function parcelasConhecidasImportadas(cartaoId, mesAlvo){
+  const f = cartaoPorId(cartaoId);
+  const ids = f ? idsGrupoCartao(f) : [String(cartaoId)];
+  const candidatos = new Map();
+  Object.entries(state.meses || {})
+    .filter(([mesOrigem]) => mesOrigem < mesAlvo)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .forEach(([mesOrigem, m]) => {
+      ids.forEach(id => {
+        const fatura = m.faturas && m.faturas[id];
+        (fatura && fatura.itens || []).forEach(item => {
+          if(naturezaItemFatura(item) !== 'gasto') return;
+          const exib = limparDescricaoFatura(item.desc, item);
+          const atual = Number(item.parcelaAtual || exib.parcelaAtual) || 0;
+          const totalP = Number(item.parcelaTotal || exib.parcelaTotal) || 0;
+          if(!totalP || !atual || atual >= totalP) return;
+          const k = diffMeses(mesOrigem, mesAlvo);
+          if(k < 1 || atual + k > totalP) return;
+          const valor = Math.abs(valorAnaliseItem(item));
+          if(!(valor > 0)) return;
+          const chave = chaveEstabelecimento(item.desc, item) + '|' + Math.round(valor * 100) + '|' + (atual + k) + '/' + totalP;
+          // Mesma compra vista em duas faturas seguidas conta uma vez.
+          candidatos.set(chave, { desc: item.desc, valor, parcelaAtual: atual + k,
+            parcelaTotal: totalP, mesOrigem });
+        });
+      });
+    });
+  const ocorrencias = comprasCartaoDoMes(mesAlvo, cartaoId)
+    .filter(o => o.parcelaTotal > 1 && o.status !== 'removida');
+  const itens = [...candidatos.values()].filter(c =>
+    !ocorrencias.some(o => o.parcelaAtual === c.parcelaAtual
+      && o.parcelaTotal === c.parcelaTotal
+      && Math.abs(o.valor - c.valor) <= 0.01));
+  return { itens, total: arredondarCentavos(itens.reduce((s, i) => s + i.valor, 0)) };
+}
 function ocorrenciasCompraCartao(compra){
   const parcelas = Math.max(1, parseInt(compra.parcelas) || 1);
-  const mesInicial = String(compra.data || '').slice(0, 7);
+  const mesInicial = mesInicialCompraCartao(compra);
+  const deslocamento = diffMeses(String(compra.data || '').slice(0, 7), mesInicial);
   const lista = [];
   for(let i = 0; i < parcelas; i++){
     const mes = avancarMes(mesInicial, i);
     const registro = (compra.ocorrencias && compra.ocorrencias[mes]) || {};
     lista.push({
-      compraId: compra.id, cartaoId: compra.cartaoId, mes,
-      data: i === 0 ? compra.data : addMesesData(compra.data, i),
+      compraId: compra.id, cartaoId: idCartaoCanonico(compra.cartaoId),
+      cartaoIdOriginal: compra.cartaoId, mes, mesInicial,
+      data: i === 0 && !deslocamento ? compra.data : addMesesData(compra.data, i + deslocamento),
       desc: compra.desc, valor: valorParcelaCompraCartao(compra, i + 1),
       valorTotal: compra.valorTotal, parcelaAtual: i + 1, parcelaTotal: parcelas,
       categoria: compra.categoria || '', categoriaManual: !!compra.categoriaManual,
@@ -4154,14 +4508,19 @@ function ocorrenciasCompraCartao(compra){
   }
   return lista;
 }
-function comprasCartaoDoMes(mes, cartaoId){
+function comprasCartaoDoMes(mes, cartaoId, opcoes){
+  const individual = !!(opcoes && opcoes.individual);
+  const ids = cartaoId && !individual
+    ? idsGrupoCartao(cartaoPorId(cartaoId) || { id: cartaoId, tipo: 'Cartão' })
+    : null;
   return comprasCartaoTempoReal()
-    .filter(c => !cartaoId || String(c.cartaoId) === String(cartaoId))
+    .filter(c => !cartaoId || (ids ? ids.includes(String(c.cartaoId))
+      : String(c.cartaoId) === String(cartaoId)))
     .flatMap(c => ocorrenciasCompraCartao(c).filter(o => o.mes === mes))
     .sort((a, b) => (b.data || '').localeCompare(a.data || '') || b.valor - a.valor);
 }
-function resumoFaturaEmFormacao(cartaoId, mes){
-  const ocorrencias = comprasCartaoDoMes(mes, cartaoId);
+function resumoFaturaEmFormacao(cartaoId, mes, opcoes){
+  const ocorrencias = comprasCartaoDoMes(mes, cartaoId, opcoes);
   const soma = status => arredondarCentavos(ocorrencias
     .filter(o => status.includes(o.status)).reduce((s, o) => s + o.valor, 0));
   const confirmadas = soma(['confirmada']);
@@ -4185,7 +4544,8 @@ function categoriaSugeridaCompraCartao(desc){
 }
 function adicionarCompraCartao(dados){
   const d = dados || {};
-  const cartao = state.fixas.find(f => String(f.id) === String(d.cartaoId) && f.tipo === 'Cartão');
+  const cartaoBruto = state.fixas.find(f => String(f.id) === String(d.cartaoId) && f.tipo === 'Cartão');
+  const cartao = cartaoBruto ? cartaoCanonico(cartaoBruto) : null;
   const desc = String(d.desc || '').trim();
   const valorTotal = typeof d.valorTotal === 'number' ? d.valorTotal : parseValorInput(d.valorTotal ?? d.valor);
   const data = dataValidaISO(d.data) ? d.data : ymd(new Date());
@@ -4200,6 +4560,7 @@ function adicionarCompraCartao(dados){
     data, parcelas, quem: d.quem || 'Casal',
     categoria: categoriaInformada || categoriaSugeridaCompraCartao(desc),
     categoriaManual: !!d.categoriaManual,
+    mesFaturaInicial: mesFaturaCompraCartao(cartao, data),
     ocorrencias: {}, criadoEm: ymd(new Date())
   };
   comprasCartaoTempoReal().push(compra);
@@ -4216,8 +4577,12 @@ function editarCompraCartao(id, dados){
   if(!(valorTotal > 0)) return { erro: 'Informe o valor da compra.' };
   compra.desc = desc;
   compra.valorTotal = arredondarCentavos(valorTotal);
-  if(d.cartaoId) compra.cartaoId = d.cartaoId;
+  if(d.cartaoId) compra.cartaoId = idCartaoCanonico(d.cartaoId);
   if(dataValidaISO(d.data)) compra.data = d.data;
+  if(d.cartaoId || dataValidaISO(d.data)){
+    delete compra.mesFaturaTravado;
+    compra.mesFaturaInicial = mesFaturaCompraCartao(cartaoPorId(compra.cartaoId), compra.data);
+  }
   if(d.parcelas) compra.parcelas = Math.min(48, Math.max(1, parseInt(d.parcelas) || 1));
   if(d.quem) compra.quem = d.quem;
   if(d.categoria){
@@ -4237,6 +4602,8 @@ function decidirCompraSemCorrespondente(id, mes, manter){
   compra.ocorrencias = compra.ocorrencias || {};
   compra.ocorrencias[mes] = { ...(compra.ocorrencias[mes] || {}),
     status: manter ? 'mantida' : 'removida', decididoEm: ymd(new Date()) };
+  compra.mesFaturaInicial = mesInicialCompraCartao(compra);
+  compra.mesFaturaTravado = true;
   return true;
 }
 // Casa lançamento manual com item da fatura: valor da parcela igual
@@ -4292,6 +4659,8 @@ function conciliarComprasCartaoComFatura(cartaoId, mes, itensFatura, opcoes){
         compra.ocorrencias = compra.ocorrencias || {};
         compra.ocorrencias[mes] = { status: 'confirmada', faturaDesc: c.item.desc,
           faturaData: c.item.data || '', conciliadoEm: ymd(new Date()) };
+        compra.mesFaturaInicial = c.ocorrencia.mesInicial || mesInicialCompraCartao(compra);
+        compra.mesFaturaTravado = true;
       }
       // O item oficial ganha o nome/categoria que vocês deram na hora
       // (é assim que o "MP" sem vendedor deixa de ser mistério).
@@ -4312,6 +4681,8 @@ function conciliarComprasCartaoComFatura(cartaoId, mes, itensFatura, opcoes){
         compra.ocorrencias = compra.ocorrencias || {};
         compra.ocorrencias[mes] = { ...(compra.ocorrencias[mes] || {}),
           status: 'sem-correspondente', conciliadoEm: ymd(new Date()) };
+        compra.mesFaturaInicial = o.mesInicial || mesInicialCompraCartao(compra);
+        compra.mesFaturaTravado = true;
       }
     });
   }
@@ -4333,8 +4704,24 @@ const ATALHOS_COMPRA_CARTAO = [
   { desc: 'Farmácia', label: 'Farmácia', icone: 'ph-heartbeat' },
   { desc: 'Mercado Livre', label: 'Mercado Livre', icone: 'ph-storefront' }
 ];
+function textoDestinoFatura(cartao, dataISO, parcelas){
+  const mesFatura = mesFaturaCompraCartao(cartao, dataISO);
+  const fech = diaFechamentoCartao(cartao);
+  const dia = parseInt(String(dataISO || '').slice(8, 10)) || 0;
+  let txt = `cai na <strong>fatura de ${mesPorExtenso(mesFatura)}</strong>`;
+  if(fech) txt += dia > fech
+    ? ` (o cartão fecha dia ${fech} e a compra é depois do fechamento)`
+    : ` (o cartão fecha dia ${fech} e a compra é antes do fechamento)`;
+  else txt += ' (sem dia de fechamento cadastrado — cadastre em Configurações → Cartões para a compra depois do fechamento cair no mês seguinte sozinha)';
+  const qtd = Math.max(1, parseInt(parcelas) || 1);
+  if(qtd > 1){
+    const meses = Array.from({ length: qtd }, (_, i) => mesPorExtenso(avancarMes(mesFatura, i)));
+    txt += ` · parcelas em ${meses.join(', ')}`;
+  }
+  return { mesFatura, html: txt };
+}
 function abrirModalCompraCartao(cartaoId, compraId){
-  const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
+  const cartoes = cartoesConsolidados();
   if(!cartoes.length){ toast('Cadastre um cartão em Contas e Cartões primeiro.', 'aviso'); return; }
   const existente = compraId
     ? comprasCartaoTempoReal().find(c => String(c.id) === String(compraId)) : null;
@@ -4382,13 +4769,13 @@ function abrirModalCompraCartao(cartaoId, compraId){
       const valor = parseValorInput(v.valor);
       const cartao = cartoes.find(c => String(c.id) === String(v.cartaoId));
       if(!(valor > 0) || !cartao) return 'Informe valor e cartão para ver a fatura em formação.';
-      const mesCompra = String(v.data || ymd(new Date())).slice(0, 7);
       const parcelas = Math.max(1, parseInt(v.parcelas) || 1);
-      const atual = resumoFaturaEmFormacao(cartao.id, mesCompra).total;
+      const destino = textoDestinoFatura(cartao, v.data || ymd(new Date()), parcelas);
+      const atual = resumoFaturaEmFormacao(cartao.id, destino.mesFatura).total;
       const parcelaMes = valorParcelaCompraCartao({ valorTotal: valor, parcelas }, 1);
       const novoTotal = atual + (existente ? 0 : parcelaMes);
-      return `<strong>${escHtml(nomeCartaoExibicao(cartao.nome))}</strong> · fatura em formação de ${mesPorExtenso(mesCompra)}: ` +
-        `<strong>${fmt(novoTotal)}</strong> acumulado${parcelas > 1 ? ` · ${parcelas}x de ${fmt(valor / parcelas)} projetadas nos meses seguintes` : ''}` +
+      return `<strong>${escHtml(nomeCartaoExibicao(cartao.nome))}</strong> · essa compra ${destino.html}: ` +
+        `<strong>${fmt(novoTotal)}</strong> acumulado na fatura em formação${parcelas > 1 ? ` · ${parcelas}x de ${fmt(valor / parcelas)}` : ''}` +
         (cartao.limite ? ` · ${Math.round(novoTotal / cartao.limite * 100)}% do limite de ${fmt(cartao.limite)}` : '') + '.';
     },
     textoConfirmar: existente ? 'Salvar compra' : 'Lançar na fatura em formação',
@@ -4399,10 +4786,10 @@ function abrirModalCompraCartao(cartaoId, compraId){
       const resultado = existente ? editarCompraCartao(existente.id, dados) : adicionarCompraCartao(dados);
       if(resultado.erro) return resultado.erro;
       save();
-      const mesCompra = String(dados.data).slice(0, 7);
-      const resumo = resumoFaturaEmFormacao(dados.cartaoId, mesCompra);
+      const mesFatura = mesInicialCompraCartao(resultado.compra);
+      const resumo = resumoFaturaEmFormacao(dados.cartaoId, mesFatura);
       toast(existente ? 'Compra atualizada e fatura em formação recalculada.'
-        : `Compra lançada. Fatura em formação: ${fmt(resumo.total)} acumulado neste cartão.`, 'sucesso');
+        : `Compra lançada na fatura de ${mesPorExtenso(mesFatura)}: ${fmt(resumo.total)} acumulado neste cartão.`, 'sucesso');
       return true;
     }
   });
@@ -4436,11 +4823,17 @@ function renderFaturaFormacao(mes){
   if(!box) return;
   mes = mes || ($('mes') ? $('mes').value : '');
   const m = getMes(mes);
-  const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
-  if(!cartoes.length){ box.innerHTML = '<p class="empty">Nenhum cartão cadastrado.</p>'; return; }
+  const todosCartoes = cartoesConsolidados();
+  const mesAtual = ym(new Date());
+  const cartoes = mes > mesAtual
+    ? todosCartoes.filter(f => cartaoTemPresencaNoMes(f, mes, m))
+    : todosCartoes;
+  if(!todosCartoes.length){ box.innerHTML = '<p class="empty">Nenhum cartão cadastrado.</p>'; return; }
+  if(!cartoes.length){ box.innerHTML = `<p class="empty">Nenhuma fatura em formação em ${mesPorExtenso(mes)} ainda. Cartão sem compra lançada, parcela conhecida ou fatura importada não aparece aqui — nada de cartão zerado fazendo bagunça no mês futuro.</p>`; return; }
   box.innerHTML = '<div class="formacao-grade">' + cartoes.map(f => {
     const resumo = resumoFaturaEmFormacao(f.id, mes);
-    const faturaImportada = m.faturas && m.faturas[f.id];
+    const faturaImportada = idsGrupoCartao(f).map(id => m.faturas && m.faturas[id]).find(Boolean);
+    const conhecidasImportadas = faturaImportada ? { itens: [], total: 0 } : parcelasConhecidasImportadas(f.id, mes);
     const previsto = getValorFixa(f, m, mes);
     const uso = usoLimiteCartao(f, mes, m);
     const rotuloStatus = { lancada: 'lançada por vocês', confirmada: 'confirmada na fatura',
@@ -4461,14 +4854,15 @@ function renderFaturaFormacao(mes){
     return `<div class="formacao-card">
       <div class="formacao-topo">${miniCartaoHTML(f, 'md')}
         <div class="txt"><b>${escHtml(nomeCartaoExibicao(f.nome))}</b>
-        <span>${faturaImportada ? `Fatura oficial importada: ${fmt(faturaImportada.total)}` : `Fatura prevista: ${fmt(previsto)}`} · vence dia ${f.dia || '-'}</span></div>
+        <span>${faturaImportada ? `Fatura oficial importada: ${fmt(faturaImportada.total)}` : `Fatura prevista: ${fmt(previsto)}`}${diaFechamentoCartao(f) ? ` · fecha dia ${diaFechamentoCartao(f)}` : ''} · vence dia ${f.dia || '-'}</span></div>
         <div class="formacao-total"><span>acumulado lançado</span><b>${fmt(resumo.total)}</b>
         <span>${resumo.qtd} compra(s)${resumo.confirmadas > 0 ? ` · ${fmt(resumo.confirmadas)} confirmado` : ''}${resumo.semCorrespondente > 0 ? ` · ${fmt(resumo.semCorrespondente)} sem correspondente` : ''}</span></div>
       </div>
       ${uso.pct !== null ? `<div class="limite-barra"><div class="${uso.faixa}" style="width:${Math.min(100, uso.pct)}%"></div></div>
         <span class="limite-selo ${uso.faixa}">${Math.round(uso.pct)}% do limite · ${rotuloFaixaLimite(uso.faixa)}</span>` : ''}
       ${resumo.pendentes.length ? `<div class="aviso-box" style="margin-top:10px"><strong>${resumo.pendentes.length} lançamento(s) não vieram na fatura importada.</strong> Pode ser compra do próximo ciclo ou lançamento errado — decidam manter ou remover em cada linha.</div>` : ''}
-      ${linhas || '<p class="empty" style="padding:10px 0">Nenhuma compra lançada neste cartão neste mês. Lancem conforme compram e a fatura vai se formando aqui.</p>'}
+      ${conhecidasImportadas.itens.length ? `<div class="aviso-box" style="margin-top:10px"><strong>Parcela conhecida de fatura importada:</strong> ${conhecidasImportadas.itens.map(i => `${escHtml(limparDescricaoFatura(i.desc, i).nome)} ${i.parcelaAtual}/${i.parcelaTotal} · ${fmt(i.valor)}`).join(' · ')}. Já está na fatura prevista deste mês, sem precisar lançar de novo.</div>` : ''}
+      ${linhas || (conhecidasImportadas.itens.length ? '' : '<p class="empty" style="padding:10px 0">Nenhuma compra lançada neste cartão neste mês. Lancem conforme compram e a fatura vai se formando aqui.</p>')}
       <button type="button" class="btn-primary" style="width:100%;margin-top:10px" onclick="abrirModalCompraCartao('${f.id}')">
         <i class="ph ph-plus"></i> Lançar compra neste cartão</button>
     </div>`;
@@ -4478,23 +4872,35 @@ function renderFaturaFormacao(mes){
 // ===== Apagar/zerar fatura importada + duplicada + limite =====
 function faturasImportadasDoMes(mes){
   const m = getMes(mes);
-  return Object.entries(m.faturas || {}).map(([cartaoId, fatura]) => {
+  const porCanonico = new Map();
+  Object.entries(m.faturas || {}).forEach(([cartaoId, fatura]) => {
     const f = state.fixas.find(x => String(x.id) === String(cartaoId));
-    return { cartaoId, fatura, cartao: f || null,
-      nome: f ? nomeCartaoExibicao(f.nome) : 'Cartão removido',
-      total: fatura.total || 0, qtdItens: (fatura.itens || []).length,
-      pago: totalPagoFixa(m, cartaoId) };
-  }).sort((a, b) => b.total - a.total);
+    const canonico = f && f.tipo === 'Cartão' ? cartaoCanonico(f) : f;
+    const chave = canonico ? String(canonico.id) : String(cartaoId);
+    const atual = porCanonico.get(chave) || { cartaoId: chave, fatura, cartao: canonico || null,
+      nome: canonico ? nomeCartaoExibicao(canonico.nome) : 'Cartão removido',
+      total: 0, qtdItens: 0, pago: 0, ids: [] };
+    atual.total += fatura.total || 0;
+    atual.qtdItens += (fatura.itens || []).length;
+    atual.pago += totalPagoFixa(m, cartaoId);
+    atual.ids.push(cartaoId);
+    porCanonico.set(chave, atual);
+  });
+  return [...porCanonico.values()].sort((a, b) => b.total - a.total);
 }
 // Apaga só o detalhe importado. Valor previsto e pagamentos só
 // mudam se ela escolher explicitamente no modal.
 function apagarFaturaImportada(cartaoId, mes, opcoes){
   const o = opcoes || {};
   const m = getMes(mes);
-  if(!m.faturas || !m.faturas[cartaoId]) return false;
-  delete m.faturas[cartaoId];
-  if(o.valorPrevisto === 'voltar' && m.valoresFixos) delete m.valoresFixos[cartaoId];
-  if(o.apagarPagamentos && m.fixasPago) delete m.fixasPago[cartaoId];
+  const f = cartaoPorId(cartaoId);
+  const ids = f && f.tipo === 'Cartão' ? idsGrupoCartao(f) : [String(cartaoId)];
+  if(!m.faturas || !ids.some(id => m.faturas[id])) return false;
+  ids.forEach(id => {
+    delete m.faturas[id];
+    if(o.valorPrevisto === 'voltar' && m.valoresFixos) delete m.valoresFixos[id];
+    if(o.apagarPagamentos && m.fixasPago) delete m.fixasPago[id];
+  });
   return true;
 }
 function apagarTodasFaturasImportadas(mes, opcoes){
@@ -4573,7 +4979,9 @@ function chaveItemFatura(i){
 function detectarFaturaDuplicada(previa){
   if(!previa) return null;
   const m = getMes(previa.mes);
-  const existente = m.faturas && m.faturas[previa.cartaoId];
+  const fDup = cartaoPorId(previa.cartaoId);
+  const idsDup = fDup && fDup.tipo === 'Cartão' ? idsGrupoCartao(fDup) : [String(previa.cartaoId)];
+  const existente = idsDup.map(id => m.faturas && m.faturas[id]).find(Boolean);
   // Repetidos dentro da própria prévia (ex.: mesmo gasto 3x)
   const contagem = {};
   (previa.itens || []).forEach(i => { const k = chaveItemFatura(i); contagem[k] = (contagem[k] || 0) + 1; });
@@ -4774,7 +5182,7 @@ function renderFaturaPreview(){
       ${iconeCategoriaHTML(categoria)}
       <div class="gasto-main">
         <div class="gasto-nome">${escHtml(item.exibicao.nome)}</div>
-        <div class="gasto-meta">${selosGastoHTML(item)}${naturezaItemFatura(i) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}</div>
+        <div class="gasto-meta">${selosGastoHTML(item)}${naturezaItemFatura(i) === 'credito' ? '<span class="selo-fatura recorrente">abate da fatura</span>' : ''}${i.conferir ? `<span class="selo-fatura parcela">conferir: ${escHtml(i.conferir)}</span>` : ''}</div>
         ${naturezaItemFatura(i) === 'gasto' ? `<div class="fatura-previa-categoria">
           <label for="faturaItemCategoria${idx}">${categoria === 'Outros' ? 'Sem pista — corrija e eu aprendo' : item.confiancaCategoria === 'provavel' ? 'Provável — confirma? (nome na fatura ao lado)' : 'Categoria'}</label>
           <select id="faturaItemCategoria${idx}" onchange="atualizarCategoriaPreviaFatura(${idx}, this.value)">
@@ -4796,7 +5204,7 @@ function renderFaturaPreview(){
       ${cartao ? `<div class="cartao-identidade-linha" style="margin-bottom:12px">${miniCartaoHTML(cartao, 'md')}
         <div class="txt"><b>${escHtml(nomeCartaoExibicao(cartao.nome))}</b><br>
         <span style="color:var(--text-muted);font-size:12.5px">${escHtml(resumoIdentidadeCartao(cartao))}</span></div></div>` : ''}
-      <h3>Prévia da fatura — ${escHtml(mesPorExtenso(faturaPreview.mes))}</h3>
+      <h3>Prévia da fatura — ${escHtml(mesPorExtenso(faturaPreview.mes))}${faturaPreview.origem === 'print' ? ' (print da fatura atual)' : ''}</h3>
       <p>Confira total, vencimento e gastos. Só entra no sistema quando você confirmar; cancelar não altera nada.</p>
       <div class="fatura-previa-campos">
         <div><label for="faturaTotalInput">Valor da fatura a pagar (líquido)</label>
@@ -4817,6 +5225,7 @@ function renderFaturaPreview(){
       </div>
     </div>
     ${faturaPreview.avisos.length ? `<div class="aviso-box fatura-previa-avisos">${faturaPreview.avisos.map(escHtml).join('<br>')}</div>` : ''}
+    ${(faturaPreview.itensConferir || []).length ? `<div class="aviso-box" style="margin:12px 16px 0"><strong>Conferir — OCR não leu direito (não entrou na soma):</strong><br>${faturaPreview.itensConferir.map(c => `“${escHtml(c.linha)}” — ${escHtml(c.motivo)}`).join('<br>')}</div>` : ''}
     <div style="margin:0 16px">${contaFaturaPreviaHTML(faturaPreview, faturaPreview.total)}</div>
     ${duplicada ? `<div class="fatura-duplicada" id="faturaDuplicada">
       <h4><i class="ph-fill ph-copy"></i> Parece importação duplicada</h4>
@@ -4827,9 +5236,9 @@ function renderFaturaPreview(){
     ${(() => {
       const conc = conciliarComprasCartaoComFatura(faturaPreview.cartaoId, faturaPreview.mes, itens, { simular: true });
       if(!conc.confirmadas.length && !conc.semCorrespondente.length && !conc.itensNovosTotal) return '';
-      return `<div class="aviso-box" style="margin:12px 16px 0"><strong>Conciliação automática com o PDF:</strong>
+      return `<div class="aviso-box" style="margin:12px 16px 0"><strong>Conciliação automática com a fatura:</strong>
         ${conc.confirmadas.length ? `${conc.confirmadas.length} compra(s) lançada(s) casam com a fatura (${fmt(conc.totalConfirmado)}) e serão confirmadas sem duplicar${conc.confirmadas.some(c => ehMercadoPagoSemVendedor(c.descFatura)) ? ', inclusive compra sem vendedor ganhando o nome que vocês deram' : ''}.` : ''}
-        ${conc.itensNovosTotal ? `${conc.itensNovos} gasto(s)${conc.creditosNovos ? ` e ${conc.creditosNovos} estorno(s)/crédito(s)` : ''} que estão no PDF e faltavam no lançamento <b>entram automaticamente</b> ao confirmar — sem lançar na mão.` : ''}
+        ${conc.itensNovosTotal ? `${conc.itensNovos} gasto(s)${conc.creditosNovos ? ` e ${conc.creditosNovos} estorno(s)/crédito(s)` : ''} que estão na fatura e faltavam no lançamento <b>entram automaticamente</b> ao confirmar — sem lançar na mão.` : ''}
         ${conc.semCorrespondente.length ? `${conc.semCorrespondente.length} lançamento(s) (${fmt(conc.totalSemCorrespondente)}) não vieram nesta fatura e ficarão avisados para manter ou remover.` : ''}</div>`;
     })()}
     ${divergenciaFaturaHTML(faturaPreview, faturaPreview.total)}
@@ -4849,6 +5258,7 @@ async function confirmarFatura(){
   if(!total || total <= 0){ toast('Informe o valor total da fatura antes de confirmar.', 'erro'); return false; }
   const vencimento = $('faturaVencInput') ? $('faturaVencInput').value || '' : '';
   const previa = faturaPreview;
+  previa.cartaoId = idCartaoCanonico(previa.cartaoId);
   // Divergência exige resposta: sem motivo escolhido, não confirma
   // no chute e a prévia continua na tela.
   const divergencia = divergenciaFatura(previa, total);
@@ -4915,7 +5325,7 @@ async function confirmarFatura(){
         valor: divergencia.diferencaItens, categoria: catAjuste, ajusteDivergencia: motivo });
     }
     const conciliacao = conciliarComprasCartaoComFatura(previa.cartaoId, previa.mes, itensFinais);
-    m.faturas[previa.cartaoId] = { total, vencimento, importadoEm: ymd(new Date()), itens: itensFinais,
+    m.faturas[previa.cartaoId] = { total, vencimento, importadoEm: ymd(new Date()), origem: previa.origem || 'pdf', itens: itensFinais,
       conciliacaoTempoReal: { confirmadas: conciliacao.confirmadas.length,
         totalConfirmado: conciliacao.totalConfirmado,
         semCorrespondente: conciliacao.semCorrespondente.length,
@@ -5944,19 +6354,19 @@ function relatorioCartoesExato(itens){
       { nome: cat, total: 0, qtd: 0, totalExato: 0, totalProvavel: 0, porCartaoMapa: {}, itens: [] };
     grupoCat.total += valor; grupoCat.qtd++; grupoCat.itens.push(i);
     if(confiancaDe(i) === 'provavel') grupoCat.totalProvavel += valor; else if(confiancaDe(i) === 'exata') grupoCat.totalExato += valor;
-    const chaveCartao = String(i.cartaoId || i.cartao || 'sem-cartao');
+    const chaveCartao = String(i.cartaoId ? idCartaoCanonico(i.cartaoId) : (i.cartao || 'sem-cartao'));
     const noCartao = grupoCat.porCartaoMapa[chaveCartao] = grupoCat.porCartaoMapa[chaveCartao] ||
-      { cartaoId: i.cartaoId || '', cartao: i.cartao || 'Cartão', total: 0, qtd: 0 };
+      { cartaoId: i.cartaoId ? idCartaoCanonico(i.cartaoId) : '', cartao: i.cartao || 'Cartão', total: 0, qtd: 0 };
     noCartao.total += valor; noCartao.qtd++;
     const grupoCartao = porCartaoMapa[chaveCartao] = porCartaoMapa[chaveCartao] ||
-      { cartaoId: i.cartaoId || '', cartao: i.cartao || 'Cartão', totalGastos: 0, creditos: 0,
+      { cartaoId: i.cartaoId ? idCartaoCanonico(i.cartaoId) : '', cartao: i.cartao || 'Cartão', totalGastos: 0, creditos: 0,
         ajustes: 0, parcelamentos: 0, qtd: 0 };
     grupoCartao.totalGastos += valor; grupoCartao.qtd++;
   });
   [...creditosItens, ...ajustesItens, ...parcelamentosItens].forEach(i => {
-    const chaveCartao = String(i.cartaoId || i.cartao || 'sem-cartao');
+    const chaveCartao = String(i.cartaoId ? idCartaoCanonico(i.cartaoId) : (i.cartao || 'sem-cartao'));
     const grupoCartao = porCartaoMapa[chaveCartao] = porCartaoMapa[chaveCartao] ||
-      { cartaoId: i.cartaoId || '', cartao: i.cartao || 'Cartão', totalGastos: 0, creditos: 0,
+      { cartaoId: i.cartaoId ? idCartaoCanonico(i.cartaoId) : '', cartao: i.cartao || 'Cartão', totalGastos: 0, creditos: 0,
         ajustes: 0, parcelamentos: 0, qtd: 0 };
     if(naturezaItemFatura(i) === 'credito') grupoCartao.creditos += Math.abs(valorAnaliseItem(i));
     else if(naturezaItemFatura(i) === 'parcelamento') grupoCartao.parcelamentos += valorAnaliseItem(i);
@@ -6103,7 +6513,7 @@ function analiseCartoes(mes){
 }
 function analiseCartoesSemCache(mes){
   const m = getMes(mes);
-  const nomeCartao = id => { const f = state.fixas.find(x => String(x.id) === String(id)); return f ? nomeCartaoExibicao(f.nome) : 'Cartão removido'; };
+  const nomeCartao = id => { const f = state.fixas.find(x => String(x.id) === String(id)); return f ? nomeCartaoExibicao(cartaoCanonico(f).nome) : 'Cartão removido'; };
   const itens = [];
   const manuaisIgnorados = [];
   const cartoesComFatura = new Set(Object.keys(m.faturas || {}).map(String));
@@ -6117,7 +6527,8 @@ function analiseCartoesSemCache(mes){
   ];
   manuais.forEach(i => {
     const item = { ...i, cartao: nomeCartao(i.cartaoId), origem: 'manual', parcelaAtual: null, parcelaTotal: null };
-    if(cartoesComFatura.has(String(i.cartaoId))) manuaisIgnorados.push(item); else itens.push(item);
+    const idsManual = idsGrupoCartao(cartaoPorId(i.cartaoId) || { id: i.cartaoId, tipo: 'Cartão' });
+    if(idsManual.some(id => cartoesComFatura.has(id))) manuaisIgnorados.push(item); else itens.push(item);
   });
   // Compras em tempo real: entram classificadas no mês corrente.
   // Confirmada na fatura não entra (já está no item oficial);
@@ -6125,8 +6536,9 @@ function analiseCartoesSemCache(mes){
   // item oficial (simulação, sem alterar nada na análise).
   comprasCartaoDoMes(mes).forEach(o => {
     if(['confirmada', 'removida'].includes(o.status)) return;
-    if(o.status === 'lancada' && cartoesComFatura.has(String(o.cartaoId))){
-      const fatura = m.faturas[o.cartaoId];
+    const idsOcorrencia = idsGrupoCartao(cartaoPorId(o.cartaoId) || { id: o.cartaoId, tipo: 'Cartão' });
+    if(o.status === 'lancada' && idsOcorrencia.some(id => cartoesComFatura.has(id))){
+      const fatura = idsOcorrencia.map(id => m.faturas[id]).find(Boolean);
       const simulacao = conciliarComprasCartaoComFatura(o.cartaoId, mes, fatura.itens || [], { simular: true });
       if(simulacao.confirmadas.some(c => String(c.compraId) === String(o.compraId))) return;
     }
@@ -6229,7 +6641,7 @@ function somaComputavel(arr){ return (arr||[]).reduce((s,e)=>s+valorComputavel(e
 // Atualiza e preenche os selects de cartão
 let assinaturaSelectsCartao = '';
 function updateCartaoSelects() {
-  const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
+  const cartoes = cartoesConsolidados();
   const opts = '<option value="">Nenhum (Débito/Pix)</option>' + cartoes.map(c => `<option value="${c.id}">${escHtml(rotuloCartaoSelect(c))}</option>`).join('');
   if(opts === assinaturaSelectsCartao) return;
   assinaturaSelectsCartao = opts;
@@ -6248,7 +6660,7 @@ function toggleFabCartao() {
   $('fab-cartao-div').style.display = 'block';
   const el = $('faturaCartao');
   if(el){
-    const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
+    const cartoes = cartoesConsolidados();
     const val = el.value;
     el.innerHTML = cartoes.length
       ? cartoes.map(c => `<option value="${c.id}">${escHtml(rotuloCartaoSelect(c))}</option>`).join('')
@@ -6359,11 +6771,12 @@ function assinaturaDados(mes){
   const regras = (state.cfg && state.cfg.regrasCategoriaEstabelecimento) || {};
   return [idEstado, versaoDados, mes, itens, Math.round(soma * 100),
     manuais.length, Math.round(manuais.reduce((a, i) => a + (Number(i.valor) || 0), 0) * 100),
-    compras.length, Math.round(compras.reduce((a, i) => a + (Number(i.valor) || 0), 0) * 100),
-    compras.map(c => (c.desc || '') + ':' + (c.categoria || '') + ':' +
+    compras.length, Math.round(compras.reduce((a, i) => a + (Number(i.valorTotal) || 0), 0) * 100),
+    compras.map(c => (c.desc || '') + ':' + (c.categoria || '') + ':' + (c.data || '') + ':' + (c.parcelas || 1) + ':' + (c.cartaoId || '') + ':' + (c.mesFaturaInicial || '') + ':' +
       Object.entries(c.ocorrencias || {}).map(([mm, o]) => mm + '=' + (o && o.status)).join(',')).join(';'),
     (state.fixas || []).length,
-    Math.round((state.fixas || []).reduce((a, f) => a + (Number(f.valor) || 0) + (Number(f.limite) || 0), 0) * 100),
+    Math.round((state.fixas || []).reduce((a, f) => a + (Number(f.valor) || 0) + (Number(f.limite) || 0) + (Number(f.diaFechamento) || 0) + (Number(f.dia) || 0), 0) * 100),
+    (state.fixas || []).map(f => f.id + ':' + f.nome + ':' + (f.tipo || '')).join(';'),
     (state.terceiros || []).length, (state.metas || []).length, (state.emprestimos || []).length,
     JSON.stringify(regras)].join('|');
 }
@@ -6525,13 +6938,29 @@ function getValorFixaBase(f, m, mes) {
 // acumulado das compras em tempo real alimenta a previsão — ela
 // nunca fica abaixo do que vocês já lançaram comprando. Com fatura
 // importada vale o total oficial, sem somar o acumulado de novo.
+function valorIndividualCartao(f, m, mes){
+  const base = getValorFixaBase(f, m, mes);
+  if(m.faturas && m.faturas[f.id])
+    return Math.max(base, (m.faturas[f.id] && m.faturas[f.id].total) || 0);
+  const acumulado = resumoFaturaEmFormacao(f.id, mes, { individual: true }).total;
+  return Math.max(base, acumulado);
+}
 function getValorFixa(f, m, mes) {
   const base = getValorFixaBase(f, m, mes);
   if(!f || f.tipo !== 'Cartão') return base;
   const ref = mes || MES_DO_OBJETO.get(m) || '';
-  if(!ref || (m.faturas && m.faturas[f.id])) return base;
-  const acumulado = resumoFaturaEmFormacao(f.id, ref).total;
-  return Math.max(base, acumulado);
+  if(!ref) return base;
+  // Cadastro duplicado: o canônico carrega o grupo inteiro (valor,
+  // formação e fatura importada em qualquer registro); o duplicado
+  // sozinho vale o dele, mas não entra nas listas nem nos totais.
+  if(!ehCartaoCanonico(f)) return valorIndividualCartao(f, m, ref);
+  const grupo = grupoCartao(f);
+  const somaIndividual = grupo.reduce((s, x) => s + valorIndividualCartao(x, m, ref), 0);
+  const temFaturaImportada = grupo.some(x => m.faturas && m.faturas[x.id]);
+  if(temFaturaImportada) return somaIndividual;
+  const formacao = resumoFaturaEmFormacao(f.id, ref).total;
+  const conhecidas = parcelasConhecidasImportadas(f.id, ref).total;
+  return Math.max(somaIndividual, formacao + conhecidas);
 }
 
 
@@ -6637,7 +7066,7 @@ function sugestoesDescricao(){
 }
 function abrirModalLancamento(){
   const mes = $('mes').value;
-  const cartoes = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
+  const cartoes = cartoesConsolidados();
   abrirModal({
     titulo: 'Novo lançamento',
     subtitulo: 'Valor, tipo e categoria em toques — digitar, só a descrição se quiser.',
@@ -6715,8 +7144,12 @@ function abrirModalLancamento(){
         : `Gasto de <strong>${fmt(valor)}</strong> em ${mesPorExtenso(mes)}`;
       if(v.responsavel === 'Casal') txt += ` Meio a meio: <strong>${fmt(valor / 2)}</strong> para cada uma.`;
       else txt += ` É gasto pessoal da <strong>${escHtml(nomeExibido(v.responsavel))}</strong>.`;
-      if(v.forma === 'Cartão de crédito')
-        txt += ' Entra na <strong>fatura em formação</strong> do cartão em tempo real e concilia com o PDF depois, sem duplicar.';
+      if(v.forma === 'Cartão de crédito'){
+        const cartaoSel = cartoes.find(c => String(c.id) === String(v.cartaoId));
+        txt += cartaoSel
+          ? ` Entra na fatura em formação do <strong>${escHtml(nomeCartaoExibicao(cartaoSel.nome))}</strong>: ${textoDestinoFatura(cartaoSel, v.data, parcelas).html}. Concilia com o PDF/print depois, sem duplicar.`
+          : ' Entra na <strong>fatura em formação</strong> do cartão em tempo real e concilia com o PDF/print depois, sem duplicar.';
+      }
       if(v.repetir && parcelas === 1) txt += ' Repete nos próximos 12 meses.';
       return txt;
     },
@@ -6754,8 +7187,9 @@ function abrirModalLancamento(){
           categoria: normalizarCategoriaExibicao(v.categoria), categoriaManual: true });
         if(resultado.erro) return resultado.erro;
         save();
-        const resumo = resumoFaturaEmFormacao(cartaoId, String(v.data).slice(0, 7));
-        toast(`Compra lançada no cartão. Fatura em formação: ${fmt(resumo.total)} acumulado.`, 'sucesso');
+        const mesFatura = mesInicialCompraCartao(resultado.compra);
+        const resumo = resumoFaturaEmFormacao(cartaoId, mesFatura);
+        toast(`Compra lançada na fatura de ${mesPorExtenso(mesFatura)}. Fatura em formação: ${fmt(resumo.total)} acumulado.`, 'sucesso');
         return true;
       }
       const mesesRepetir = v.repetir && parcelas === 1 ? 12 : parcelas;
@@ -6860,6 +7294,7 @@ function camposFixaModal(f, mes, m){
       condicional: v => v.tipo === 'Cartão' },
     { id: 'diaFechamento', label: 'Dia de fechamento da fatura (opcional)', tipo: 'numero',
       valor: (f && f.diaFechamento) || '', min: 1, max: 31,
+      ajuda: 'Compra depois desse dia cai na fatura do mês seguinte; no dia ou antes, na do mês da compra.',
       condicional: v => v.tipo === 'Cartão' },
     ...camposIdentidadeCartao(f)
   ];
@@ -7023,6 +7458,11 @@ function abrirModalNovaFixa(){
     onConfirm: v => {
       const nova = { id: 'f' + Date.now() };
       aplicarCamposFixa(nova, v, mes, m, true);
+      if(nova.tipo === 'Cartão'){
+        const existente = state.fixas.find(f => f.tipo === 'Cartão' && !f.arquivada && cartoesMesmoGrupo(nova, f));
+        if(existente)
+          return `Esse cartão já está cadastrado como "${existente.nome}" — não criei duplicado. Edite o cadastro existente em Configurações → Cartões (limite, fechamento e vencimento ficam lá).`;
+      }
       state.fixas.push(nova);
       save();
       toast(`"${nova.nome}" adicionada em Contas e Cartões.`, 'sucesso');
@@ -7869,7 +8309,8 @@ function editarCartaoConfig(id){
     campos: [
       { id: 'limite', label: 'Limite do cartão', tipo: 'valor', valor: f.limite || '', minimo: 0,
         ajuda: 'Alimenta a barra de uso na página Cartões. Em branco = não acompanhar.' },
-      { id: 'diaFechamento', label: 'Dia de fechamento da fatura', tipo: 'numero', valor: f.diaFechamento || '', min: 1, max: 31 },
+      { id: 'diaFechamento', label: 'Dia de fechamento da fatura', tipo: 'numero', valor: f.diaFechamento || '', min: 1, max: 31,
+        ajuda: 'Compra depois desse dia cai na fatura do mês seguinte; no dia ou antes, na do mês da compra. É isso que coloca cada parcela no mês certo.' },
       { id: 'dia', label: 'Dia de vencimento padrão', tipo: 'numero', valor: f.dia || 10, min: 1, max: 31, obrigatorio: true,
         ajuda: 'Vale para os meses sem vencimento ajustado manualmente.' },
       ...camposIdentidadeCartao(f, () => true)
@@ -8171,7 +8612,7 @@ function renderConfig(forcar){
     <div class="config-linha">
       <div class="cartao-identidade-linha" style="flex:1;min-width:240px">${miniCartaoHTML(f, 'md')}
         <div class="txt"><b>${escHtml(f.nome)}</b>
-        <span>${escHtml(resumoIdentidadeCartao(f))}<br>${f.limite ? 'Limite ' + fmt(f.limite) : 'Sem limite cadastrado'}${f.diaFechamento ? ` · fecha dia ${f.diaFechamento}` : ''} · vence dia ${f.dia || '-'}</span></div></div>
+        <span>${escHtml(resumoIdentidadeCartao(f))}<br>${f.limite ? 'Limite ' + fmt(f.limite) : 'Sem limite cadastrado'}${f.diaFechamento ? ` · fecha dia ${f.diaFechamento}` : ' · sem dia de fechamento (compra cai no mês dela)'} · vence dia ${f.dia || '-'}${grupoCartao(f).length > 1 ? `<br><b>Cadastro duplicado consolidado:</b> ${grupoCartao(f).length} registros do mesmo cartão viram uma linha só nas telas${ehCartaoCanonico(f) ? ' (este é o principal)' : ' (este é o duplicado)'}; histórico e pagamentos continuam guardados.` : ''}</span></div></div>
       <div class="controle"><button class="ghost sm" onclick="editarCartaoConfig('${f.id}')"><i class="ph ph-pencil-simple"></i> Editar cartão</button></div>
     </div>`).join('')
     : '<p class="empty">Nenhum cartão cadastrado. Adicione em Contas e Cartões.</p>';
@@ -8248,13 +8689,13 @@ function dadosChecklist(mes, hojeISO){
   const hoje = hojeISO || ymd(new Date());
   const itens = fixasDoMes(mes, m).map(f => {
     const previsto = getValorFixa(f, m, mes);
-    const pago = totalPagoFixa(m, f.id);
+    const pago = f.tipo === 'Cartão' ? totalPagoGrupoCartao(f, m) : totalPagoFixa(m, f.id);
     const restante = Math.max(0, previsto - pago);
     const venc = vencimentoFixa(f, mes, m);
     const status = statusFixa(f, mes, m, hoje);
     return {
       id: f.id, nome: f.nome, tipo: f.tipo || 'Conta', cartaoVisual: f.cartaoVisual, venc, previsto, pago, restante,
-      status, pagamentos: getPagamentos(m, f.id),
+      status, pagamentos: pagamentosGrupoCartao(f, m),
       frequencia: labelFrequencia(f, mes),
       adiada: !!(m.adiadas && m.adiadas[f.id]),
       pulada: !!(m.puladas && m.puladas[f.id]),
@@ -9145,25 +9586,13 @@ function analiseEconomiaSemCache(mes){
   // A fatura deste mês NUNCA é copiada como previsão do mês que vem.
   const mSeguinte = getMes(mesSeguinte);
   const contasSeguinte = state.fixas
-    .filter(f => fixaAtivaNoMes(f, mesSeguinte))
+    .filter(f => fixaAtivaNoMes(f, mesSeguinte) && ehCartaoCanonico(f))
     .map(f => {
       if(f.tipo === 'Cartão'){
         const formacao = resumoFaturaEmFormacao(f.id, mesSeguinte);
-        const oficial = mSeguinte.faturas && mSeguinte.faturas[f.id]
-          ? mSeguinte.faturas[f.id].total : 0;
-        const parcelasConhecidas = analiseCartoes(mes).despesas
-          .filter(i => String(i.cartaoId) === String(f.id) && i.origem !== 'tempo-real')
-          // Parcela já lançada em tempo real no mês seguinte já está
-          // na formação dele: não soma a mesma parcela duas vezes.
-          .filter(i => !comprasCartaoDoMes(mesSeguinte, f.id).some(o =>
-            o.parcelaTotal > 1 && o.status !== 'removida' &&
-            Math.abs(o.valor - i.valorAnalise) <= 0.01))
-          .filter(i => {
-            const atual = i.parcelaAtual || i.exibicao.parcelaAtual;
-            const totalP = i.parcelaTotal || i.exibicao.parcelaTotal;
-            return totalP && atual && atual < totalP;
-          })
-          .reduce((acc, i) => acc + i.valorAnalise, 0);
+        const oficial = idsGrupoCartao(f).reduce((acc, id) =>
+          acc + ((mSeguinte.faturas && mSeguinte.faturas[id] && mSeguinte.faturas[id].total) || 0), 0);
+        const parcelasConhecidas = parcelasConhecidasImportadas(f.id, mesSeguinte).total;
         return { nome: f.nome, tipo: 'Cartão', frequencia: frequenciaFixa(f),
           valor: oficial > 0 ? oficial : formacao.total + parcelasConhecidas,
           conhecidoCartao: formacao.total, parcelasConhecidas, oficial };
@@ -10384,8 +10813,8 @@ function gerarRelatorio() {
   let totalContas = 0, totalCartoes = 0, pagoContas = 0, pagoCartoes = 0;
   const itensMes = fixasDoMes(mes, m).map(f => {
     const venc = vencimentoFixa(f, mes, m);
-    const previsto = getValorFixa(f, m);
-    const pago = totalPagoFixa(m, f.id);
+    const previsto = getValorFixa(f, m, mes);
+    const pago = f.tipo === 'Cartão' ? totalPagoGrupoCartao(f, m) : totalPagoFixa(m, f.id);
     const restante = Math.max(0, previsto - pago);
     const vencida = restante > 0.005 && new Date(venc + 'T12:00:00') < hojeZerado;
     const status = restante <= 0.005 && pago > 0.005 ? ['pago', 'Pago']
@@ -10753,7 +11182,7 @@ function renderCartoes(mes){
   if(mes !== ultimoMesListaCartao){ ultimoMesListaCartao = mes; filtroComprasCartao.limite = LIMITE_LISTA_CARTOES; }
   const an = analiseCartoes(mes);
   const mCartoes = getMes(mes);
-  const cartoesCadastrados = state.fixas.filter(f => f.tipo === 'Cartão' && !f.arquivada);
+  const cartoesCadastrados = cartoesConsolidados();
   if($('cartoesLimites')) $('cartoesLimites').innerHTML = cartoesCadastrados.length
     ? '<div class="cartoes-grade">' + cartoesCadastrados.map(f => {
         const uso = usoLimiteCartao(f, mes, mCartoes);
@@ -11675,7 +12104,7 @@ function setFiltroFixas(chave, valor){
   renderFixas($('mes').value);
 }
 function statusFixa(f, mes, m, hojeISO){
-  const pago = totalPagoFixa(m, f.id);
+  const pago = f && f.tipo === 'Cartão' ? totalPagoGrupoCartao(f, m) : totalPagoFixa(m, f.id);
   const restante = restanteFixa(f, mes, m);
   const venc = vencimentoFixa(f, mes, m);
   const hoje = hojeISO || ymd(new Date());
@@ -11725,11 +12154,13 @@ function renderFixas(mes){
     .forEach(([id, valor]) => marcarSegmentado(id, filtroFixas.tipo === valor));
   const hoje = new Date(new Date().toDateString());
   const linha = f => {
-    const pagamentos = getPagamentos(m, f.id);
-    const pagoTotal = totalPagoFixa(m, f.id);
+    const pagamentos = pagamentosGrupoCartao(f, m);
+    const pagoTotal = f.tipo === 'Cartão' ? totalPagoGrupoCartao(f, m) : totalPagoFixa(m, f.id);
     const previsto = getValorFixa(f, m, mes);
     const restante = Math.max(0, previsto - pagoTotal);
-    const editado = m.valoresFixos && m.valoresFixos[f.id] !== undefined;
+    const editado = m.valoresFixos && (f.tipo === 'Cartão'
+      ? idsGrupoCartao(f).some(id => m.valoresFixos[id] !== undefined)
+      : m.valoresFixos[f.id] !== undefined);
     const venc = vencimentoFixa(f, mes, m);
     const diffDias = Math.round((new Date(new Date(venc + 'T12:00:00').toDateString()) - hoje) / 86400000);
     const st = statusFixa(f, mes, m);
