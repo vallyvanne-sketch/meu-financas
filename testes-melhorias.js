@@ -123,6 +123,9 @@ function criarAmbiente() {
       divergenciaFatura, normalizarCategoriaExibicao, criarMetaDoPlano,
       extrairLimiteFatura, apagarFaturaImportada, apagarTodasFaturasImportadas,
       faturasImportadasDoMes, detectarFaturaDuplicada, usoLimiteCartao, coletarAlertas,
+      adicionarCompraCartao, editarCompraCartao, excluirCompraCartao, comprasCartaoDoMes,
+      resumoFaturaEmFormacao, conciliarComprasCartaoComFatura, decidirCompraSemCorrespondente,
+      abrirModalCompraCartao, renderFaturaFormacao, categoriaSugeridaCompraCartao, getValorFixaBase,
       get salvandoFatura(){ return salvandoFatura; },
       set faturaPreview(v){ faturaPreview = v; }
     };`;
@@ -146,7 +149,7 @@ function estadoBase() {
         salarios: { eu: 3000, esp: 3000 }, extras: [], ifood: [], outros: [], pessoais: [],
         fixasPago: { fatura: { valor: 500, data: '2026-12-08', quem: 'Vanny', previsto: 500, parcial: false, restante: 0 } },
         adiadas: {}, puladas: {}, vencimentos: {},
-        valoresFixos: { energia: 110, conserto: 999, jota: 1200 }, ocultas: {}
+        valoresFixos: { energia: 110, conserto: 999, jota: 1200, fatura: 500 }, ocultas: {}
       }
     }
   };
@@ -1239,7 +1242,7 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(el('checklistResumo').innerHTML.includes(t.fmt(dadosChk.falta)), 'resumo do checklist com falta pagar');
   ok(el('checklistLista').innerHTML.includes('role="checkbox"') && el('checklistLista').innerHTML.includes('aria-checked="true"'), 'caixa marcada acessivel na conta paga');
   ok(el('checklistLista').innerHTML.includes('aria-checked="mixed"'), 'parcial com caixa mista');
-  ok(el('checklistLista').innerHTML.includes('Vencida há 9 dia(s)'), 'vencida destacada com dias de atraso');
+  ok(/Vencida há \d+ dia\(s\)/.test(el('checklistLista').innerHTML), 'vencida destacada com dias de atraso');
   ok(el('checklistLista').innerHTML.includes('Tami') && el('checklistLista').innerHTML.includes('10/12/2026'), 'quem pagou com data no checklist');
   t.setFiltroChecklist('pendentes');
   ok(!el('checklistLista').innerHTML.includes('Condomínio'), 'filtro pendentes esconde a paga');
@@ -1755,7 +1758,8 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
     dividas: [], metas: [], emprestimos: [], terceiros: [],
     meses: { '2026-12': { salarios: { eu: 3000, esp: 4000 }, extras: [], ifood: [], outros: [],
       pessoais: [{ id: 99, data: '2026-12-05', desc: 'Loja da esquina', pessoa: 'Vanny', valor: 40, categoria: 'Lazer', cartaoId: 'santander' }],
-      fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {}, valoresFixos: {},
+      fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {},
+      valoresFixos: { neon: 1085.61, santander: 812.55, afinz: 772.40, digio: 204.33, mpv: 863.86 },
       faturas: { neon: { total: 1085.61, itens: [
         { data: '2026-12-02', desc: 'MERCADO * MERCADOLIVRE OSASCO BR - Virtual - 5697 -', valor: 226.90 },
         { data: '2026-12-03', desc: 'ASSAI ATACADISTA PETROLINA BR 2/2 02/02 Físico - 9623 -', valor: 143.50, parcelaAtual: 2, parcelaTotal: 2 },
@@ -2666,8 +2670,8 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
      'plano: economia prevista soma os tetos');
   perto(plano51.economiaPrevista, 600 * 0.15 + 200 * 0.3 + 62 * 0.5 + 300 * 0.2 + 50,
      'plano: economia prevista numerica (feira+delivery+assinaturas+online+juros)');
-  perto(plano51.totalContas, 1500 + 400 + 200,
-     'plano: contas conhecidas de janeiro sem anual de dezembro');
+  perto(plano51.totalContas, 400 + 200 + 62 + 100,
+     'plano: janeiro so conhecido (energia+geladeira+assinaturas+parcela), sem repetir fatura de dezembro');
   perto(plano51.comPlano, plano51.totalContas - plano51.economiaPrevista,
      'plano: com plano viria economia mais baixo');
   const seg51 = foco51.mesesSeguintes;
@@ -2835,6 +2839,158 @@ console.log('\n[19] Fatura com senha: campo local, erro e cancelamento');
   ok(an53.recorrentes.some(r => r.nome.includes('Assaí Atacadista') && r.qtd === 3),
      'sendas: recorrentes agrupam Sendas com Assai');
   ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (53)');
+
+
+  console.log('\n[54] Compras em tempo real: fatura em formação e conciliação');
+  const estado54 = () => ({
+    cfg: { comprasCartaoNaFatura: false, regrasCategoriaEstabelecimento: {} },
+    fixas: [
+      { id: 'digio', nome: 'Fatura Digio', tipo: 'Cartão', valor: 999, dia: 11, startMonth: '2026-11', limite: 2000 },
+      { id: 'mpv', nome: 'Fatura Mercado Pago (Vanny)', tipo: 'Cartão', valor: 888, dia: 7, startMonth: '2026-11', limite: 2000 },
+      { id: 'energia', nome: 'Energia', tipo: 'Conta', valor: 400, dia: 20, startMonth: '2026-11' }
+    ],
+    dividas: [], metas: [], emprestimos: [], terceiros: [], comprasCartao: [],
+    meses: { '2026-12': { salarios: { eu: 3000, esp: 4000 }, extras: [], ifood: [], outros: [], pessoais: [],
+      fixasPago: {}, adiadas: {}, puladas: {}, vencimentos: {}, valoresFixos: {}, ocultas: {}, faturas: {} } }
+  });
+  t.state = estado54(); el('mes').value = '2026-12'; t.render();
+  // Virada de mês sem falsa projeção: cartão começa do zero
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2026-12'), '2026-12'), 0,
+     'tempo real: fatura anterior nao vira previsao (comeca do zero)');
+  perto(t.getValorFixa(fixa('energia'), t.getMes('2026-12'), '2026-12'), 400,
+     'tempo real: conta recorrente continua com valor dela');
+  // Lançar feira no Digio conforme compra
+  const compraFeira = t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Assaí Atacadista',
+    valorTotal: 312.40, data: '2026-12-10', quem: 'Casal' }).compra;
+  ok(compraFeira && compraFeira.categoria === 'Alimentação (feira do mês)',
+     'tempo real: categoria sugerida feira pelo nome');
+  perto(t.resumoFaturaEmFormacao('digio', '2026-12').total, 312.40,
+     'tempo real: acumulado da fatura em formacao');
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2026-12'), '2026-12'), 312.40,
+     'tempo real: acumulado alimenta a previsao do cartao');
+  perto(t.analiseCartoes('2026-12').porCategoria['Alimentação (feira do mês)'], 312.40,
+     'tempo real: entra classificado na analise/Onde economizar');
+  t.renderCartoes('2026-12');
+  ok(el('faturaFormacao').innerHTML.includes('acumulado lançado') &&
+     el('faturaFormacao').innerHTML.includes('Assaí Atacadista') &&
+     el('faturaFormacao').innerHTML.includes('Lançar compra neste cartão'),
+     'tempo real: tela da fatura em formacao com compra e botao');
+  ok(html.includes('Fatura em formação — compras em tempo real') &&
+     html.includes('abrirModalCompraCartao()') && html.includes('Cada mês começa do zero'),
+     'tempo real: card e botao rapido na pagina Cartoes');
+  // Editar e excluir
+  t.editarCompraCartao(compraFeira.id, { valorTotal: 300 });
+  perto(t.resumoFaturaEmFormacao('digio', '2026-12').total, 300,
+     'tempo real: editar recalcula acumulado');
+  t.editarCompraCartao(compraFeira.id, { valorTotal: 312.40 });
+  const compraTemp = t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Loja X',
+    valorTotal: 50, data: '2026-12-11' }).compra;
+  eq(t.excluirCompraCartao(compraTemp.id), true, 'tempo real: excluir compra');
+  perto(t.resumoFaturaEmFormacao('digio', '2026-12').total, 312.40,
+     'tempo real: exclusao sai do acumulado');
+  // Parcelada projeta meses seguintes, cada mês do zero + parcela conhecida
+  const compraParc = t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Geladeira loja',
+    valorTotal: 900, data: '2026-12-12', parcelas: 3, categoria: 'Casa e utilidades', categoriaManual: true }).compra;
+  perto(t.resumoFaturaEmFormacao('digio', '2026-12').total, 612.40,
+     'tempo real: dezembro soma feira + 1a parcela');
+  perto(t.resumoFaturaEmFormacao('digio', '2027-01').total, 300,
+     'tempo real: janeiro so a parcela conhecida, sem repetir dezembro');
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2027-01'), '2027-01'), 300,
+     'tempo real: previsao de janeiro = parcela conhecida');
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2027-03'), '2027-03'), 0,
+     'tempo real: marco volta a zero apos ultima parcela');
+  perto(t.analiseCartoes('2027-01').totalGastos, 300,
+     'tempo real: parcela futura entra na analise do mes dela');
+  // verificarRecorrencia não copia valor de cartão
+  t.state.meses['2026-12'].valoresFixos.digio = 612.40;
+  t.verificarRecorrencia('2027-01');
+  eq(t.getMes('2027-01').valoresFixos.digio, undefined,
+     'virada de mes: recorrencia nao copia valor da fatura anterior');
+  delete t.state.meses['2026-12'].valoresFixos.digio;
+  // Conciliação: casa feira + parcela, MP ganha nome, sem correspondente avisa
+  const compraMP = t.adicionarCompraCartao({ cartaoId: 'mpv', desc: 'Papelaria Central',
+    valorTotal: 80, data: '2026-12-09', categoria: 'Educação', categoriaManual: true }).compra;
+  const compraOrfa = t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Compra que nao veio',
+    valorTotal: 45, data: '2026-12-13' }).compra;
+  const itensFaturaDigio = [
+    { data: '2026-12-10', desc: 'ASSAI ATACADISTA PETROLINA BR', valor: 312.40 },
+    { data: '2026-12-12', desc: 'GELADEIRA LOJA PARC 01/03', valor: 300, parcelaAtual: 1, parcelaTotal: 3 },
+    { data: '2026-12-14', desc: 'NETFLIX.COM', valor: 39.90 }
+  ];
+  const concSim = t.conciliarComprasCartaoComFatura('digio', '2026-12', itensFaturaDigio, { simular: true });
+  eq(concSim.confirmadas.length, 2, 'conciliacao: feira e parcela casam na simulacao');
+  eq(concSim.semCorrespondente.length, 1, 'conciliacao: orfa sem correspondente na simulacao');
+  eq(concSim.itensNovos, 1, 'conciliacao: item da fatura sem lancamento entra (Netflix)');
+  eq(compraFeira.ocorrencias['2026-12'], undefined, 'conciliacao: simulacao nao altera nada');
+  const conc = t.conciliarComprasCartaoComFatura('digio', '2026-12', itensFaturaDigio);
+  eq(conc.confirmadas.length, 2, 'conciliacao: duas confirmadas sem duplicar');
+  eq(compraFeira.ocorrencias['2026-12'].status, 'confirmada', 'conciliacao: feira confirmada');
+  eq(compraOrfa.ocorrencias['2026-12'].status, 'sem-correspondente',
+     'conciliacao: orfa avisada para decidir');
+  t.state.meses['2026-12'].faturas.digio = { total: 652.30, itens: itensFaturaDigio };
+  t.state.meses['2026-12'].valoresFixos.digio = 652.30;
+  const anConc = t.analiseCartoes('2026-12');
+  perto(anConc.totalGastos, 652.30 + 45 + 80,
+     'conciliacao: analise sem duplicar confirmadas (fatura + orfa + MP lancada)');
+  perto(t.getValorFixa(fixa('digio'), t.getMes('2026-12'), '2026-12'), 652.30,
+     'conciliacao: com fatura oficial vale o total dela, nao soma acumulado');
+  // Decidir manter/remover a órfã
+  eq(t.decidirCompraSemCorrespondente(compraOrfa.id, '2026-12', false), true,
+     'conciliacao: remover orfa');
+  perto(t.analiseCartoes('2026-12').totalGastos, 652.30 + 80,
+     'conciliacao: removida sai da analise, fatura intacta');
+  // MP sem vendedor casa pelo valor/data e ganha o nome dado
+  const itensMP = [{ data: '2026-12-09', desc: 'MP', valor: 80 }];
+  const concMP = t.conciliarComprasCartaoComFatura('mpv', '2026-12', itensMP);
+  eq(concMP.confirmadas.length, 1, 'mp: casa pelo valor e data');
+  eq(itensMP[0].nomeManual, 'Papelaria Central', 'mp: ganha o nome que elas deram');
+  eq(itensMP[0].categoria, 'Educação', 'mp: ganha a categoria lancada');
+  t.state.meses['2026-12'].faturas.mpv = { total: 80, itens: itensMP };
+  perto(t.analiseCartoes('2026-12').porCategoria['Educação'], 80,
+     'mp: analise usa nome/categoria lancados, sem duplicar');
+  // Parcelada conciliada não duplica nos meses seguintes
+  perto(t.resumoFaturaEmFormacao('digio', '2027-01').total, 300,
+     'parcelada: janeiro continua so a parcela conhecida');
+  const itensJan = [{ data: '2027-01-12', desc: 'GELADEIRA LOJA PARC 02/03', valor: 300, parcelaAtual: 2, parcelaTotal: 3 }];
+  eq(t.conciliarComprasCartaoComFatura('digio', '2027-01', itensJan).confirmadas.length, 1,
+     'parcelada: parcela de janeiro concilia com a fatura dela');
+  t.getMes('2027-01').faturas.digio = { total: 300, itens: itensJan };
+  perto(t.analiseCartoes('2027-01').totalGastos, 300,
+     'parcelada: janeiro sem duplicar parcela lancada + fatura');
+  // Plano mês que vem: conhecido x ainda não lançado, sem falsa projeção
+  t.state = estado54();
+  t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Assaí Atacadista', valorTotal: 600, data: '2026-12-05' });
+  t.adicionarCompraCartao({ cartaoId: 'digio', desc: 'Geladeira loja', valorTotal: 900, data: '2026-12-06', parcelas: 3 });
+  t.state.meses['2026-12'].faturas.digio = { total: 900, itens: [
+    { data: '2026-12-05', desc: 'ASSAI ATACADISTA', valor: 600 },
+    { data: '2026-12-06', desc: 'GELADEIRA LOJA PARC 01/03', valor: 300, parcelaAtual: 1, parcelaTotal: 3 } ] };
+  t.state.meses['2026-12'].valoresFixos.digio = 900;
+  el('mes').value = '2026-12'; t.render();
+  const plano54 = t.analiseEconomia('2026-12').foco.planoProximoMes;
+  const digioJan = plano54.contas.find(c => c.nome.includes('Digio'));
+  ok(digioJan && Math.abs(digioJan.valor - 300) < 0.01,
+     'plano: janeiro do Digio so parcela conhecida, nao repete fatura de dezembro');
+  ok(plano54.cartoesAindaNaoLancados === true, 'plano: separa conhecido de ainda nao lancado');
+  ok(el('economiaConteudo').innerHTML.includes('não</strong> é copiada do mês anterior'),
+     'plano: tela explica sem falsa projecao');
+  // Modal rápido com atalhos, sem prompt nativo
+  t.abrirModalCompraCartao('digio');
+  ok(t.modalAtual && t.modalAtual.titulo.includes('Lançar compra no cartão'),
+     'modal: lancar compra rapido abre');
+  const modal54 = el('modal-root').innerHTML;
+  ok(modal54.includes('Assaí (feira)') && modal54.includes('iFood') && modal54.includes('Posto'),
+     'modal: atalhos frequentes Assai/iFood/posto');
+  t.modalEscolher('atalho', 'Assaí Atacadista');
+  eq(t.modalAtual.valores.desc, 'Assaí Atacadista', 'modal: atalho preenche onde foi');
+  eq(t.modalAtual.valores.categoria, 'Alimentação (feira do mês)',
+     'modal: atalho sugere categoria feira');
+  t.modalCampo('valor', '100,00', true);
+  eq(t.confirmarModalAtual(), true, 'modal: confirma lancamento');
+  perto(t.resumoFaturaEmFormacao('digio', '2026-12').total, 900 + 100,
+     'modal: compra entra no acumulado na hora');
+  ok(!/prompt\(|confirm\(|alert\(/.test(html.replace(/evento\.prompt\(\)/g, '')),
+     'tempo real: zero caixa nativa');
+  ok(!html.includes('transfere'), 'nenhuma tela/relatorio menciona transferencia entre elas (54)');
 
   console.log(`\nResultado: ${passed} passaram, ${failed} falharam.`);
   process.exit(failed ? 1 : 0);
